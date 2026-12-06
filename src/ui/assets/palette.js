@@ -236,7 +236,7 @@ function render(query) {
 
   if (!rows.length) {
     const k = BY_KIND.get(kind);
-    el.list.innerHTML = `<li class="palette-empty">${escapeHTML(k ? k.empty : "Rien ne correspond")}</li>`;
+    el.list.innerHTML = `<li class="palette-empty">${escapeHTML(k ? k.empty : tr("Nothing matches", "Rien ne correspond"))}</li>`;
     return;
   }
 

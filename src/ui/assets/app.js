@@ -2456,9 +2456,9 @@ function renderLegend() {
   if (isTimingOn()) {
     el.legend.hidden = false;
     el.legend.innerHTML =
-      `<span class="legend-item">rapide</span>` +
+      `<span class="legend-item">${tr("fast", "rapide")}</span>` +
       `<span class="legend-ramp" aria-hidden="true"></span>` +
-      `<span class="legend-item">lent</span>` +
+      `<span class="legend-item">${tr("slow", "lent")}</span>` +
       tr(`<span class="legend-item" style="--mark: var(--accent)"><span class="legend-dot"></span>longest path</span>`, `<span class="legend-item" style="--mark: var(--accent)"><span class="legend-dot"></span>chemin le plus long</span>`);
     return;
   }

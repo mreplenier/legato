@@ -244,7 +244,7 @@ function renderInputs() {
     .map(
       (name) => `<span class="cp-chip"><span class="cp-chip-name">${escapeHTML(name)}</span>
         <button class="cp-chip-x" type="button" data-name="${escapeHTML(name)}"
-                aria-label="Retirer ${escapeHTML(name)}">×</button></span>`
+                aria-label="${tr("Remove", "Retirer")} ${escapeHTML(name)}">×</button></span>`
     )
     .join("");
 }

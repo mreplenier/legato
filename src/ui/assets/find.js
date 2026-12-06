@@ -60,7 +60,7 @@ export function wireFind({ code, hl, selectAll }) {
     </button>
     <div class="find-rows">
       <div class="find-row">
-        <input class="input mono find-q" type="text" spellcheck="false" autocomplete="off" placeholder="Rechercher" aria-label="Rechercher">
+        <input class="input mono find-q" type="text" spellcheck="false" autocomplete="off" placeholder="${tr("Find", "Rechercher")}" aria-label="${tr("Find", "Rechercher")}">
         ${OPTIONS.map((o) => `<button class="find-opt" type="button" data-opt="${o.key}" aria-pressed="false" title="${o.title}" aria-label="${o.title}">${o.label}</button>`).join("")}
         <span class="find-count" aria-live="polite"></span>
         <button class="btn-icon" type="button" data-go="-1" title="${tr(`Previous (Shift+Enter)`, `Précédent (Maj+Entrée)`)}" aria-label="${tr(`Previous`, `Précédent`)}">

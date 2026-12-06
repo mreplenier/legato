@@ -221,7 +221,7 @@ function renderStrip() {
       title="${escapeHTML(`${b.label} · ${what}`)}"${b.count ? "" : " disabled"}></button>`;
   }).join("");
   el.strip.innerHTML = `<div class="tl-bars">${bars}</div>
-    <div class="tl-axis"><span>${escapeHTML(stripLabel(bs[0]))}</span><span>maintenant</span></div>`;
+    <div class="tl-axis"><span>${escapeHTML(stripLabel(bs[0]))}</span><span>${tr("now", "maintenant")}</span></div>`;
 }
 
 function stripLabel(b) {

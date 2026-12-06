@@ -242,7 +242,7 @@ function termLabel(t) {
 
 function chip(label, act, title = "") {
   return `<span class="smp-chip"${title ? ` title="${escapeHTML(title)}"` : ""}><span class="smp-chip-text">${escapeHTML(label)}</span>` +
-    `<button class="smp-chip-x" type="button" data-unset="${escapeHTML(act)}" aria-label="Retirer">×</button></span>`;
+    `<button class="smp-chip-x" type="button" data-unset="${escapeHTML(act)}" aria-label="${tr("Remove", "Retirer")}">×</button></span>`;
 }
 
 function barHTML() {
@@ -279,7 +279,7 @@ function filterFormHTML() {
   const top = ((shape.profiles || [])[j]?.top || [])
     .map((t) => `<option value="${escapeHTML(t.value)}"></option>`).join("");
   return `<form class="smp-compose" data-form="filter">` +
-    `<select class="input smp-compose-col" data-filter-col aria-label="Colonne">` +
+    `<select class="input smp-compose-col" data-filter-col aria-label="${tr("Column", "Colonne")}">` +
     cols.map((c) => `<option value="${escapeHTML(c.name)}"${c.name === column ? " selected" : ""}>${escapeHTML(colName(c.name))}</option>`).join("") +
     `</select>` +
     `<select class="input smp-compose-op" data-filter-op aria-label="${tr("Operator", "Opérateur")}">` +
