@@ -185,7 +185,7 @@ function greeting() {
   // first word is the surname, and a greeting that guesses wrong is worse
   // than a formal one.
   const who = me && (me.name || me.login);
-  return who ? `Bonjour, ${who}` : "";
+  return who ? tr(`Hello, ${who}`, `Bonjour, ${who}`) : "";
 }
 
 function show() {

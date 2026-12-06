@@ -413,7 +413,7 @@ impl Home {
         };
         let x = section_head(&painter, p, left, y, tr("All projects", "Tous les projets"));
         faded.text(pos2(x, y + 15.0), Align2::LEFT_CENTER, count, mono(12.0, 400), p.text_faint);
-        let sort = [tr("Name", "Nom"), tr("Changed", "Modifié")];
+        let sort = [tr("Name", "Nom"), tr("Last changed", "Modifié")];
         let at = pos2(left + w - kit::seg_width(&painter, p, &sort), y + 1.0);
         if let (_, Some(k)) = kit::seg(ui, &painter, p, at, ui.scope_id().with("sort"), &sort, Some(self.by_modified as usize))
             && (k == 1) != self.by_modified
@@ -1024,7 +1024,7 @@ fn avatar(painter: &egui::Painter, p: &Palette, c: Pos2, size: f32, login: &str,
     painter.text(c, Align2::CENTER_CENTER, initials, sans(11.0, 600), hue);
 }
 
-/// `owner`: the avatar and the name, "vous" for the key's own projects.
+/// `owner`: the avatar and the name, "you" for the key's own projects.
 fn owner(painter: &egui::Painter, p: &Palette, left_mid: Pos2, size: f32, font_size: f32, pr: &Project, me: &str, room: f32) {
     let who = if pr.owner_name.is_empty() { &pr.owner_login } else { &pr.owner_name };
     if who.is_empty() {
@@ -1032,7 +1032,7 @@ fn owner(painter: &egui::Painter, p: &Palette, left_mid: Pos2, size: f32, font_s
     }
     let mine = !me.is_empty() && pr.owner_login == me;
     avatar(painter, p, left_mid + vec2(size / 2.0, 0.0), size, if pr.owner_login.is_empty() { who } else { &pr.owner_login }, who);
-    let label = if mine { "vous" } else { who.as_str() };
+    let label = if mine { tr("you", "vous") } else { who.as_str() };
     let font = sans(font_size, 400);
     let text = super::canvas::truncate(label, room - size - 8.0, |s| painter.layout_no_wrap(s.to_string(), font.clone(), p.text).size().x);
     painter.text(left_mid + vec2(size + 8.0, 0.0), Align2::LEFT_CENTER, text, font, if mine { p.text_faint } else { p.text_dim });
