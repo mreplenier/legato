@@ -1,7 +1,7 @@
 #!/bin/sh
 # setup.sh: builds what the comparisons need, once per machine — the Go demo
 # from the repository's `go` tag (patched to print its DSS and Snowflake
-# addresses), a venv with Pillow for image diffs, and dku's debug build.
+# addresses), a venv with Pillow for image diffs, and legato's debug build.
 set -e
 . "$(dirname "$0")/env.sh"
 rm -rf "$W/go" && mkdir -p "$W/go"

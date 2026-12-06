@@ -784,7 +784,7 @@ impl Painter {
         }
 
         if let Some(output_frame) = output_frame {
-            // dku: on Wayland, `pre_present_notify` makes winit hold the next
+            // legato: on Wayland, `pre_present_notify` makes winit hold the next
             // redraw until the compositor's frame callback, on top of the
             // swapchain's own FIFO wait. Never a frame ahead, any jitter
             // missed a vsync: 5-10 % of frames under GNOME at 4 ms of work,

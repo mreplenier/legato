@@ -1349,17 +1349,17 @@ pullHeight({
   grip: el.dockGrip,
   sheet: el.dock,
   cssVar: "--run-h",
-  key: "dku.runDockH",
+  key: "legato.runDockH",
   max: () => el.dock.parentElement.offsetHeight - strip.offsetHeight - 160,
 });
 
 // Beside the code, the sheet is pulled from its left edge instead.
-wireLayout({ panel: el.panel, button: el.layout, key: "dku.runLayout" });
+wireLayout({ panel: el.panel, button: el.layout, key: "legato.runLayout" });
 pullWidth({
   grip: el.dockGripV,
   sheet: el.dock,
   cssVar: "--run-w",
-  key: "dku.runDockW",
+  key: "legato.runDockW",
   max: () => el.dock.parentElement.offsetWidth - 240,
 });
 

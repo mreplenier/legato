@@ -174,7 +174,7 @@ struct App {
 
 /// The key the web page remembers the last chosen theme under, shared so
 /// that both interfaces open the same way.
-const THEME_PREF: &str = "dku.theme";
+const THEME_PREF: &str = "legato.theme";
 
 /// Opens the window and returns when it is closed. Must be called on the main
 /// thread, inside the runtime's context.
@@ -182,7 +182,7 @@ pub fn run(server: Server, start: Start) -> anyhow::Result<()> {
     slot::load(&server);
     #[allow(unused_mut)]
     let mut opts = eframe::NativeOptions {
-        viewport: corners::viewport(egui::ViewportBuilder::default().with_title("dku").with_app_id("dku").with_inner_size(snapshot::size()).with_min_inner_size([640.0, 400.0])),
+        viewport: corners::viewport(egui::ViewportBuilder::default().with_title("Legato").with_app_id("legato").with_inner_size(snapshot::size()).with_min_inner_size([640.0, 400.0])),
         ..Default::default()
     };
     // Intel's Vulkan driver on Windows crashes in vkCreateDescriptorPool when
@@ -195,7 +195,7 @@ pub fn run(server: Server, start: Start) -> anyhow::Result<()> {
         new.instance_descriptor.backends = eframe::wgpu::Backends::DX12;
     }
     eframe::run_native(
-        "dku",
+        "Legato",
         opts,
         Box::new(move |cc| {
             theme::fonts(&cc.egui_ctx);

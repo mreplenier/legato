@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Legato
+Comment=Seamless data flows, backed by Git
+Exec=legato
+Icon=legato
+Categories=Development;
+StartupWMClass=legato

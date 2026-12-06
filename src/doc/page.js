@@ -73,5 +73,5 @@ document.querySelectorAll(".card.dataset .card-head h3").forEach(function(h){h.a
 document.querySelectorAll(".fields dd>code:only-child").forEach(function(c){c.after(copier(c.textContent))});
 
 var root=document.documentElement;document.getElementById("theme").addEventListener("click",function(){var dark=root.dataset.theme?root.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
-root.dataset.theme=dark?"light":"dark";try{localStorage.setItem("dku-doc-theme",root.dataset.theme)}catch(e){}});
+root.dataset.theme=dark?"light":"dark";try{localStorage.setItem("legato-doc-theme",root.dataset.theme)}catch(e){}});
 })();

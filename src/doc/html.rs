@@ -63,11 +63,11 @@ impl Document {
         let mut b = String::new();
         let _ = write!(b, "<!doctype html>\n<html lang=\"{}\">\n<head>\n<meta charset=\"utf-8\">\n", tr("en", "fr"));
         b.push_str("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n");
-        b.push_str("<meta name=\"generator\" content=\"dku\">\n");
+        b.push_str("<meta name=\"generator\" content=\"Legato\">\n");
         let _ = writeln!(b, "<title>{} · documentation</title>", esc(&self.title));
         // The theme is set before anything paints, so that a reader who chose
         // dark does not get a flash of white on every visit.
-        b.push_str("<script>try{var t=localStorage.getItem(\"dku-doc-theme\");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>\n");
+        b.push_str("<script>try{var t=localStorage.getItem(\"legato-doc-theme\");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>\n");
         b.push_str("<style>\n");
         for f in fonts {
             let _ = write!(
@@ -98,7 +98,7 @@ impl Document {
         let _ = write!(
             b,
             r##"<footer><span>{}</span><a href="#top">{}</a></footer>"##,
-            tr(format!("Written by <b>dku</b> from {instance}, on {date}."), format!("Écrit par <b>dku</b> à partir de {instance}, le {date}.")),
+            tr(format!("Written by <b>Legato</b> from {instance}, on {date}."), format!("Écrit par <b>Legato</b> à partir de {instance}, le {date}.")),
             tr("Back to top ↑", "Haut de page ↑")
         );
         b.push_str("\n</main>\n");

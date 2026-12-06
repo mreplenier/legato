@@ -53,7 +53,7 @@ export function initRows(options) {
   box.addEventListener("submit", onSubmit);
   box.addEventListener("keydown", onKeydown);
   // The table redraws its own headings; the chips and the form name columns too.
-  document.addEventListener("dku:names", () => {
+  document.addEventListener("legato:names", () => {
     if (diff) renderDiff();
     else if (read && !read.loading && !read.error) renderBar();
   });

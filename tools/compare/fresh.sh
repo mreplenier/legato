@@ -1,5 +1,5 @@
 #!/bin/sh
-# fresh.sh: restarts the demo (Go server on $GO_PORT) and dku serve ($RS_PORT) on a
+# fresh.sh: restarts the demo (Go server on $GO_PORT) and legato serve ($RS_PORT) on a
 # fresh synthetic DSS, and writes the config native.sh uses. SF=1 adds the
 # demo's synthetic Snowflake; DEMO_FLAGS goes to the demo (-latency 1500ms
 # to catch loading states).
@@ -19,6 +19,6 @@ if [ -n "$SF" ]; then
 fi
 printf '{"defaultInstance":"dev","instances":[{"name":"dev","url":"%s","role":"design"},{"name":"prod","url":"%s","role":"automation"}]%s}\n' "$DEV" "$PROD" "$SNOW" > rscfg/config.json
 rm -f rscfg/ui.json
-DKU_CONFIG_DIR="$W/rscfg" DKU_DEV_API_KEY=demo DKU_PROD_API_KEY=demo HOME="$W" "$R/target/debug/dku" serve -port $RS_PORT > rs.log 2>&1 &
+LEGATO_CONFIG_DIR="$W/rscfg" LEGATO_DEV_API_KEY=demo LEGATO_PROD_API_KEY=demo HOME="$W" "$R/target/debug/legato" serve -port $RS_PORT > rs.log 2>&1 &
 echo $! > rs.pid
 sleep 1

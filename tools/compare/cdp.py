@@ -7,7 +7,7 @@ its result printed. The shot is taken last.
 """
 import base64, json, os, socket, struct, subprocess, sys, time, urllib.request
 
-# SIZE=1400x700 for a short window; the native one takes DKU_SNAPSHOT_SIZE.
+# SIZE=1400x700 for a short window; the native one takes LEGATO_SNAPSHOT_SIZE.
 VW, VH = (int(v) for v in os.environ.get("SIZE", "1400x900").split("x"))
 
 # google-chrome on Linux, the application bundle on macOS.

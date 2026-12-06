@@ -117,9 +117,9 @@ pub(crate) struct Assist {
     pub run_marks: Option<(String, Vec<super::code::Mark>)>,
 }
 
-const RUN_H: &str = "dku.runDockH";
-const RUN_W: &str = "dku.runDockW";
-const RUN_LAYOUT: &str = "dku.runLayout";
+const RUN_H: &str = "legato.runDockH";
+const RUN_W: &str = "legato.runDockW";
+const RUN_LAYOUT: &str = "legato.runLayout";
 
 /// `#editor-compare`'s views.
 #[derive(Clone, Copy, PartialEq)]

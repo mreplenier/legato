@@ -24,7 +24,7 @@ let sequence = 0;
 let restoring = 0;
 let chain = Promise.resolve();
 
-// hashOf is the address of a place, the one `dku flow` also opens on.
+// hashOf is the address of a place, the one `legato flow` also opens on.
 export function hashOf(place) {
   if (place.home) return location.pathname + location.search;
   const parts = [`project=${encodeURIComponent(place.project)}`];

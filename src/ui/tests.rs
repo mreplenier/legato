@@ -113,7 +113,7 @@ async fn live_with(cfg: Config) -> (Server, String) {
 }
 
 async fn call(s: &Server, url: &str, method: Method, path: &str, payload: Option<Value>) -> (StatusCode, String) {
-    let mut req = reqwest::Client::new().request(method, format!("{url}{path}")).header("X-DKU-Token", s.token());
+    let mut req = reqwest::Client::new().request(method, format!("{url}{path}")).header("X-Legato-Token", s.token());
     if let Some(p) = payload {
         req = req.json(&p);
     }
@@ -136,17 +136,17 @@ async fn the_api_requires_the_session_token_and_our_origin() {
     let c = reqwest::Client::new();
     let none = c.get(format!("{url}/api/instances")).send().await.unwrap();
     assert_eq!(none.status(), 403);
-    let wrong = c.get(format!("{url}/api/instances")).header("X-DKU-Token", "nope").send().await.unwrap();
+    let wrong = c.get(format!("{url}/api/instances")).header("X-Legato-Token", "nope").send().await.unwrap();
     assert_eq!(wrong.status(), 403);
     let foreign = c
         .get(format!("{url}/api/instances"))
-        .header("X-DKU-Token", s.token())
+        .header("X-Legato-Token", s.token())
         .header("Origin", "https://evil.example.com")
         .send()
         .await
         .unwrap();
     assert_eq!(foreign.status(), 403);
-    let mine = c.get(format!("{url}/api/instances")).header("X-DKU-Token", s.token()).header("Origin", url.clone()).send().await.unwrap();
+    let mine = c.get(format!("{url}/api/instances")).header("X-Legato-Token", s.token()).header("Origin", url.clone()).send().await.unwrap();
     assert_eq!(mine.status(), 200);
 }
 
@@ -154,10 +154,10 @@ async fn the_api_requires_the_session_token_and_our_origin() {
 async fn the_page_carries_its_token_and_announces_every_module() {
     let (s, url) = live("http://unused").await;
     let page = reqwest::get(format!("{url}/")).await.unwrap().text().await.unwrap();
-    assert!(page.contains(&format!("window.DKU_TOKEN = \"{}\"", s.token())));
+    assert!(page.contains(&format!("window.LEGATO_TOKEN = \"{}\"", s.token())));
     assert!(!page.contains("{{"), "a template action was left in the page");
-    assert!(page.contains("window.DKU_HOLD = false"));
-    assert!(page.contains(r#"window.DKU_INSTANCES = {"instances":[{"name":"dev""#));
+    assert!(page.contains("window.LEGATO_HOLD = false"));
+    assert!(page.contains(r#"window.LEGATO_INSTANCES = {"instances":[{"name":"dev""#));
     for m in ["app.js", "flow.js", "api.js"] {
         assert!(page.contains(&format!(r#"<link rel="modulepreload" href="/static/{m}">"#)), "{m} not announced");
     }
@@ -343,14 +343,14 @@ fn an_out_of_bounds_calibration_keeps_the_table_as_measured() {
 
 #[tokio::test]
 async fn preferences_survive_a_new_server_and_name_the_lanes() {
-    let dir = std::env::temp_dir().join(format!("dku-prefs-{}", rand::random::<u64>()));
+    let dir = std::env::temp_dir().join(format!("legato-prefs-{}", rand::random::<u64>()));
     let path = dir.join("ui.json");
     let (first, url) = live("http://unused").await;
     first.keep_prefs_in(path.clone());
     for p in [
-        json!({"key": "dku.slot", "value": "720"}),
-        json!({"key": "dku.recent.dev", "value": "[\"RISQUE\"]"}),
-        json!({"key": "dku.slot", "value": null}),
+        json!({"key": "legato.slot", "value": "720"}),
+        json!({"key": "legato.recent.dev", "value": "[\"RISQUE\"]"}),
+        json!({"key": "legato.slot", "value": null}),
         json!({"key": "lane:dev/RISQUE/#EECC00", "value": "Rolling history"}),
         json!({"key": "lane:dev/OTHER/#eecc00", "value": "Not this one"}),
         json!({"key": "lane:dev/RISQUE/#00aa00", "value": ""}),
@@ -364,8 +364,8 @@ async fn preferences_survive_a_new_server_and_name_the_lanes() {
     let second = Server::new(config_for("http://unused"), None).unwrap();
     second.keep_prefs_in(path);
     let got = second.prefs.snapshot();
-    assert!(!got.contains_key("dku.slot"), "a forgotten key came back: {got:?}");
-    assert_eq!(got["dku.recent.dev"], r#"["RISQUE"]"#);
+    assert!(!got.contains_key("legato.slot"), "a forgotten key came back: {got:?}");
+    assert_eq!(got["legato.recent.dev"], r#"["RISQUE"]"#);
     let lanes = second.lane_names("dev", "RISQUE");
     assert_eq!(lanes.len(), 1);
     assert_eq!(lanes["#eecc00"], "Rolling history");
@@ -439,12 +439,12 @@ async fn a_session_no_page_reaches_ends() {
 async fn the_session_refuses_strangers_and_is_held_only_when_asked() {
     let (s, url) = live("http://unused").await;
     // Only a server started for a browser tab asks its page to hold it: a
-    // window ends the process itself, and `dku serve` runs until stopped.
+    // window ends the process itself, and `legato serve` runs until stopped.
     let (_, status) = hold_session(&url, s.token(), &url).await;
     assert_eq!(status, 404);
     s.abandoned(Duration::from_secs(3600), Duration::from_secs(3600));
     let page = reqwest::get(format!("{url}/")).await.unwrap().text().await.unwrap();
-    assert!(page.contains("window.DKU_HOLD = true"));
+    assert!(page.contains("window.LEGATO_HOLD = true"));
     assert_eq!(hold_session(&url, &"0".repeat(64), &url).await.1, 403);
     // A WebSocket is not subject to CORS, so any page on the web could open
     // one: the origin is checked here or nowhere.
@@ -1314,7 +1314,7 @@ async fn a_declared_schema_is_replaced_only_after_its_comparison() {
 
 /// A fresh directory under the system's temporary one.
 fn temp_dir(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("dku-{name}-{}", rand::random::<u64>()));
+    let dir = std::env::temp_dir().join(format!("legato-{name}-{}", rand::random::<u64>()));
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
@@ -1531,11 +1531,11 @@ async fn settings_server(dss_url: &str) -> (tokio::sync::MutexGuard<'static, ()>
     // SAFETY: every test that reads these variables or the configuration file
     // holds SETTINGS_TURN, so nothing reads them while they change.
     unsafe {
-        std::env::set_var("DKU_CONFIG_DIR", &dir);
+        std::env::set_var("LEGATO_CONFIG_DIR", &dir);
         // The environment would otherwise mask whether a key reached the
         // trousseau, which is what these tests are about.
-        std::env::remove_var("DKU_DEV_API_KEY");
-        std::env::remove_var("DKU_GITLAB_TOKEN");
+        std::env::remove_var("LEGATO_DEV_API_KEY");
+        std::env::remove_var("LEGATO_GITLAB_TOKEN");
     }
     let cfg = Config {
         default_instance: "dev".into(),
@@ -1628,12 +1628,12 @@ async fn an_environment_override_is_reported_as_such() {
     let (_turn, s, url, store, _dir) = settings_server(&fake_dss(flow_of(4, Default::default())).await).await;
     store.set("instance:dev:apiKey", "dkuapi-from-store");
     // SAFETY: SETTINGS_TURN is held.
-    unsafe { std::env::set_var("DKU_DEV_API_KEY", "dkuapi-from-env") };
+    unsafe { std::env::set_var("LEGATO_DEV_API_KEY", "dkuapi-from-env") };
     let (_, got) = get(&s, &url, "/api/settings").await;
-    unsafe { std::env::remove_var("DKU_DEV_API_KEY") };
+    unsafe { std::env::remove_var("LEGATO_DEV_API_KEY") };
     let key = &got["instances"][0]["key"];
-    assert_eq!((key["fromEnv"].as_bool(), key["envVar"].as_str()), (Some(true), Some("DKU_DEV_API_KEY")));
-    assert!(key["source"].as_str().unwrap().contains("DKU_DEV_API_KEY"));
+    assert_eq!((key["fromEnv"].as_bool(), key["envVar"].as_str()), (Some(true), Some("LEGATO_DEV_API_KEY")));
+    assert!(key["source"].as_str().unwrap().contains("LEGATO_DEV_API_KEY"));
 }
 
 // A refused form leaves the trousseau and the file as they were: the two move
@@ -1695,7 +1695,7 @@ async fn a_connection_test_uses_the_submitted_values() {
     let (_, text) = probe(json!({"name": "nokey", "url": "https://dss.invalid", "role": "design"})).await;
     let res: Value = serde_json::from_str(&text).unwrap();
     assert_eq!(res["ok"], false);
-    assert!(res["hint"].as_str().unwrap().contains("DKU_NOKEY_API_KEY"), "{res}");
+    assert!(res["hint"].as_str().unwrap().contains("LEGATO_NOKEY_API_KEY"), "{res}");
 }
 
 // A preference survives a save that does not mention it, and an unknown value

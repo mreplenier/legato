@@ -1,21 +1,21 @@
 [package]
-name = "dku"
+name = "legato"
 version = "0.1.0"
 edition = "2024"
 license-file = "LICENSE"
-description = "A replacement client for the Dataiku DSS web interface"
-default-run = "dku"
+description = "Seamless data flows, backed by Git"
+default-run = "legato"
 
 [lib]
 path = "src/lib.rs"
 
 [[bin]]
-name = "dku"
-path = "src/bin/dku/main.rs"
+name = "legato"
+path = "src/bin/legato/main.rs"
 
 [[bin]]
-name = "dku-demo"
-path = "src/bin/dku-demo/main.rs"
+name = "legato-demo"
+path = "src/bin/legato-demo/main.rs"
 
 [dependencies]
 anyhow = "1"

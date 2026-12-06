@@ -15,7 +15,23 @@ pub(crate) fn golden(name: &str) -> String {
     let path = format!("{}/testdata/golden/{name}.json.gz", env!("CARGO_MANIFEST_DIR"));
     let mut out = String::new();
     flate2::read::GzDecoder::new(std::fs::File::open(&path).expect(&path)).read_to_string(&mut out).unwrap();
-    out
+    // Recorded when the app was called dku: what it writes under its own name
+    // reads as Legato, and its SQL aliases are app_ (as long, so the columns
+    // recorded still fall right). The demo's data (schema dku, dku-datalake)
+    // stays.
+    [
+        ("dku_apercu", "app_apercu"),
+        ("DKU_APERCU", "APP_APERCU"),
+        ("dku_lignes", "app_lignes"),
+        ("DKU_LIGNES", "APP_LIGNES"),
+        ("dku-doc-theme", "legato-doc-theme"),
+        ("que dku ajoute", "que Legato ajoute"),
+        ("Écrit par dku", "Écrit par Legato"),
+        ("Écrit par \\u003cb\\u003edku", "Écrit par \\u003cb\\u003eLegato"),
+        ("content=\\\"dku\\\"", "content=\\\"Legato\\\""),
+    ]
+    .iter()
+    .fold(out, |out, (old, new)| out.replace(old, new))
 }
 
 fn records(raw: &str) -> Vec<Value> {

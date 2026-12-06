@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dataiku — flow</title>
+<title>Legato</title>
 <!-- The theme is stamped before the stylesheet paints. Doing it here rather than
      in app.js, which is a module and therefore deferred, is what keeps a window
      set to the dark theme from flashing light on every open. -->
-<script>window.DKU_PREFS = {{.Prefs}};</script>
+<script>window.LEGATO_PREFS = {{.Prefs}};</script>
 <script>
   // The same rule as startTheme() in theme.js, which cannot run this early.
   (function () {
     var root = document.documentElement, start = root.dataset.startTheme, m = null;
     if (start === "light" || start === "dark") m = start;
     else if (start === "system") m = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    else m = (window.DKU_PREFS || {})["dku.theme"];
+    else m = (window.LEGATO_PREFS || {})["legato.theme"];
     if (m === "dark" || m === "light") root.dataset.theme = m;
   })();
 </script>
@@ -32,11 +32,11 @@
 
 <!-- The session token is injected here rather than fetched, so the very first
      API call is already authenticated and the page never renders an empty
-     state it would immediately have to replace. DKU_HOLD says whether the
+     state it would immediately have to replace. LEGATO_HOLD says whether the
      process lives only as long as a page holds it: see holdSession in api.js.
-     DKU_NAMES is the case column names are drawn in: see colName in api.js.
-     DKU_INSTANCES is what /api/instances would answer, for the first boot. -->
-<script>window.DKU_TOKEN = "{{.Token}}"; window.DKU_HOLD = {{.Hold}}; window.DKU_NAMES = "{{.Names}}"; window.DKU_INSTANCES = {{.Instances}};</script>
+     LEGATO_NAMES is the case column names are drawn in: see colName in api.js.
+     LEGATO_INSTANCES is what /api/instances would answer, for the first boot. -->
+<script>window.LEGATO_TOKEN = "{{.Token}}"; window.LEGATO_HOLD = {{.Hold}}; window.LEGATO_NAMES = "{{.Names}}"; window.LEGATO_INSTANCES = {{.Instances}};</script>
 
 <header class="topbar">
   <div class="topbar-group topbar-left">
@@ -1564,7 +1564,7 @@
           </label>
           <label class="field">
             <span class="field-label">Group</span>
-            <input id="set-gitlab-group" class="input" type="text" placeholder="dataiku"
+            <input id="set-gitlab-group" class="input" type="text" placeholder="data"
                    autocomplete="off" spellcheck="false">
           </label>
         </div>

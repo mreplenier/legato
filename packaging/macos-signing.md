@@ -1,4 +1,4 @@
-# Opening dku on a Mac
+# Opening legato on a Mac
 
 A file received through a browser, Teams or Mail is quarantined, and macOS
 then judges its signature:
@@ -14,14 +14,14 @@ then judges its signature:
 
 ## Without an Apple account: the first opening
 
-1. Double-click `dku-macos-arm64.app`, close the message (**Done**).
+1. Double-click `legato-macos-arm64.app`, close the message (**Done**).
 2. System Settings › Privacy & Security, at the very bottom:
    **Open Anyway**, then the Mac's password.
 
 The next times, the app opens directly. In one line, in the Terminal:
 
 ```sh
-xattr -dr com.apple.quarantine ~/Downloads/dku-macos-arm64.app
+xattr -dr com.apple.quarantine ~/Downloads/legato-macos-arm64.app
 ```
 
 ## With an Apple Developer account: the direct opening
@@ -32,7 +32,7 @@ company's name). Once and for all:
 1. **The Developer ID Application certificate.** Generate the key and the request:
 
    ```sh
-   mkdir -p ~/.config/dku-signing && cd ~/.config/dku-signing
+   mkdir -p ~/.config/legato-signing && cd ~/.config/legato-signing
    openssl req -new -newkey rsa:2048 -nodes -keyout devid.key -out devid.csr \
      -subj "/CN=Your Name/C=FR"
    ```
@@ -63,9 +63,9 @@ company's name). Once and for all:
 Then, every build:
 
 ```sh
-DKU_MACOS_P12=~/.config/dku-signing/devid.p12 \
-DKU_MACOS_P12_PASSWORD_FILE=~/.config/dku-signing/p12.pass \
-DKU_NOTARY_KEY=~/.config/dku-signing/notary.json \
+LEGATO_MACOS_P12=~/.config/legato-signing/devid.p12 \
+LEGATO_MACOS_P12_PASSWORD_FILE=~/.config/legato-signing/p12.pass \
+LEGATO_NOTARY_KEY=~/.config/legato-signing/notary.json \
 ./build.sh mac
 ```
 

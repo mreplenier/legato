@@ -65,7 +65,7 @@ export class ColumnView {
     this._bindEvents();
     // A row is measured in a monospace font, so the case of its name changes
     // what is written and never the width the layout gave it: no new layout.
-    document.addEventListener("dku:names", () => this.refreshColors());
+    document.addEventListener("legato:names", () => this.refreshColors());
     if (typeof ResizeObserver === "function") {
       new ResizeObserver(() => this._resize()).observe(canvas);
     }

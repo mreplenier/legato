@@ -302,7 +302,7 @@ impl TablePlan {
     /// The number of rows that pass the filter.
     pub fn count(&self, filter: &[FilterTerm]) -> Result<String> {
         let wh = self.where_clause(filter)?;
-        let mut sql = format!("SELECT COUNT(*) AS dku_lignes FROM {}", self.table);
+        let mut sql = format!("SELECT COUNT(*) AS app_lignes FROM {}", self.table);
         if !wh.is_empty() {
             sql += &format!("\nWHERE {wh}");
         }

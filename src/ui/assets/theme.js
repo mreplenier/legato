@@ -14,7 +14,7 @@
 
 import { getPref, setPref } from "./prefs.js";
 
-const KEY = "dku.theme";
+const KEY = "legato.theme";
 
 const listeners = [];
 const systemDark = matchMedia("(prefers-color-scheme: dark)");
@@ -184,5 +184,5 @@ function syncWindowChrome(next) {
   // moves; reading it right after data-theme changed already sees the new one.
   meta.content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
 
-  window.dkuHost?.send("theme:" + next);
+  window.legatoHost?.send("theme:" + next);
 }

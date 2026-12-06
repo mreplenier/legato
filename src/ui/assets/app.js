@@ -338,7 +338,7 @@ function toast(message, isError = false) {
 }
 
 holdSession(() => {
-  toast(tr("The local server stopped: start dku again to go on.", "Le serveur local s'est arrêté : relancez dku pour continuer."), true);
+  toast(tr("The local server stopped: start Legato again to go on.", "Le serveur local s'est arrêté : relancez Legato pour continuer."), true);
   clearTimeout(toastTimer);
   serverGone = true;
 });
@@ -357,8 +357,8 @@ async function boot({ project = "", object = "", instance = "" } = {}) {
   try {
     // The page came with the listing, but only the first boot may use it: a
     // rerun follows a settings change, which is exactly what makes it stale.
-    const data = window.DKU_INSTANCES || await api("/api/instances");
-    window.DKU_INSTANCES = null;
+    const data = window.LEGATO_INSTANCES || await api("/api/instances");
+    window.LEGATO_INSTANCES = null;
     state.instances = data.instances || [];
     if (!state.instances.length) {
       showOverlay(tr("No instance configured", "Aucune instance configurée"), tr("Add your DSS instance in the settings.", "Ajoutez votre instance DSS dans les réglages."), {
@@ -380,7 +380,7 @@ async function boot({ project = "", object = "", instance = "" } = {}) {
       showOverlay(
         tr("No API key available", "Aucune clé d'API disponible"),
         tr("No configured instance has a usable key.", "Aucune instance configurée n'a de clé utilisable."),
-        { hint: tr("Fill it in the settings (Ctrl+,), or export DKU_<INSTANCE>_API_KEY.", "Renseignez-la dans les réglages (Ctrl+,), ou exportez DKU_<INSTANCE>_API_KEY."), error: true }
+        { hint: tr("Fill it in the settings (Ctrl+,), or export LEGATO_<INSTANCE>_API_KEY.", "Renseignez-la dans les réglages (Ctrl+,), ou exportez LEGATO_<INSTANCE>_API_KEY."), error: true }
       );
       return;
     }
@@ -408,7 +408,7 @@ async function boot({ project = "", object = "", instance = "" } = {}) {
     await listing;
     if (project) {
       // Match the project list case-insensitively: DSS keys are uppercase, and
-      // `dku flow myproj` should open the flow rather than 404 on a shift key.
+      // `legato flow myproj` should open the flow rather than 404 on a shift key.
       const match = state.projects.find((p) => p.projectKey.toLowerCase() === project.toLowerCase());
       // An unmatched key is still opened, so the failure names the project the
       // user asked for instead of silently dropping it.
@@ -534,7 +534,7 @@ async function loadFlow(projectKey, { refresh = false, keep = null } = {}) {
   // The window title already names the project, but a native window without a
   // visible title bar — or several windows side by side — makes it unreadable:
   // the label in the bar answers "which project is this" where the eye already is.
-  document.title = `${projectKey} — Dataiku`;
+  document.title = `${projectKey} — Legato`;
   el.projectLabel.textContent = projectKey;
   el.projectLabel.title = projectKey;
   el.projectLabel.hidden = false;
@@ -1270,7 +1270,7 @@ el.pill.addEventListener("click", () => {
 
 // ---- building ----
 //
-// The one thing this window asks Dataiku to *do*. Three actions rather than a
+// The one thing this window asks DSS to *do*. Three actions rather than a
 // mode: they are not three ways of being in the same state, they are three
 // different amounts of compute. The widest of them can run for hours on a real
 // project, so it arms first and runs on the second click — a modal for it would
@@ -3613,7 +3613,7 @@ function paletteEntries({ kind, q }) {
       add(tr("Rename…", "Renommer…"), "F2", () => renameSelected(), node.name);
     }
     if (!node.foreign) {
-      add(tr("Copy the dku link", "Copier le lien dku"), "", () => copyText(linkTo(node)), tr("the command that opens this object", "la commande qui ouvre cet objet"));
+      add(tr("Copy the Legato link", "Copier le lien Legato"), "", () => copyText(linkTo(node)), tr("the command that opens this object", "la commande qui ouvre cet objet"));
       add(tr("Change zone…", "Changer de zone…"), "", () => focusZone(), node.name);
       add(tr("Delete…", "Supprimer…"), tr("Del", "Suppr"), () => deleteSelected(), node.name);
     }
@@ -4812,7 +4812,7 @@ async function switchInstance() {
     closeStoragePanel();
     closeInspector();
     view.setData({ nodes: [], edges: [], width: 0, height: 0 });
-    document.title = "Dataiku — flow";
+    document.title = "Legato";
     el.stats.textContent = "";
     renderPill();
     goHome();
@@ -4920,7 +4920,7 @@ if (/Mac|iPhone|iPad/.test(navigator.platform)) el.searchKbd.textContent = "⌘K
 // working and the flow shortcuts cannot fire behind it.
 // A new case for column names, saved in the settings: what the shell draws
 // itself is redrawn here, the panels and the canvases listen on their own.
-document.addEventListener("dku:names", () => {
+document.addEventListener("legato:names", () => {
   renderPill();
   if (view.selected && !el.inspector.hidden) renderColumnList(view.selected);
   if (state.colLineage) renderColumnsLost();
@@ -5051,11 +5051,11 @@ async function restorePlace(place) {
 
 initPlaces({ restore: restorePlace });
 
-// linkTo is what `dku flow` opens on the object: the instance only when it is
-// not the one a bare `dku flow` would use.
+// linkTo is what `legato flow` opens on the object: the instance only when it is
+// not the one a bare `legato flow` would use.
 function linkTo(node) {
   const instance = state.instance && state.instance !== state.defaultInstance ? ` -instance ${state.instance}` : "";
-  return `dku flow${instance} ${state.project}/${node.id}`;
+  return `legato flow${instance} ${state.project}/${node.id}`;
 }
 
 // The panels that take the right-hand seat for working in. Escape pressed in
@@ -5346,7 +5346,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// `dku flow` passes the opening screen in the URL fragment: #settings when it
+// `legato flow` passes the opening screen in the URL fragment: #settings when it
 // starts without a usable configuration, so the first run lands on the form
 // instead of on an empty flow view, and #project=KEY when a project was named on
 // the command line.

@@ -2090,7 +2090,7 @@ body.on-home .topbar-right { margin-left: auto; }
 
 .menu-sep { height: 1px; margin: 5px 4px; background: var(--border); }
 
-/* Building, which is the only thing in this window that makes Dataiku do work
+/* Building, which is the only thing in this window that makes DSS do work
    rather than answer a question. Three actions rather than a mode: they are not
    three ways of being in the same state, they are three different amounts of
    compute, and the widest of them asks again before it runs. */

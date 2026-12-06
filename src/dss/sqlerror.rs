@@ -159,8 +159,8 @@ pub fn locate_error(rt: &RunText, message: &str) -> Option<ErrorPlace> {
         .to_string()
     } else if outside {
         tr(
-            "The database points at what dku adds around the query to limit its rows, not at the typed text: nothing is marked.",
-            "La base désigne ce que dku ajoute autour de la requête pour en limiter les lignes, pas le texte tapé : rien n'est marqué.",
+            "The database points at what Legato adds around the query to limit its rows, not at the typed text: nothing is marked.",
+            "La base désigne ce que Legato ajoute autour de la requête pour en limiter les lignes, pas le texte tapé : rien n'est marqué.",
         )
         .to_string()
     } else if mismatch {

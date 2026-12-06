@@ -40,7 +40,14 @@ impl Kept {
                 .as_ref()
                 .and_then(|p| std::fs::read(p).ok())
                 .and_then(|raw| serde_json::from_slice::<Option<BTreeMap<String, String>>>(&raw).ok().flatten());
-            self.m = Some(read.unwrap_or_default());
+            let mut m = read.unwrap_or_default();
+            // Kept under dku.* while the app was called dku: carried over
+            // rather than lost, the next write saves them under legato.*.
+            for k in m.keys().filter(|k| k.starts_with("dku.")).cloned().collect::<Vec<_>>() {
+                let v = m.remove(&k).unwrap();
+                m.entry(format!("legato.{}", &k[4..])).or_insert(v);
+            }
+            self.m = Some(m);
         }
         self.m.as_mut().unwrap()
     }

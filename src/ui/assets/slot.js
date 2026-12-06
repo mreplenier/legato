@@ -17,7 +17,7 @@
 
 import { getPref, setPref } from "./prefs.js";
 
-const KEY = "dku.slot";
+const KEY = "legato.slot";
 // The floor is the content's, not a taste: below it the line numbers and the
 // code no longer sit side by side.
 const MIN = 360;
@@ -38,7 +38,7 @@ const PANELS = "#inspector, #editor, #dsettings, #variables, #docs, #compose, #r
 // The reference recipe (reference.js) is not an occupant of the seat: it sits
 // against the seat's left edge, so it is counted after it and never instead.
 const REFERENCE = "#reference";
-const REF_KEY = "dku.ref";
+const REF_KEY = "legato.ref";
 // What it has to keep, and the floor under which a line of SQL is not readable.
 const REF_MIN = 280;
 

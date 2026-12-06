@@ -1,4 +1,5 @@
-//! dku: a replacement client for the Dataiku DSS web interface.
+//! Legato: seamless data flows, backed by Git. Today it reads and writes
+//! DSS projects through their public API.
 //!
 //! Everything that needs data or logic is computed here, in Rust, and reaches
 //! the page ready to paint: the flow layout arrives as final coordinates, and

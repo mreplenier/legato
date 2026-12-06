@@ -28,9 +28,9 @@ pub struct Width {
 
 /// The seat's floor is the content's: below it the line numbers and the
 /// code no longer sit side by side.
-pub static SEAT: Width = Width { key: "dku.slot", min: 360.0, pulled: AtomicU32::new(0) };
+pub static SEAT: Width = Width { key: "legato.slot", min: 360.0, pulled: AtomicU32::new(0) };
 /// Under 280 a line of SQL is not readable.
-pub static REFERENCE: Width = Width { key: "dku.ref", min: 280.0, pulled: AtomicU32::new(0) };
+pub static REFERENCE: Width = Width { key: "legato.ref", min: 280.0, pulled: AtomicU32::new(0) };
 
 /// `stored`: what the prefs hold, when it is a width at all.
 pub fn load(server: &Server) {

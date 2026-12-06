@@ -1,20 +1,20 @@
-//! `DKU_SNAPSHOT=out.png`: the window photographs itself once it has had a
+//! `LEGATO_SNAPSHOT=out.png`: the window photographs itself once it has had a
 //! few seconds to load, writes the PNG and closes. For checking what a screen
 //! looks like where no screenshot tool may look at the desktop.
 //!
-//! `DKU_SNAPSHOT_CLICKS="1.5:820,770;3:820,770"` clicks there, at those
+//! `LEGATO_SNAPSHOT_CLICKS="1.5:820,770;3:820,770"` clicks there, at those
 //! seconds, before the picture: what a screen does, and not only how it
 //! looks; `r` before the point (`2:r820,770`) right-clicks, `s` holds Maj
 //! (`2:s820,770`), and `>` drags to a second point (`2:s600,400>800,500`),
-//! still held at the end with `~` (`2:s600,400>800,500~`). `DKU_SNAPSHOT_TYPE="2.5:contr;3:o"` types, the same way, and
-//! `DKU_SNAPSHOT_KEYS="3:Ctrl+S;4:Enter"` presses keys, and
-//! `DKU_SNAPSHOT_WHEEL="5:1200,400:-300,0"` turns the wheel there by that
+//! still held at the end with `~` (`2:s600,400>800,500~`). `LEGATO_SNAPSHOT_TYPE="2.5:contr;3:o"` types, the same way, and
+//! `LEGATO_SNAPSHOT_KEYS="3:Ctrl+S;4:Enter"` presses keys, and
+//! `LEGATO_SNAPSHOT_WHEEL="5:1200,400:-300,0"` turns the wheel there by that
 //! many points, -x scrolling right.
 //!
-//! `DKU_SNAPSHOT_HOLD=0.15`: once the last of those is in, the clock egui
+//! `LEGATO_SNAPSHOT_HOLD=0.15`: once the last of those is in, the clock egui
 //! reads steps 1/60 s a frame, and the picture is taken that long after it:
 //! an animation photographed at a set instant, however long frames take;
-//! with `DKU_SNAPSHOT_FILM=1`, every frame from the first event to it as
+//! with `LEGATO_SNAPSHOT_FILM=1`, every frame from the first event to it as
 //! well (`out-007.png` for the seventh), to look for a frame where
 //! something blinks. Filmed, the clock steps from the first event on, and
 //! the events come on it: an even film of a whole gesture, a drag too,
@@ -42,16 +42,16 @@ pub(crate) struct Snapshot {
     /// The fixed clock: egui's time and the second since launch it began
     /// at, and the frames since.
     held: Option<(f64, f32, u32)>,
-    /// `DKU_SNAPSHOT_FILM=1`: each frame photographed too, from the first
+    /// `LEGATO_SNAPSHOT_FILM=1`: each frame photographed too, from the first
     /// event on — when it comes, when the last one does, and the frames
     /// shot since.
     film: Option<(f32, f32, u32)>,
 }
 
-/// `DKU_SNAPSHOT_SIZE=1400x700`: the window's size, for a screen as a short
+/// `LEGATO_SNAPSHOT_SIZE=1400x700`: the window's size, for a screen as a short
 /// window shows it; 1400×900 otherwise, the page's captures' size.
 pub fn size() -> [f32; 2] {
-    std::env::var("DKU_SNAPSHOT_SIZE").ok().and_then(|v| {
+    std::env::var("LEGATO_SNAPSHOT_SIZE").ok().and_then(|v| {
         let (w, h) = v.split_once('x')?;
         Some([w.trim().parse().ok()?, h.trim().parse().ok()?])
     }).unwrap_or([1400.0, 900.0])
@@ -59,9 +59,9 @@ pub fn size() -> [f32; 2] {
 
 impl Snapshot {
     pub fn from_env() -> Option<Snapshot> {
-        let path = std::env::var_os("DKU_SNAPSHOT")?;
-        let wait = std::env::var("DKU_SNAPSHOT_AFTER").ok().and_then(|s| s.parse().ok()).unwrap_or(3);
-        let clicks = std::env::var("DKU_SNAPSHOT_CLICKS")
+        let path = std::env::var_os("LEGATO_SNAPSHOT")?;
+        let wait = std::env::var("LEGATO_SNAPSHOT_AFTER").ok().and_then(|s| s.parse().ok()).unwrap_or(3);
+        let clicks = std::env::var("LEGATO_SNAPSHOT_CLICKS")
             .unwrap_or_default()
             .split(';')
             .filter_map(|c| {
@@ -85,7 +85,7 @@ impl Snapshot {
                 Some((t.trim().parse().ok()?, from, button, shift, to))
             })
             .collect();
-        let typing = std::env::var("DKU_SNAPSHOT_TYPE")
+        let typing = std::env::var("LEGATO_SNAPSHOT_TYPE")
             .unwrap_or_default()
             .split(';')
             .filter_map(|t| {
@@ -93,7 +93,7 @@ impl Snapshot {
                 Some((at.trim().parse().ok()?, text.to_string()))
             })
             .collect();
-        let keys = std::env::var("DKU_SNAPSHOT_KEYS")
+        let keys = std::env::var("LEGATO_SNAPSHOT_KEYS")
             .unwrap_or_default()
             .split(';')
             .filter_map(|k| {
@@ -115,7 +115,7 @@ impl Snapshot {
             let (x, y) = xy.split_once(',')?;
             Some((x.trim().parse().ok()?, y.trim().parse().ok()?))
         };
-        let wheel = std::env::var("DKU_SNAPSHOT_WHEEL")
+        let wheel = std::env::var("LEGATO_SNAPSHOT_WHEEL")
             .unwrap_or_default()
             .split(';')
             .filter_map(|w| {
@@ -125,9 +125,9 @@ impl Snapshot {
                 Some((t, egui::pos2(x, y), egui::vec2(dx, dy)))
             })
             .collect();
-        let hold = std::env::var("DKU_SNAPSHOT_HOLD").ok().and_then(|s| s.parse().ok());
+        let hold = std::env::var("LEGATO_SNAPSHOT_HOLD").ok().and_then(|s| s.parse().ok());
         let mut s = Snapshot { path: path.into(), at: Instant::now() + Duration::from_secs(wait), asked: false, start: Instant::now(), clicks, release: None, shift: false, typing, keys, wheel, hold, held: None, film: None };
-        if std::env::var_os("DKU_SNAPSHOT_FILM").is_some() {
+        if std::env::var_os("LEGATO_SNAPSHOT_FILM").is_some() {
             let times = || s.clicks.iter().map(|c| c.0).chain(s.typing.iter().map(|t| t.0)).chain(s.keys.iter().map(|k| k.0)).chain(s.wheel.iter().map(|w| w.0));
             s.film = Some((times().fold(f32::INFINITY, f32::min), times().fold(0.0, f32::max), 0));
         }
@@ -237,7 +237,7 @@ impl Snapshot {
                 let path = self.path.with_file_name(format!("{}-{n:03}.png", self.path.file_stem().unwrap_or_default().to_string_lossy()));
                 ctx.request_screenshot(move |img| {
                     if let Err(e) = write_png(&path, img.width(), img.height(), img.as_raw()) {
-                        eprintln!("dku: capture not written: {e:#}");
+                        eprintln!("legato: capture not written: {e:#}");
                     }
                 });
             }
@@ -255,7 +255,7 @@ impl Snapshot {
         let (path, done) = (self.path.clone(), ctx.clone());
         ctx.request_screenshot(move |img| {
             if let Err(e) = write_png(&path, img.width(), img.height(), img.as_raw()) {
-                eprintln!("dku: capture not written: {e:#}");
+                eprintln!("legato: capture not written: {e:#}");
             }
             done.send_viewport_cmd(egui::ViewportCommand::Close);
             done.request_repaint();
@@ -291,7 +291,7 @@ fn write_png(path: &std::path::Path, w: usize, h: usize, rgba: &[u8]) -> anyhow:
     Ok(())
 }
 
-/// `DKU_FRAMES=out.tsv`: a line per frame, for measuring what a screen or
+/// `LEGATO_FRAMES=out.tsv`: a line per frame, for measuring what a screen or
 /// an animation costs — seconds since the start, ms since the frame before
 /// began, ms the frame before took on the CPU (eframe's `cpu_usage`: the
 /// update, tessellation and painting), and ms the GPU spent on the window's
@@ -322,7 +322,7 @@ fn gpu_ns() -> u64 {
 
 impl Frames {
     pub fn from_env() -> Option<Frames> {
-        let file = std::fs::File::create(std::env::var_os("DKU_FRAMES")?).ok()?;
+        let file = std::fs::File::create(std::env::var_os("LEGATO_FRAMES")?).ok()?;
         Some(Frames { out: file, start: Instant::now(), last: Instant::now(), gpu: gpu_ns() })
     }
 

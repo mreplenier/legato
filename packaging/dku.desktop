@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=dku
-Comment=Client for Dataiku DSS
-Exec=dku
-Icon=dku
-Categories=Development;
-StartupWMClass=dku

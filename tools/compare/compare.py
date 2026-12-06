@@ -6,15 +6,19 @@ import json, os, re, sys, urllib.request
 GO = "http://127.0.0.1:" + (os.environ.get("GO_PORT") or "7799")
 RS = "http://127.0.0.1:" + (os.environ.get("RS_PORT") or "7800")
 IGNORED = {"fetchMs", "layoutMs", "fetchedAt", "readMs", "elapsedMs", "cached", "savedAt"}
+# The Go client was called dku: its name and the Rust one's (Legato, LEGATO_*
+# variables, app_ SQL aliases) read the same. DKU_DST_/DKU_SRC_ are DSS's.
+ALIAS = re.compile(r"\b(?:dku|app)_(apercu|lignes)\b", re.I)
+NAME = re.compile(r"\b(?:dku|legato|Legato)\b|\b(?:dku|legato)(?=-doc-theme)|\b(?:DKU|LEGATO)_(?!DST_|SRC_)(?=[A-Z<])")
 
 
 def token(base):
     page = urllib.request.urlopen(base + "/").read().decode()
-    return re.search(r'window\.DKU_TOKEN = "([0-9a-f]+)"', page).group(1)
+    return re.search(r'window\.(?:DKU|LEGATO)_TOKEN = "([0-9a-f]+)"', page).group(1)
 
 
 def ask(base, tok, path, method="GET", body=None):
-    req = urllib.request.Request(base + path, method=method, headers={"X-DKU-Token": tok, "Content-Type": "application/json"},
+    req = urllib.request.Request(base + path, method=method, headers={"X-DKU-Token": tok, "X-Legato-Token": tok, "Content-Type": "application/json"},
                                  data=json.dumps(body).encode() if body is not None else None)
     try:
         with urllib.request.urlopen(req) as r:
@@ -32,6 +36,8 @@ def norm(v):
         return {k: norm(x) for k, x in v.items() if k not in IGNORED}
     if isinstance(v, list):
         return [norm(x) for x in v]
+    if isinstance(v, str):
+        return NAME.sub("APP", ALIAS.sub(lambda m: "app_" + m.group(1).lower(), v))
     if isinstance(v, bool) or v is None:
         return v
     if isinstance(v, (int, float)):

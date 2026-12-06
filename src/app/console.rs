@@ -24,12 +24,12 @@ use crate::ui::Server;
 use crate::ui::run::{ConsoleResponse, ConsoleTable};
 
 /// What is kept between two openings, under the page's keys.
-const DRAFT: &str = "dku.consoleDraft";
-const HISTORY: &str = "dku.consoleHistory";
-const LAYOUT: &str = "dku.consoleLayout";
-const HEIGHT: &str = "dku.consoleH";
-const RUN_H: &str = "dku.consoleRunH";
-const RUN_W: &str = "dku.consoleRunW";
+const DRAFT: &str = "legato.consoleDraft";
+const HISTORY: &str = "legato.consoleHistory";
+const LAYOUT: &str = "legato.consoleLayout";
+const HEIGHT: &str = "legato.consoleH";
+const RUN_H: &str = "legato.consoleRunH";
+const RUN_W: &str = "legato.consoleRunW";
 /// Bounds, because prefs are stamped into every page. A text over the bound
 /// is not cut — a query with its tail missing is a different query — it is
 /// not kept, and that is said.

@@ -45,7 +45,7 @@ pub(crate) struct Home {
     pub tour_asked: bool,
 }
 
-/// `dku.home.seen.*`: the greeting and the names of the recent projects as
+/// `legato.home.seen.*`: the greeting and the names of the recent projects as
 /// the last listing gave them. The keys are this machine's own record.
 #[derive(serde::Deserialize, Default)]
 struct Seen {
@@ -56,17 +56,17 @@ struct Seen {
 }
 
 fn seen_pref(instance: &str) -> String {
-    format!("dku.home.seen.{}", if instance.is_empty() { "?" } else { instance })
+    format!("legato.home.seen.{}", if instance.is_empty() { "?" } else { instance })
 }
 
 /// The prefs home.js keeps.
-const SORT_PREF: &str = "dku.home.sort";
+const SORT_PREF: &str = "legato.home.sort";
 const MAX_RECENT: usize = 6;
 const RECENT_TILES: usize = 3;
 const WEEK_MS: i64 = 7 * 24 * 3600 * 1000;
 
 fn recent_pref(instance: &str) -> String {
-    format!("dku.recent.{}", if instance.is_empty() { "?" } else { instance })
+    format!("legato.recent.{}", if instance.is_empty() { "?" } else { instance })
 }
 
 /// The projects last opened on `instance`, most recent first.

@@ -639,7 +639,7 @@ impl Settings {
                 h3(painter, p, x, y + (27.0 - LINE_SM) / 2.0, tr("DSS instances", "Instances DSS"));
                 if button(ui, painter, p, add, ui.scope_id().with("instance-add"), add_label, Btn::Quiet, live) {
                     self.next_uid += 1;
-                    let key = SecretState { configured: false, source: String::new(), env_var: tr("DKU_<NAME>_API_KEY", "DKU_<NOM>_API_KEY").into(), from_env: false, in_file: false };
+                    let key = SecretState { configured: false, source: String::new(), env_var: tr("LEGATO_<NAME>_API_KEY", "LEGATO_<NOM>_API_KEY").into(), from_env: false, in_file: false };
                     f.cards.push(Card { uid: self.next_uid, name: String::new(), url: String::new(), role: "design".into(), insecure: false, key: Secret::of(&key, &KEY_WORDS), vars: String::new(), fresh: true, test: None });
                     ui.memory_mut(|m| m.request_focus(ui.make_persistent_id(("set-name", self.next_uid))));
                     self.reveal = Some(self.next_uid);
@@ -698,7 +698,7 @@ impl Settings {
                 label(painter, p, x + half + 11.0, y, tr("Group", "Groupe"), None);
                 let r = Rect::from_min_size(pos2(x, y + LINE + 5.0), vec2(half, 29.0));
                 changed |= text_field(ui, painter, p, r, "set-gl-url", &mut f.gl_url, "https://gitlab.example.com", false, live);
-                changed |= text_field(ui, painter, p, r.translate(vec2(half + 11.0, 0.0)), "set-gl-group", &mut f.gl_group, "dataiku", false, live);
+                changed |= text_field(ui, painter, p, r.translate(vec2(half + 11.0, 0.0)), "set-gl-group", &mut f.gl_group, "data", false, live);
                 y = r.bottom() + 11.0;
                 let lh = label(painter, p, x, y, tr("Personal access token", "Jeton d'accès personnel"), Some("scope api"));
                 let r = Rect::from_min_size(pos2(x, y + lh + 5.0), vec2(w, 29.0));

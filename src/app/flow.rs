@@ -34,7 +34,7 @@ pub(crate) struct FlowView {
     /// The zone under the pointer, and what draws itself (wave.rs).
     hover_zone: Option<usize>,
     waves: super::wave::Waves,
-    /// The object to land on once the flow is in, as `dku native P/o` says.
+    /// The object to land on once the flow is in, as `legato native P/o` says.
     land_on: String,
     /// The recipe landed on opens in the editor: a code search's hit in a
     /// project not on screen.
@@ -2159,7 +2159,7 @@ impl FlowView {
                 add(tr("Rename…", "Renommer…"), "F2", Act::Rename, &n.name);
             }
             if n.foreign.is_empty() {
-                add(tr("Copy the dku link", "Copier le lien dku"), "", Act::CopyLink, tr("the command that opens this object", "la commande qui ouvre cet objet"));
+                add(tr("Copy the Legato link", "Copier le lien Legato"), "", Act::CopyLink, tr("the command that opens this object", "la commande qui ouvre cet objet"));
                 add(tr("Change zone…", "Changer de zone…"), "", Act::Zone, &n.name);
                 add(tr("Delete…", "Supprimer…"), tr("Del", "Suppr"), Act::Remove, &n.name);
             }
@@ -2304,7 +2304,7 @@ impl FlowView {
             Act::CopyLink => {
                 let Some(n) = self.selected.map(|i| &flow.nodes[i]) else { return };
                 let other = if self.instance == server.config().default_instance { String::new() } else { format!(" -instance {}", self.instance) };
-                let link = format!("dku flow{other} {}/{}", self.project, n.id);
+                let link = format!("legato flow{other} {}/{}", self.project, n.id);
                 ctx.copy_text(link.clone());
                 self.toast = Some(tr(format!("Copied: {link}"), format!("Copié : {link}")));
             }

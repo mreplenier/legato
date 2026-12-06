@@ -65,8 +65,8 @@ const el = {
 // What is kept between two openings: the text being written, and the queries
 // that were run. In the interface's own prefs, on the server, so that a restart
 // of the window does not take them.
-const DRAFT_KEY = "dku.consoleDraft";
-const HISTORY_KEY = "dku.consoleHistory";
+const DRAFT_KEY = "legato.consoleDraft";
+const HISTORY_KEY = "legato.consoleHistory";
 // Bounds, because prefs are stamped into every page: a history of fifty
 // screens of SQL would be shipped with each load. A text over the bound is not
 // cut — a query with its tail missing is a different query — it is not kept,
@@ -655,7 +655,7 @@ closeOnOutside({ isOpen: () => !el.hist.hidden, inside: ".console-hist", close: 
 // Where the result goes: under the code, or beside it. A wide screen has the
 // width for two columns, and a long query is read better against its rows than
 // above them. Remembered, like the heights.
-wireLayout({ panel: el.panel, button: el.layout, key: "dku.consoleLayout" });
+wireLayout({ panel: el.panel, button: el.layout, key: "legato.consoleLayout" });
 
 const topbar = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--topbar-h")) || 0;
 
@@ -668,7 +668,7 @@ pullHeight({
   grip: el.grip,
   sheet: el.panel,
   cssVar: "--console-h",
-  key: "dku.consoleH",
+  key: "legato.consoleH",
   min: 200,
   max: () => el.panel.parentElement.clientHeight - topbar() - 70,
 });
@@ -676,13 +676,13 @@ pullHeight({
   grip: el.sheetGrip,
   sheet: el.sheet,
   cssVar: "--console-run-h",
-  key: "dku.consoleRunH",
+  key: "legato.consoleRunH",
   max: () => el.body.offsetHeight - 90,
 });
 pullWidth({
   grip: el.sheetGripV,
   sheet: el.sheet,
   cssVar: "--console-run-w",
-  key: "dku.consoleRunW",
+  key: "legato.consoleRunW",
   max: () => el.body.offsetWidth - 240,
 });

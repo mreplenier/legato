@@ -298,7 +298,7 @@ export function wireLint({ code, hl, gutter, context, type = () => "", inputs = 
   document.addEventListener("selectionchange", caretCard);
   // The rules are a setting: an editor left open under the settings sheet is
   // read again when they are saved.
-  document.addEventListener("dku:sql-prefs", refresh);
+  document.addEventListener("legato:sql-prefs", refresh);
 
   return { refresh, clear, setError, revealError };
 }

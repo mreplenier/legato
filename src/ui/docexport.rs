@@ -180,7 +180,7 @@ impl Server {
 /// Lists what the last export into a folder wrote, so that the next one
 /// removes exactly that and nothing else: a zone deleted since must not leave
 /// its page behind, and a file someone put in the folder must stay.
-const EXPORT_MANIFEST: &str = ".dku-export";
+const EXPORT_MANIFEST: &str = ".legato-export";
 
 /// A relative path that stays inside its folder, as Go's filepath.IsLocal.
 fn is_local(name: &str) -> bool {
@@ -255,7 +255,7 @@ mod tests {
     // user put in the folder stays.
     #[test]
     fn an_export_replaces_only_what_the_last_one_wrote() {
-        let dir = std::env::temp_dir().join(format!("dku-export-{}", rand::random::<u64>()));
+        let dir = std::env::temp_dir().join(format!("legato-export-{}", rand::random::<u64>()));
         let files = |pairs: &[(&str, &str)]| pairs.iter().map(|(n, b)| (n.to_string(), b.as_bytes().to_vec())).collect();
         write_export(&dir, &files(&[("carte.svg", "a"), ("flow.svg", "a")])).unwrap();
         std::fs::write(dir.join("notes.txt"), "mine").unwrap();

@@ -179,7 +179,7 @@ impl Server {
             gitlab: SettingsGitLab {
                 url: gl.url.clone(),
                 group: gl.group.clone(),
-                token: SecretState::of("DKU_GITLAB_TOKEN".into(), !gl.token.is_empty(), gl.resolve_token(store)),
+                token: SecretState::of("LEGATO_GITLAB_TOKEN".into(), !gl.token.is_empty(), gl.resolve_token(store)),
             },
             default_instance: cfg.default_instance.clone(),
             mirror_root: cfg.mirror_root.clone(),
@@ -198,7 +198,7 @@ impl Server {
                 database: sf.database.clone(),
                 schema: sf.schema.clone(),
                 connections: sf.connections.clone(),
-                token: SecretState::of("DKU_SNOWFLAKE_TOKEN".into(), !sf.token.is_empty(), sf.resolve_token(store)),
+                token: SecretState::of("LEGATO_SNOWFLAKE_TOKEN".into(), !sf.token.is_empty(), sf.resolve_token(store)),
             },
         }
     }

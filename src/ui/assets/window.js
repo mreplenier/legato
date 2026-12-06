@@ -1,7 +1,7 @@
 import { tr } from "./i18n.js";
 // The window's own controls, for a native window that has no title bar.
 //
-// A native host (internal/window) injects window.dkuHost before any of this
+// A native host (internal/window) injects window.legatoHost before any of this
 // page's scripts; a browser tab or a Chromium app window has none, and then
 // nothing here does anything. With one, the page takes over what a title bar
 // did: the three buttons, an island in the top bar like the others; moving the
@@ -10,7 +10,7 @@ import { tr } from "./i18n.js";
 // window of their own, which go to the default browser instead of opening a
 // second, bare WebView.
 
-const host = window.dkuHost;
+const host = window.legatoHost;
 
 // What may lie over the band of the top bar. A press there belongs to that
 // surface and not to the window: the islands, and the overlays that cover the

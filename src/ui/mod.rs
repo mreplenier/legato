@@ -289,7 +289,7 @@ fn local_origin(origin: &str) -> bool {
 /// Enforces the session token and rejects cross-origin callers.
 async fn guard(State(s): State<Server>, req: Request, next: Next) -> Response {
     let headers = req.headers();
-    let got = headers.get("X-DKU-Token").and_then(|v| v.to_str().ok()).unwrap_or("");
+    let got = headers.get("X-Legato-Token").and_then(|v| v.to_str().ok()).unwrap_or("");
     if !same_token(got, &s.token) {
         return plain(StatusCode::FORBIDDEN, "invalid or missing session token");
     }

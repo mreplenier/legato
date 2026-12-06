@@ -48,7 +48,7 @@ const FORMATS = {
 };
 FORMATS.markdown.contents = FORMATS.html.contents;
 
-const PREF = "dku.docs.format";
+const PREF = "legato.docs.format";
 
 let ctx = { instance: null, project: null };
 let format = FORMATS[getPref(PREF)] ? getPref(PREF) : "html";

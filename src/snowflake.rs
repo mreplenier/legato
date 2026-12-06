@@ -294,7 +294,7 @@ impl Client {
             .bearer_auth(&self.token)
             .header("X-Snowflake-Authorization-Token-Type", &self.cfg.token_type)
             .header("Accept", "application/json")
-            .header("User-Agent", "dku");
+            .header("User-Agent", "legato");
         if let Some(b) = body {
             req = req.json(b);
         }

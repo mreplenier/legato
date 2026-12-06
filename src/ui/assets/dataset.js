@@ -96,7 +96,7 @@ export function initDatasetPanel(options = {}) {
   // and where the room is.
   initRows({ box: el.data, openMenu: openInstanceMenu, instancesToCompare, setNote });
   // Only the names are redrawn: refilling the form would drop what is being typed.
-  document.addEventListener("dku:names", () => {
+  document.addEventListener("legato:names", () => {
     if (!current) return;
     renderColumns();
     if (compare && !el.diff.hidden) renderDiff();

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# frames.py OUT.tsv FROM TO: what the frames of DKU_FRAMES cost between two
+# frames.py OUT.tsv FROM TO: what the frames of LEGATO_FRAMES cost between two
 # instants (seconds since the start). Each line holds the cost of the frame
 # before it, so the columns are read one line late.
 import sys

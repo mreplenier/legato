@@ -43,7 +43,7 @@ fn said([en, fr]: [&'static str; 2]) -> &'static str {
     tr(en, fr)
 }
 
-const PREF: &str = "dku.docs.format";
+const PREF: &str = "legato.docs.format";
 
 pub(crate) struct Docs {
     project: String,

@@ -64,7 +64,7 @@ let cursor = -1;
 // "name" is DSS's own order; "modified" puts what was touched last first. The
 // choice is kept: someone who sorts by activity once does not want to say so on
 // every opening.
-let sortBy = getPref("dku.home.sort") === "modified" ? "modified" : "name";
+let sortBy = getPref("legato.home.sort") === "modified" ? "modified" : "name";
 
 export function initHome(h = {}) {
   hooks = {
@@ -105,7 +105,7 @@ export function initHome(h = {}) {
     const btn = e.target.closest("[data-sort]");
     if (!btn || btn.dataset.sort === sortBy) return;
     sortBy = btn.dataset.sort;
-    setPref("dku.home.sort", sortBy);
+    setPref("legato.home.sort", sortBy);
     renderProjects();
   });
 
@@ -156,7 +156,7 @@ function fill(titleChanged) {
 // said, and the listing corrects them when it arrives; the dates and owners,
 // which move, wait for it.
 function seenStorageKey() {
-  return `dku.home.seen.${instance || "?"}`;
+  return `legato.home.seen.${instance || "?"}`;
 }
 
 function readSeen() {
@@ -399,7 +399,7 @@ function mark(svg) {
 // ---- recents ----
 
 function recentStorageKey() {
-  return `dku.recent.${instance || "?"}`;
+  return `legato.recent.${instance || "?"}`;
 }
 
 function readRecents() {

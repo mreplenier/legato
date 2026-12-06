@@ -44,7 +44,7 @@ const el = {
 // What the landing page's invitation reads: absent until the tour has been
 // started or declined once, after which it is never offered again — the
 // shortcut list and the palette both still open it.
-const PREF = "dku.tour";
+const PREF = "legato.tour";
 
 // The space kept between the card and what it points at, and between the
 // card and the window's edge.

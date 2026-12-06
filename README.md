@@ -1,11 +1,11 @@
 <div align="center">
 
-# dku
+# Legato
 
-**Your Dataiku flows, in a fast native window.**
+**Seamless data flows, backed by Git.**
 
-Explore, search, edit and build your Dataiku DSS projects without the browser.
-One binary, smooth even on flows with thousands of objects.
+Explore, search, edit and build your data flows in a native window, every
+change versioned. One binary, smooth even on flows with thousands of objects.
 
 ![Rust](https://img.shields.io/badge/Rust-2024-dea584?logo=rust&logoColor=white)
 ![egui + wgpu](https://img.shields.io/badge/UI-egui%20%2B%20wgpu-5b4fdb)
@@ -21,21 +21,20 @@ One binary, smooth even on flows with thousands of objects.
 
 ## Why
 
-In the DSS web interface, the everyday questions take many clicks and many
-pages:
+In a web interface, the everyday questions take many clicks and many pages:
 
 > *Where does this column come from? Who changed this recipe? What will this
 > build rebuild? Is prod the same as dev?*
 
-`dku` answers them in one window.
+Legato answers them in one window.
 
 - **Fast on big projects.** The flow is laid out in Rust and drawn on the GPU.
 - **Reads and writes.** Edit recipes, create datasets, move objects between
   zones, run builds and scenarios.
-- **Honest.** When DSS sends incomplete data, `dku` tells you where it stopped
+- **Honest.** When the server sends incomplete data, Legato tells you where it stopped
   reading, rather than showing an empty panel you would take for "nothing there".
-- **Safe saves.** Fields `dku` does not know about are sent back to DSS
-  untouched.
+- **Safe saves.** Fields Legato does not know about are sent back to the
+  server untouched.
 
 ## A quick tour
 
@@ -87,7 +86,7 @@ runs it on Snowflake with your own token, each column profiled at a glance.
 Build it with a recent stable Rust toolchain — no Node, no bundler, no web runtime:
 
 ```sh
-cargo build --release        # target/release/dku
+cargo build --release        # target/release/legato
 ./build.sh                   # macOS, Windows, Linux (x86_64 + arm64) into dist/
 ```
 
@@ -99,16 +98,19 @@ entry under `~/.local`.
 ### First launch
 
 ```sh
-dku                      # open the window
-dku native SINISTRES     # open straight on a project (or PROJECT/object)
+legato                      # open the window
+legato native SINISTRES     # open straight on a project (or PROJECT/object)
 ```
+
+Legato works today with Dataiku DSS instances (design and automation),
+through their public API.
 
 The first launch opens **Settings**:
 
-1. Add your DSS instances: a short name, the base URL, and the `design` or
+1. Add your instances: a short name, the base URL, and the `design` or
    `automation` role.
-2. Paste one **API key per instance**. A personal key is best: `dku` then has
-   your rights, and DSS logs show your name. Keys are kept outside
+2. Paste one **API key per instance**. A personal key is best: Legato then has
+   your rights, and the server's logs show your name. Keys are kept outside
    `config.json` (encrypted with DPAPI on Windows).
 3. Click `Test` to check them.
 
@@ -121,19 +123,19 @@ the code and the palette on one of your projects.
 
 | Command | |
 |---|---|
-| `dku instances` | Configured instances and the state of their keys |
-| `dku projects` | Projects visible with the current key |
-| `dku check` | Check API access and rights |
-| `dku serve` | Local HTTP server only (used for testing) |
+| `legato instances` | Configured instances and the state of their keys |
+| `legato projects` | Projects visible with the current key |
+| `legato check` | Check API access and rights |
+| `legato serve` | Local HTTP server only (used for testing) |
 
-Environment variables override everything: `DKU_<INSTANCE>_API_KEY`,
-`DKU_GITLAB_TOKEN`, `DKU_CONFIG_DIR`.
+Environment variables override everything: `LEGATO_<INSTANCE>_API_KEY`,
+`LEGATO_GITLAB_TOKEN`, `LEGATO_CONFIG_DIR`.
 
 ## Roadmap
 
-`dku` began as a better window onto Dataiku. Where it is heading: the same
-flow, lineage and editor, running on **your own git repository and your own
-warehouse**.
+Legato began as a faster window onto an existing data platform. Where it is
+heading: the same flow, lineage and editor, running on **your own git
+repository and your own warehouse**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/roadmap-dark.svg">
@@ -166,18 +168,18 @@ Progress, decisions and known gaps are tracked in
 
 ## Under the hood
 
-`dku` is a **fully native Rust application**: no web stack, tighter control
+Legato is a **fully native Rust application**: no web stack, tighter control
 over memory and rendering.
 
 ```
 ├── src/
-│   ├── bin/dku/        the command line and the window's entry point
+│   ├── bin/legato/     the command line and the window's entry point
 │   ├── dss/            DSS API client and pure logic: flow, SQL, column tracing, diffs…
 │   ├── layout/         flow layout: layered graph, zones, colour lanes, column tables
 │   ├── app/            native UI (egui on wgpu): canvas, panels, code editor, motion
 │   ├── doc/            project documentation: pictures of the flow, HTML and Markdown
 │   ├── ui/             local HTTP server, kept as the reference for the port
-│   ├── model.rs        Dataiku objects, independent of the REST payloads
+│   ├── model.rs        flow objects, independent of the REST payloads
 │   ├── config.rs       instances and settings; secret.rs keeps the API keys
 │   └── snowflake.rs    the SQL console's Snowflake client
 ├── testdata/golden/    outputs recorded from the Go client

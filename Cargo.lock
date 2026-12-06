@@ -954,37 +954,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dku"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "axum",
- "base64 0.22.1",
- "chrono",
- "csv-core",
- "eframe",
- "egui_extras",
- "flate2",
- "futures",
- "hex",
- "hyper",
- "hyper-util",
- "libloading",
- "percent-encoding",
- "rand 0.9.5",
- "regex",
- "reqwest",
- "rust-embed",
- "serde",
- "serde_json",
- "sha1",
- "sha2 0.10.9",
- "tokio",
- "url",
- "windows-sys 0.59.0",
-]
-
-[[package]]
 name = "dlib"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2178,6 +2147,37 @@ dependencies = [
  "euclid",
  "polycool",
  "smallvec",
+]
+
+[[package]]
+name = "legato"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "base64 0.22.1",
+ "chrono",
+ "csv-core",
+ "eframe",
+ "egui_extras",
+ "flate2",
+ "futures",
+ "hex",
+ "hyper",
+ "hyper-util",
+ "libloading",
+ "percent-encoding",
+ "rand 0.9.5",
+ "regex",
+ "reqwest",
+ "rust-embed",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha2 0.10.9",
+ "tokio",
+ "url",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

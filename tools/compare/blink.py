@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# blink.py OUT.png: the frames DKU_SNAPSHOT_FILM wrote next to OUT.png
+# blink.py OUT.png: the frames LEGATO_SNAPSHOT_FILM wrote next to OUT.png
 # (OUT-000.png, …), searched for a blink: a part of the window that changes
 # on one frame and is back the next (A, B, A), where a transition only goes
 # one way. Squares of 48 px, compared by their mean difference. An edge

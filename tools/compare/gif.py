@@ -1,9 +1,9 @@
 """gif.py FILM.png OUT.gif FIRST [--path "t:x,y;..."] [--keys "t:label;..."]
-[--width 1120] [--points 1400] [--fps 30] [--radius 10]: the frames DKU_SNAPSHOT_FILM wrote (FILM-000.png…)
+[--width 1120] [--points 1400] [--fps 30] [--radius 10]: the frames LEGATO_SNAPSHOT_FILM wrote (FILM-000.png…)
 as a GIF for the README. Frame n is FIRST + n/60 s after launch (FIRST: the
 first event's second), so the pointer is drawn where --path puts it then,
 gliding between its points, and each key of --keys shows as a keycap for a
-moment; --points is the window's width in points (DKU_SNAPSHOT_SIZE), and
+moment; --points is the window's width in points (LEGATO_SNAPSHOT_SIZE), and
 --radius the window's corners in points (corners.rs), cut out transparent. Run with $W/venv/bin/python."""
 
 import argparse

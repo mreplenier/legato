@@ -1,6 +1,7 @@
-//! dku, a fast local client for Dataiku DSS.
+//! Legato: seamless data flows, backed by Git, in a native window. It
+//! talks to DSS instances through their public API.
 //!
-//! By default it opens its native window, which calls DSS in process. `dku
+//! By default it opens its native window, which calls DSS in process. `legato
 //! flow` runs instead a loopback HTTP server that talks to the DSS public API
 //! and serves an embedded frontend, opens it in the default browser, and
 //! stops by itself once no page holds it.
@@ -15,12 +16,12 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use anyhow::{Result, bail};
-use dku::config::{self, Config, Instance, Secrets};
-use dku::dss::projects::DuplicateOptions;
-use dku::dss::{self, Client};
-use dku::secret::Store;
-use dku::i18n::tr;
-use dku::{journal, ui};
+use legato::config::{self, Config, Instance, Secrets};
+use legato::dss::projects::DuplicateOptions;
+use legato::dss::{self, Client};
+use legato::secret::Store;
+use legato::i18n::tr;
+use legato::{journal, ui};
 
 fn main() {
     #[cfg(windows)]
@@ -41,7 +42,7 @@ fn main() {
     // runtime is only entered, for the window's tasks to be spawned on it.
     // A double-click passes no arguments, and the window is what the person
     // clicking wanted; the usage text is for someone who typed a command,
-    // and `dku help` still reaches it. `dku settings` opens it on them.
+    // and `legato help` still reaches it. `legato settings` opens it on them.
     let native = match args.first().map(String::as_str) {
         None => Some(vec![]),
         Some("native") => Some(args[1..].to_vec()),
@@ -55,7 +56,7 @@ fn main() {
         rt.block_on(run(args))
     };
     if let Err(e) = done {
-        eprintln!("dku: {e:#}");
+        eprintln!("legato: {e:#}");
         // 2 for a command line that does not parse, as Go's flag package.
         std::process::exit(if e.is::<BadFlag>() { 2 } else { 1 });
     }
@@ -99,18 +100,18 @@ fn usage() {
     eprint!(
         "{}",
         tr(
-            "dku — a fast client for Dataiku DSS
+            "Legato — seamless data flows, backed by Git
 
 Usage:
-  dku                   Opens the native window (as a double-click does)
-  dku native [project[/object]]  Opens the native window on a project
-  dku flow [project[/object]]  Opens the flow in the browser
-  dku settings          Opens the settings (instances, API keys, GitLab)
-  dku serve             Starts the local server only
-  dku init              Creates a configuration file
-  dku instances         Lists the configured instances and their keys' state
-  dku projects          Lists the reachable projects
-  dku check             Checks API access and duplication rights
+  legato                Opens the native window (as a double-click does)
+  legato native [project[/object]]  Opens the native window on a project
+  legato flow [project[/object]]  Opens the flow in the browser
+  legato settings       Opens the settings (instances, API keys, GitLab)
+  legato serve          Starts the local server only
+  legato init           Creates a configuration file
+  legato instances      Lists the configured instances and their keys' state
+  legato projects       Lists the reachable projects
+  legato check          Checks API access and duplication rights
 
 Common options:
   -instance <name>      Instance to use (default: defaultInstance)
@@ -120,22 +121,22 @@ API keys are entered in the settings; they are kept outside config.json,
 encrypted by DPAPI on Windows. Environment variables still win over
 everything else:
 
-  DKU_<INSTANCE>_API_KEY   API key, to keep it off the disk
-  DKU_GITLAB_TOKEN         GitLab token
-  DKU_CONFIG_DIR           Other configuration directory
+  LEGATO_<INSTANCE>_API_KEY   API key, to keep it off the disk
+  LEGATO_GITLAB_TOKEN         GitLab token
+  LEGATO_CONFIG_DIR           Other configuration directory
 ",
-            "dku — client rapide pour Dataiku DSS
+            "Legato — des flux de données fluides, adossés à Git
 
 Usage:
-  dku                   Ouvre la fenêtre native (comme un double-clic)
-  dku native [projet[/objet]]  Ouvre la fenêtre native sur un projet
-  dku flow [projet[/objet]]  Ouvre le flow dans le navigateur
-  dku settings          Ouvre les réglages (instances, clés d'API, GitLab)
-  dku serve             Démarre seulement le serveur local
-  dku init              Crée un fichier de configuration
-  dku instances         Liste les instances configurées et l'état des clés
-  dku projects          Liste les projets accessibles
-  dku check             Vérifie l'accès API et les droits de duplication
+  legato                Ouvre la fenêtre native (comme un double-clic)
+  legato native [projet[/objet]]  Ouvre la fenêtre native sur un projet
+  legato flow [projet[/objet]]  Ouvre le flow dans le navigateur
+  legato settings       Ouvre les réglages (instances, clés d'API, GitLab)
+  legato serve          Démarre seulement le serveur local
+  legato init           Crée un fichier de configuration
+  legato instances      Liste les instances configurées et l'état des clés
+  legato projects       Liste les projets accessibles
+  legato check          Vérifie l'accès API et les droits de duplication
 
 Options communes:
   -instance <nom>       Instance à utiliser (défaut: defaultInstance)
@@ -145,9 +146,9 @@ Les clés d'API se saisissent dans les réglages ; elles sont conservées hors d
 config.json, chiffrées par DPAPI sous Windows. Les variables d'environnement
 restent prioritaires sur tout le reste :
 
-  DKU_<INSTANCE>_API_KEY   Clé d'API, pour la garder hors du disque
-  DKU_GITLAB_TOKEN         Jeton GitLab
-  DKU_CONFIG_DIR           Répertoire de configuration alternatif
+  LEGATO_<INSTANCE>_API_KEY   Clé d'API, pour la garder hors du disque
+  LEGATO_GITLAB_TOKEN         Jeton GitLab
+  LEGATO_CONFIG_DIR           Répertoire de configuration alternatif
 "
         )
     );
@@ -218,7 +219,7 @@ fn open_store() -> Option<Store> {
     match Store::open(&config::dir()) {
         Ok(s) => Some(s),
         Err(e) => {
-            eprintln!("dku: {}", tr(format!("keychain unreadable ({e:#}) — the keys will have to come from the environment"), format!("trousseau illisible ({e:#}) — les clés devront venir de l'environnement")));
+            eprintln!("legato: {}", tr(format!("keychain unreadable ({e:#}) — the keys will have to come from the environment"), format!("trousseau illisible ({e:#}) — les clés devront venir de l'environnement")));
             None
         }
     }
@@ -243,7 +244,7 @@ fn load_config_for_ui() -> (Config, bool) {
                 // with the example is better than either failing outright or
                 // silently discarding what the user wrote — the next save
                 // replaces the broken file.
-                eprintln!("dku: {e:#}");
+                eprintln!("legato: {e:#}");
             }
             let mut fallback = config::example();
             fallback.mirror_root = config::default_mirror_root().to_string_lossy().into_owned();
@@ -275,18 +276,18 @@ fn start_fragment(target: &str, settings: bool, project: &str, object: &str) -> 
 }
 
 fn journal_path() -> PathBuf {
-    config::dir().join("dku.log")
+    config::dir().join("legato.log")
 }
 
 /// The local server, with the interface state kept between sessions.
 fn new_server(cfg: Config) -> Result<ui::Server> {
     let srv = ui::Server::new(cfg, open_store())?;
     if let Some(dir) = cache_dir() {
-        srv.keep_histories_in(dir.join("dku").join("history"));
+        srv.keep_histories_in(dir.join("legato").join("history"));
     }
     srv.keep_prefs_in(config::dir().join("ui.json"));
     if let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) {
-        srv.export_to(PathBuf::from(home).join("Documents").join("dku"));
+        srv.export_to(PathBuf::from(home).join("Documents").join("Legato"));
     }
     srv.open_with(ui::open_in_browser);
     Ok(srv)
@@ -336,7 +337,7 @@ async fn cmd_serve(args: &[String]) -> Result<()> {
 }
 
 /// A browser tab, unlike a window, does not end the process when it closes,
-/// and a dku started from its icon has no terminal to Ctrl+C: the server stops
+/// and Legato started from its icon has no terminal to Ctrl+C: the server stops
 /// by itself once no page holds it. The first wait covers a browser starting
 /// cold; the grace after the last page leaves covers a reload.
 const FIRST_PAGE_WAIT: Duration = Duration::from_secs(120);
@@ -346,7 +347,7 @@ async fn cmd_flow(args: &[String]) -> Result<()> {
     let flags = Flags::parse("flow", args, &["port", "instance"], &["browser", "chromium", "window", "settings"])?;
     // A project named on the command line opens straight onto its flow, which
     // is what a desktop shortcut per project needs. PROJET/objet lands on one
-    // of its objects: what "Copy the dku link" puts in the clipboard.
+    // of its objects: what "Copy the Legato link" puts in the clipboard.
     let target = flags.args.first().map(|s| s.trim()).unwrap_or("");
     let (project, object) = target.split_once('/').unwrap_or((target, ""));
 
@@ -366,7 +367,7 @@ async fn cmd_flow(args: &[String]) -> Result<()> {
     let left = srv.abandoned(FIRST_PAGE_WAIT, LAST_PAGE_GRACE);
     let opened = ui::open_in_browser(&url);
     if let Err(e) = &opened {
-        eprintln!("dku: {}", tr(format!("cannot open the browser ({e:#})"), format!("impossible d'ouvrir le navigateur ({e:#})")));
+        eprintln!("legato: {}", tr(format!("cannot open the browser ({e:#})"), format!("impossible d'ouvrir le navigateur ({e:#})")));
         println!("Ouvrez manuellement : {url}");
     }
     let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
@@ -379,7 +380,7 @@ async fn cmd_flow(args: &[String]) -> Result<()> {
         // Pasting an address by hand can take longer than the wait for a first
         // page, and this was started from a terminal that has Ctrl+C.
         _ = left.wait(), if opened.is_ok() => {
-            journal!("dku: no page open any more, stopping the local server");
+            journal!("legato: no page open any more, stopping the local server");
         }
     }
     let _ = stop_tx.send(());
@@ -399,12 +400,12 @@ fn cmd_native(args: &[String]) -> Result<()> {
     }
     let srv = new_server(cfg)?;
     srv.warm();
-    // PROJET/objet lands on one of its objects, as `dku flow` does.
+    // PROJET/objet lands on one of its objects, as `legato flow` does.
     let target = flags.args.first().map(|s| s.trim()).unwrap_or("");
     let (project, object) = target.split_once('/').unwrap_or((target, ""));
-    // With no usable configuration, the settings first, as `dku flow`.
+    // With no usable configuration, the settings first, as `legato flow`.
     let settings = first_run || flags.bool("settings");
-    dku::app::run(srv, dku::app::Start { instance: instance.to_string(), project: project.into(), object: object.into(), settings })
+    legato::app::run(srv, legato::app::Start { instance: instance.to_string(), project: project.into(), object: object.into(), settings })
 }
 
 fn cmd_init(args: &[String]) -> Result<()> {
@@ -416,7 +417,7 @@ fn cmd_init(args: &[String]) -> Result<()> {
     config::save(&config::example())?;
     println!("{} {}\n", tr("Configuration created:", "Configuration créée :"), path.display());
     println!("{}", tr("Edit it to fill in your instances' URLs, then export your keys:", "Éditez-la pour renseigner les URL de vos instances, puis exportez vos clés :"));
-    println!("  export DKU_DEV_API_KEY=…");
+    println!("  export LEGATO_DEV_API_KEY=…");
     println!();
     println!(
         "{}",
@@ -563,8 +564,8 @@ mod tests {
     /// started from.
     #[test]
     fn the_log_goes_to_the_journal() {
-        let dir = std::env::temp_dir().join(format!("dku-journal-{}", std::process::id()));
-        let path = dir.join("private/dku.log");
+        let dir = std::env::temp_dir().join(format!("legato-journal-{}", std::process::id()));
+        let path = dir.join("private/legato.log");
         journal::divert(&path);
         journal!("ui: build started");
         let raw = std::fs::read_to_string(&path).unwrap();

@@ -19,7 +19,7 @@ async function request(path, { method = "GET", params = {}, body } = {}) {
     if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, v);
   }
 
-  const headers = { "X-DKU-Token": window.DKU_TOKEN };
+  const headers = { "X-Legato-Token": window.LEGATO_TOKEN };
   const init = { method, headers };
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -63,10 +63,10 @@ export function apiDelete(path, body) {
 // while the page is still here, which means the server has stopped — the page
 // can no longer do anything, and should say so rather than fail call by call.
 export function holdSession(onLost) {
-  if (!window.DKU_HOLD) return;
+  if (!window.LEGATO_HOLD) return;
   const url = new URL("/api/session", location.origin);
   url.protocol = "ws:";
-  url.searchParams.set("token", window.DKU_TOKEN);
+  url.searchParams.set("token", window.LEGATO_TOKEN);
   const ws = new WebSocket(url);
   // Closing or reloading the tab closes the socket too, with the page already
   // on its way out: at worst the notice shows for the instant before it goes.
@@ -94,7 +94,7 @@ export function softBreak(s) {
 // what is drawn only — a request, a filter or a written schema carries the name
 // as DSS has it, since to a database `"Client"` and `CLIENT` are two columns.
 // A name with quotes or brackets in it keeps its case, for the same reason.
-let nameCase = window.DKU_NAMES || "";
+let nameCase = window.LEGATO_NAMES || "";
 
 export function colName(s) {
   s = String(s ?? "");
@@ -109,7 +109,7 @@ export function colName(s) {
 export function setNameCase(c) {
   if ((c || "") === nameCase) return;
   nameCase = c || "";
-  document.dispatchEvent(new Event("dku:names"));
+  document.dispatchEvent(new Event("legato:names"));
 }
 
 export function escapeHTML(s) {

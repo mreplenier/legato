@@ -1,5 +1,5 @@
 //! A window owns its process: closing it ends the server. A browser tab does
-//! not — closing it tells the server nothing — so a dku started by double-click
+//! not — closing it tells the server nothing — so a legato started by double-click
 //! and shown in a browser outlived its page and kept running until someone
 //! found it in the task manager. The page therefore holds a connection open for
 //! as long as it lives, and the server watches those connections instead of a

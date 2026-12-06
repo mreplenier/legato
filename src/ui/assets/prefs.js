@@ -3,10 +3,10 @@
 // Not localStorage: the local server listens on a port the OS picks, and
 // localStorage is keyed by origin — port included — so each launch opened onto
 // an empty store. The server keeps the values in a file and stamps them on the
-// page (`DKU_PREFS`), which makes reads synchronous; writes go back through the
+// page (`LEGATO_PREFS`), which makes reads synchronous; writes go back through the
 // API and nobody waits for them.
 
-const kept = { ...(window.DKU_PREFS || {}) };
+const kept = { ...(window.LEGATO_PREFS || {}) };
 
 export function getPref(key) {
   return Object.hasOwn(kept, key) ? kept[key] : null;
@@ -23,7 +23,7 @@ export function setPref(key, value) {
   else kept[key] = String(value);
   return fetch("/api/prefs", {
     method: "PUT",
-    headers: { "X-DKU-Token": window.DKU_TOKEN, "Content-Type": "application/json" },
+    headers: { "X-Legato-Token": window.LEGATO_TOKEN, "Content-Type": "application/json" },
     body: JSON.stringify({ key, value: getPref(key) }),
   }).catch(() => { /* not kept beyond this session */ });
 }

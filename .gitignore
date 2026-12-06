@@ -1,6 +1,6 @@
 /target/
 /dist/
-# In case DKU_CONFIG_DIR points at the repository: these files hold API keys
+# In case LEGATO_CONFIG_DIR points at the repository: these files hold API keys
 # and must never be committed.
 config.json
 secrets.json

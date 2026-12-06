@@ -21,7 +21,7 @@ use crate::ui::tour::{TourResponse, TourStep};
 
 /// The landing page's invitation reads it: absent until the tour has been
 /// started or declined once.
-pub const PREF: &str = "dku.tour";
+pub const PREF: &str = "legato.tour";
 
 /// Between the card and what it points at, and the window's edge.
 const GAP: f32 = 12.0;

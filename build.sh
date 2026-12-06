@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Build the dku release for macOS, Linux and Windows into dist/.
+# Build the legato release for macOS, Linux and Windows into dist/.
 #
 #   ./build.sh              # every target
 #   ./build.sh mac          # only the targets whose name matches "mac"
 #   ./build.sh linux amd64  # anything matching "linux" OR "amd64"
 #
-# The app opens its native window by default: a double-click, or `dku`
-# alone (`dku flow` is the page in the browser).
+# The app opens its native window by default: a double-click, or `legato`
+# alone (`legato flow` is the page in the browser).
 #
 # Unlike Go, Rust needs a standard library and a linker for each target, so
 # each one is built with what this machine has, and the others are skipped
@@ -24,13 +24,13 @@
 # The simplest full release is this script run once on a Mac, once on
 # Windows (Git Bash) and once on Linux, each filling its own dist/.
 #
-# DKU_SKIP_TESTS=1 skips `cargo test`; DKU_MACOS_P12 and friends sign the
+# LEGATO_SKIP_TESTS=1 skips `cargo test`; LEGATO_MACOS_P12 and friends sign the
 # Mac app (packaging/macos-signing.md).
 set -euo pipefail
 
 cd "$(dirname "$0")"
-app=dku
-out=${DKU_OUT:-dist}
+app=legato
+out=${LEGATO_OUT:-dist}
 
 # rust-target output-name
 targets=(
@@ -100,7 +100,7 @@ how() {
   fi
 }
 
-if [ -z "${DKU_SKIP_TESTS:-}" ]; then
+if [ -z "${LEGATO_SKIP_TESTS:-}" ]; then
   echo "▸ checks"
   cargo test --release --quiet
   echo
@@ -161,8 +161,8 @@ for t in "${built[@]}"; do
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>$app</string>
-  <key>CFBundleDisplayName</key><string>$app</string>
+  <key>CFBundleName</key><string>Legato</string>
+  <key>CFBundleDisplayName</key><string>Legato</string>
   <key>CFBundleIdentifier</key><string>io.github.$app</string>
   <key>CFBundleExecutable</key><string>$app</string>
   <key>CFBundleIconFile</key><string>$app</string>
@@ -179,16 +179,16 @@ PLIST
   # ID notarized and stapled, a double-click. See packaging/macos-signing.md.
   if ! have rcodesign; then
     echo "  (rcodesign not found: $bundle left unsigned, macOS will call it damaged)" >&2
-  elif [ -n "${DKU_MACOS_P12:-}" ]; then
+  elif [ -n "${LEGATO_MACOS_P12:-}" ]; then
     quiet rcodesign sign --for-notarization \
-      --p12-file "$DKU_MACOS_P12" --p12-password-file "${DKU_MACOS_P12_PASSWORD_FILE:?with DKU_MACOS_P12}" \
+      --p12-file "$LEGATO_MACOS_P12" --p12-password-file "${LEGATO_MACOS_P12_PASSWORD_FILE:?with LEGATO_MACOS_P12}" \
       "$bundle"
-    if [ -n "${DKU_NOTARY_KEY:-}" ]; then
+    if [ -n "${LEGATO_NOTARY_KEY:-}" ]; then
       printf '  %-26s ' "notarization"
-      quiet rcodesign notary-submit --api-key-file "$DKU_NOTARY_KEY" --staple "$bundle"
+      quiet rcodesign notary-submit --api-key-file "$LEGATO_NOTARY_KEY" --staple "$bundle"
       echo "ok  $app-macos-$arch.app"
     else
-      echo "  (DKU_NOTARY_KEY not set: $bundle signed but not notarized, macOS will still ask)" >&2
+      echo "  (LEGATO_NOTARY_KEY not set: $bundle signed but not notarized, macOS will still ask)" >&2
     fi
   else
     quiet rcodesign sign "$bundle"
@@ -205,7 +205,7 @@ for t in "${built[@]}"; do
   stage=$(mktemp -d)
   cp "$out/$name" packaging/install-linux.sh "$stage/"
   cp packaging/icon.png "$stage/$app.png"
-  cp packaging/dku.desktop "$stage/$app.desktop"
+  cp packaging/legato.desktop "$stage/$app.desktop"
   tar -C "$stage" -czf "$out/$name.tar.gz" .
   rm -rf "$stage" "${out:?}/$name"
   printf '  %-26s ok  %-26s %s\n' "linux bundle" "$name.tar.gz" "$(du -h "$out/$name.tar.gz" | cut -f1)"
@@ -225,7 +225,7 @@ echo "On Linux, unpack the .tar.gz and run install-linux.sh to get the icon in t
 if compgen -G "$out/$app-windows-*.exe" >/dev/null; then
   echo "On Windows, the .exe has no icon yet (packaging/icon.ico is not embedded)."
 fi
-if [ -z "${DKU_NOTARY_KEY:-}" ] && compgen -G "$out/$app-macos-*.app.zip" >/dev/null; then
+if [ -z "${LEGATO_NOTARY_KEY:-}" ] && compgen -G "$out/$app-macos-*.app.zip" >/dev/null; then
   echo "On macOS, the app is not notarized: the first launch goes through"
   echo "System Settings > Privacy & Security > Open Anyway (see packaging/macos-signing.md)."
 fi

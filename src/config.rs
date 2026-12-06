@@ -80,9 +80,9 @@ fn from_env(var: &str) -> Option<String> {
 }
 
 impl Instance {
-    /// The environment variable consulted for the key, e.g. DKU_DEV_API_KEY.
+    /// The environment variable consulted for the key, e.g. LEGATO_DEV_API_KEY.
     pub fn api_key_env_var(&self) -> String {
-        format!("DKU_{}_API_KEY", self.name.replace('-', "_").to_uppercase())
+        format!("LEGATO_{}_API_KEY", self.name.replace('-', "_").to_uppercase())
     }
 
     /// The store key holding this instance's API key.
@@ -137,8 +137,8 @@ pub const GITLAB_SECRET_NAME: &str = "gitlab:token";
 
 impl GitLab {
     pub fn resolve_token(&self, store: Option<&dyn Secrets>) -> Result<(String, String)> {
-        if let Some(v) = from_env("DKU_GITLAB_TOKEN") {
-            return Ok((v, "$DKU_GITLAB_TOKEN".into()));
+        if let Some(v) = from_env("LEGATO_GITLAB_TOKEN") {
+            return Ok((v, "$LEGATO_GITLAB_TOKEN".into()));
         }
         if let Some(v) = store.and_then(|s| s.get(GITLAB_SECRET_NAME)) {
             return Ok((v, crate::i18n::tr("local keychain", "trousseau local").into()));
@@ -146,7 +146,7 @@ impl GitLab {
         if !self.token.is_empty() {
             return Ok((self.token.clone(), crate::i18n::tr("configuration file", "fichier de configuration").into()));
         }
-        bail!("{}", crate::i18n::tr("no GitLab token: fill it in the settings or export DKU_GITLAB_TOKEN", "aucun jeton GitLab : renseignez-le dans les réglages ou exportez DKU_GITLAB_TOKEN"))
+        bail!("{}", crate::i18n::tr("no GitLab token: fill it in the settings or export LEGATO_GITLAB_TOKEN", "aucun jeton GitLab : renseignez-le dans les réglages ou exportez LEGATO_GITLAB_TOKEN"))
     }
 }
 
@@ -167,7 +167,7 @@ impl Compare {
 
 /// How to reach a Snowflake account directly, and which DSS connections it
 /// answers for. The token is a programmatic access token; as with API keys it
-/// lives in the trousseau, or in DKU_SNOWFLAKE_TOKEN.
+/// lives in the trousseau, or in LEGATO_SNOWFLAKE_TOKEN.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Snowflake {
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -195,8 +195,8 @@ impl Snowflake {
     }
 
     pub fn resolve_token(&self, store: Option<&dyn Secrets>) -> Result<(String, String)> {
-        if let Some(v) = from_env("DKU_SNOWFLAKE_TOKEN") {
-            return Ok((v, "$DKU_SNOWFLAKE_TOKEN".into()));
+        if let Some(v) = from_env("LEGATO_SNOWFLAKE_TOKEN") {
+            return Ok((v, "$LEGATO_SNOWFLAKE_TOKEN".into()));
         }
         if let Some(v) = store.and_then(|s| s.get(SNOWFLAKE_SECRET_NAME)) {
             return Ok((v, crate::i18n::tr("local keychain", "trousseau local").into()));
@@ -204,7 +204,7 @@ impl Snowflake {
         if !self.token.is_empty() {
             return Ok((self.token.clone(), crate::i18n::tr("configuration file", "fichier de configuration").into()));
         }
-        bail!("{}", crate::i18n::tr("no Snowflake token: fill it in the settings or export DKU_SNOWFLAKE_TOKEN", "aucun jeton Snowflake : renseignez-le dans les réglages ou exportez DKU_SNOWFLAKE_TOKEN"))
+        bail!("{}", crate::i18n::tr("no Snowflake token: fill it in the settings or export LEGATO_SNOWFLAKE_TOKEN", "aucun jeton Snowflake : renseignez-le dans les réglages ou exportez LEGATO_SNOWFLAKE_TOKEN"))
     }
 
     fn is_empty(&self) -> bool {
@@ -318,24 +318,35 @@ impl Config {
     }
 }
 
-/// The configuration directory, honouring DKU_CONFIG_DIR so that tests and
+/// The configuration directory, honouring LEGATO_CONFIG_DIR so that tests and
 /// side-by-side setups do not touch the real one.
 pub fn dir() -> PathBuf {
-    if let Some(d) = from_env("DKU_CONFIG_DIR") {
+    if let Some(d) = from_env("LEGATO_CONFIG_DIR") {
         return PathBuf::from(d);
     }
     if cfg!(windows) {
         if let Some(appdata) = from_env("APPDATA") {
-            return PathBuf::from(appdata).join("dku");
+            return named(PathBuf::from(appdata));
         }
     }
     if let Some(xdg) = from_env("XDG_CONFIG_HOME") {
-        return PathBuf::from(xdg).join("dku");
+        return named(PathBuf::from(xdg));
     }
     match home_dir() {
-        Some(home) => home.join(".config").join("dku"),
+        Some(home) => named(home.join(".config")),
         None => PathBuf::from("."),
     }
+}
+
+/// The app's directory in `base`. The app was called dku until December
+/// 2026: its directory is moved over once, keys and settings with it, and
+/// kept where it is if the move fails rather than starting empty.
+fn named(base: PathBuf) -> PathBuf {
+    let (new, old) = (base.join("legato"), base.join("dku"));
+    if !new.exists() && old.is_dir() && std::fs::rename(&old, &new).is_err() {
+        return old;
+    }
+    new
 }
 
 pub fn home_dir() -> Option<PathBuf> {
@@ -359,13 +370,13 @@ pub fn load() -> Result<Config> {
         Ok(raw) => raw,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             // Both remedies are named because they suit different users: the
-            // settings window also stores the API key, while `dku init` writes a
+            // settings window also stores the API key, while `legato init` writes a
             // file that can be edited or version-controlled.
             bail!(
                 "{}",
                 crate::i18n::tr(
-                    format!("no configuration in {} — run `dku settings` to create it in the window, or `dku init` for a file to edit", path.display()),
-                    format!("aucune configuration dans {} — lancez `dku settings` pour la créer dans la fenêtre, ou `dku init` pour un fichier à éditer", path.display())
+                    format!("no configuration in {} — run `legato settings` to create it in the window, or `legato init` for a file to edit", path.display()),
+                    format!("aucune configuration dans {} — lancez `legato settings` pour la créer dans la fenêtre, ou `legato init` pour un fichier à éditer", path.display())
                 )
             )
         }
@@ -427,7 +438,7 @@ pub fn save(c: &Config) -> Result<()> {
     write_private(&path(), &raw)
 }
 
-/// The configuration written by `dku init`, kept in one place so the
+/// The configuration written by `legato init`, kept in one place so the
 /// documentation and the generated file cannot drift apart.
 pub fn example() -> Config {
     let inst = |name: &str, url: &str, role: Role| Instance {
@@ -444,7 +455,7 @@ pub fn example() -> Config {
             inst("rec", "https://dss-rec.example.com", Role::automation()),
             inst("prod", "https://dss-prod.example.com", Role::automation()),
         ],
-        gitlab: GitLab { url: "https://gitlab.example.com".into(), group: "dataiku".into(), token: String::new() },
+        gitlab: GitLab { url: "https://gitlab.example.com".into(), group: "data".into(), token: String::new() },
         ..Default::default()
     }
 }
@@ -522,6 +533,6 @@ mod tests {
     #[test]
     fn the_key_variable_is_named_after_the_instance() {
         let i = Instance { name: "pre-prod".into(), ..Default::default() };
-        assert_eq!(i.api_key_env_var(), "DKU_PRE_PROD_API_KEY");
+        assert_eq!(i.api_key_env_var(), "LEGATO_PRE_PROD_API_KEY");
     }
 }

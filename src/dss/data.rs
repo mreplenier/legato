@@ -729,7 +729,7 @@ pub fn prepare_query(sql: &str, db_type: &str, limit: usize) -> Result<PreparedQ
     }
 
     let n = limit + 1; // one more than shown, to know whether there are more
-    let body = format!("SELECT * FROM (\n{clean}\n) dku_apercu");
+    let body = format!("SELECT * FROM (\n{clean}\n) app_apercu");
     let order_by = first_top_level(clean, "order by").is_some();
     let with = has_word_prefix(clean, "with");
     let dialect = dialect_of(db_type);
@@ -759,7 +759,7 @@ pub fn prepare_query(sql: &str, db_type: &str, limit: usize) -> Result<PreparedQ
             bounded: false,
             why: tr(format!("on {db_type}, a query with WITH or ORDER BY is not limited without being rewritten"), format!("sur {db_type}, une requête avec WITH ou ORDER BY ne se limite pas sans être réécrite")),
         },
-        "top" => bounded(format!("SELECT TOP {n} * FROM (\n{clean}\n) dku_apercu")),
+        "top" => bounded(format!("SELECT TOP {n} * FROM (\n{clean}\n) app_apercu")),
         _ => PreparedQuery {
             sql: clean.into(),
             bounded: false,
@@ -900,7 +900,7 @@ mod tests {
     #[test]
     fn queries_are_bounded_by_dialect_and_writes_refused() {
         let q = prepare_query("select a from t -- x\n;", "Snowflake", 100).unwrap();
-        assert_eq!(q.sql, "SELECT * FROM (\nselect a from t\n) dku_apercu LIMIT 101");
+        assert_eq!(q.sql, "SELECT * FROM (\nselect a from t\n) app_apercu LIMIT 101");
         let q = prepare_query("select a from t order by a", "PostgreSQL", 9).unwrap();
         assert_eq!(q.sql, "select a from t order by a\nLIMIT 10");
         let q = prepare_query("with x as (select 1) select * from x", "SQLServer", 9).unwrap();

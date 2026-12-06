@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Put the app in the launcher: the binary in ~/.local/bin, the icon and the
 # .desktop entry where desktops look for them. Run it from the unpacked folder.
-# It installs whichever app the folder holds (dku, dku-demo), under its own name.
+# It installs whichever app the folder holds (legato, legato-demo), under its own name.
 set -eu
 cd "$(dirname "$0")"
 bin=$(ls *-linux-* 2>/dev/null | head -n 1)

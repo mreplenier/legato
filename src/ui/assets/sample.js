@@ -19,7 +19,7 @@ const mounted = new WeakMap();
 // dropped once they leave the page.
 const wired = new Set();
 
-document.addEventListener("dku:names", () => {
+document.addEventListener("legato:names", () => {
   for (const box of wired) {
     const st = mounted.get(box);
     if (!box.isConnected || !st) { wired.delete(box); continue; }

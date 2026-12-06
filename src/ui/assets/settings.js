@@ -239,7 +239,7 @@ function render(data) {
   el.sqlFormat.innerHTML = (data.sqlFormat || []).map(ruleRow).join("");
   el.sqlLint.innerHTML = (data.sqlLint || []).map(ruleRow).join("");
 
-  const sf = data.snowflake || { connections: [], token: { envVar: "DKU_SNOWFLAKE_TOKEN" } };
+  const sf = data.snowflake || { connections: [], token: { envVar: "LEGATO_SNOWFLAKE_TOKEN" } };
   el.sfAccount.value = sf.account || "";
   el.sfWarehouse.value = sf.warehouse || "";
   el.sfRole.value = sf.role || "";
@@ -391,7 +391,7 @@ function addInstance() {
   const card = document.createElement("div");
   card.innerHTML = instanceCard(
     { name: "", url: "", role: "design", insecureSkipVerify: false,
-      key: { configured: false, envVar: "DKU_<NOM>_API_KEY" } },
+      key: { configured: false, envVar: "LEGATO_<NOM>_API_KEY" } },
     el.list.children.length
   );
   const node = card.firstElementChild;
@@ -465,7 +465,7 @@ async function save() {
     render(current);
     setStatus(tr("Saved.", "Enregistré."), "ok");
     // The marks in an editor that is still open were read with the old rules.
-    document.dispatchEvent(new Event("dku:sql-prefs"));
+    document.dispatchEvent(new Event("legato:sql-prefs"));
     setNameCase(current.sqlNames);
     onSaved(current);
   } catch (err) {
