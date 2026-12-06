@@ -238,6 +238,10 @@ pub struct Scene<'a> {
     pub preview: Option<&'a HashSet<String>>,
     /// `setJobStates`: the flow drawn as one build's progress.
     pub job: Option<&'a JobStates>,
+    /// The names given to the lanes' colours in this project (`laneName`),
+    /// and the lane being renamed, drawn without its name (`editLane`).
+    pub lane_names: &'a HashMap<String, String>,
+    pub lane_edit: Option<usize>,
 }
 
 impl Scene<'_> {
@@ -444,6 +448,7 @@ fn lanes(painter: &egui::Painter, p: &Palette, s: &Scene, label_amount: f32) {
     // `_zoneLabelBand`: the names above the boxes, which a header clears.
     let band = label_amount * ZONE_LABEL_SIZE.max(ZONE_LABEL_MIN_PX / z) * 1.6 * z;
     let top = s.rect.top() + TOP_INSET + LANE_STICK;
+    let mut hits = vec![];
     for (i, lane) in f.lanes.iter().enumerate() {
         let x = lane.x as f32 * z + ox;
         let w = match f.lanes.get(i + 1) {
@@ -457,15 +462,45 @@ fn lanes(painter: &egui::Painter, p: &Palette, s: &Scene, label_amount: f32) {
             continue;
         }
         let held = ((y - natural) / 8.0).clamp(0.0, 1.0);
-        let label = if lane.name.is_empty() { format!("{} {}", tr("Step", "Étape"), lane.index + 1) } else { lane.name.clone() };
-        lane_header(painter, p, x, y, w, held, &label, lane.zones, &lane.color);
+        let editing = s.lane_edit == Some(i);
+        lane_header(painter, p, x, y, w, held, &lane_label(s.lane_names, &lane.name, lane.index, &lane.color), lane.zones, &lane.color, editing);
+        // `_laneHits`: where a double-click renames the lane.
+        let mid = y - LANE_FONT * 0.36;
+        hits.push((i, Rect::from_min_size(pos2(x, mid - LANE_FONT * 0.5 - 8.0), vec2(w, LANE_FONT + 16.0))));
+    }
+    painter.ctx().data_mut(|d| d.insert_temp(egui::Id::unique(LANE_HITS), hits));
+}
+
+const LANE_HITS: &str = "lane-hits";
+
+/// `_laneAt`: the lane whose header is at `pos`, and its header's box, as
+/// last painted.
+pub(crate) fn lane_at(ctx: &egui::Context, pos: Pos2) -> Option<(usize, Rect)> {
+    let hits: Vec<(usize, Rect)> = ctx.data(|d| d.get_temp(egui::Id::unique(LANE_HITS))).unwrap_or_default();
+    hits.into_iter().find(|(_, r)| pos.x >= r.left() - 4.0 && pos.x <= r.right() && pos.y >= r.top() && pos.y <= r.bottom())
+}
+
+/// The header of lane `index` as last painted, while it is on screen.
+pub(crate) fn lane_hit(ctx: &egui::Context, index: usize) -> Option<Rect> {
+    let hits: Vec<(usize, Rect)> = ctx.data(|d| d.get_temp(egui::Id::unique(LANE_HITS))).unwrap_or_default();
+    hits.into_iter().find(|(i, _)| *i == index).map(|(_, r)| r)
+}
+
+/// `laneName`: the name given to the lane's colour in this project, or the
+/// word its zones' names start with, or its place.
+pub(crate) fn lane_label(names: &HashMap<String, String>, name: &str, index: usize, color: &str) -> String {
+    match names.get(&color.to_lowercase()) {
+        Some(given) => given.clone(),
+        None if name.is_empty() => format!("{} {}", tr("Step", "Étape"), index + 1),
+        None => name.to_string(),
     }
 }
 
 /// `paintLaneHeader`: a lane's dot, name and count on `y`, standing on a
-/// pill as far as it is `held` under the top bar.
+/// pill as far as it is `held` under the top bar; only the dot while its
+/// name is being edited.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn lane_header(painter: &egui::Painter, p: &Palette, x: f32, y: f32, w: f32, held: f32, label: &str, count: usize, color: &str) {
+pub(crate) fn lane_header(painter: &egui::Painter, p: &Palette, x: f32, y: f32, w: f32, held: f32, label: &str, count: usize, color: &str, editing: bool) {
     let font = mono(LANE_FONT, 500);
     let spacing = LANE_FONT * LANE_TRACK;
     let measure = |t: &str| {
@@ -486,7 +521,7 @@ pub(crate) fn lane_header(painter: &egui::Painter, p: &Palette, x: f32, y: f32, 
         name = truncate(&upper, room, &measure);
     }
     let name_w = measure(&name);
-    if held > 0.0 {
+    if held > 0.0 && !editing {
         let end = tx + name_w + if counted { LANE_COUNT_GAP + count_w } else { 0.0 } + 10.0;
         let h = LANE_FONT + 16.0;
         let r = Rect::from_min_max(pos2(x - 10.0, mid - h / 2.0), pos2(end, mid + h / 2.0));
@@ -494,6 +529,9 @@ pub(crate) fn lane_header(painter: &egui::Painter, p: &Palette, x: f32, y: f32, 
     }
     let c = hex(color).unwrap_or(p.text_faint);
     painter.rect_filled(Rect::from_min_size(pos2(x, mid - dot / 2.0), vec2(dot, dot)), 1.5, c);
+    if editing {
+        return;
+    }
     text(painter, tx, y, &name, font.clone(), p.text_dim, spacing);
     if counted {
         text(painter, tx + name_w + LANE_COUNT_GAP, y, &count, font, p.text_faint, spacing);

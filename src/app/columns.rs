@@ -434,7 +434,7 @@ impl Columns {
 
     /// Draws the view over `full`, under the top bar; `flow` paints the flow
     /// as it was left, at the opacity asked, for the motion between the two.
-    pub fn ui(&mut self, ui: &mut egui::Ui, p: &Palette, full: Rect, usable: Rect, flow: impl FnOnce(&egui::Painter, f32)) -> Option<Ask> {
+    pub fn ui(&mut self, ui: &mut egui::Ui, p: &Palette, full: Rect, usable: Rect, lane_names: &HashMap<String, String>, flow: impl FnOnce(&egui::Painter, f32)) -> Option<Ask> {
         let now = ui.input(|i| i.time);
         let mut asked = None;
 
@@ -567,7 +567,7 @@ impl Columns {
             _ => 1.0,
         };
         if lane_alpha > 0.0 {
-            self.lanes(&painter.with_clip_rect(full), p, full, lane_alpha);
+            self.lanes(&painter.with_clip_rect(full), p, full, lane_alpha, lane_names);
         }
 
         if let Some(at) = resp.hover_pos().filter(|_| self.morph.is_none() && !resp.dragged())
@@ -699,7 +699,7 @@ impl Columns {
 
     /// `_drawLanes`: each lane's header over its run of tables, held under
     /// the top bar, never past the lane's end.
-    fn lanes(&self, painter: &egui::Painter, p: &Palette, full: Rect, alpha: f32) {
+    fn lanes(&self, painter: &egui::Painter, p: &Palette, full: Rect, alpha: f32, names: &HashMap<String, String>) {
         let lanes = &self.data.lanes;
         let Some(head) = lanes.iter().map(|l| l.placed.top as f32).reduce(f32::min) else { return };
         let z = self.view.zoom;
@@ -718,8 +718,8 @@ impl Columns {
             if x + w < full.left() || x > full.right() || y < full.top() + canvas::TOP_INSET || y > full.bottom() + canvas::LANE_FONT {
                 continue;
             }
-            let label = if lane.name.is_empty() { format!("{} {}", tr("Step", "Étape"), lane.index + 1) } else { lane.name.clone() };
-            canvas::lane_header(&painter, p, x, y, w, ((y - natural) / 8.0).clamp(0.0, 1.0), &label, lane.placed.tables, &lane.color);
+            let label = canvas::lane_label(names, &lane.name, lane.index, &lane.color);
+            canvas::lane_header(&painter, p, x, y, w, ((y - natural) / 8.0).clamp(0.0, 1.0), &label, lane.placed.tables, &lane.color, false);
         }
     }
 

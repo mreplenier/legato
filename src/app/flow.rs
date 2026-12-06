@@ -23,6 +23,11 @@ pub(crate) struct FlowView {
     read: Task<Result<Arc<FlowResponse>, String>>,
     flow: Option<Arc<FlowResponse>>,
     labels: (Vec<Labels>, Vec<Labels>),
+    /// The names given to the lanes' colours (`laneName`), read with each
+    /// flow; the lane being renamed, what is typed, and whether its field
+    /// still has to take the focus (`editLane`).
+    lane_names: HashMap<String, String>,
+    lane_edit: Option<(usize, String, bool)>,
     /// Where the view is, and where it is travelling to (camera.rs).
     view: Option<View>,
     cam: Option<super::camera::Travel>,
@@ -343,6 +348,8 @@ impl FlowView {
             project: project.to_string(),
             flow: None,
             labels: (vec![], vec![]),
+            lane_names: HashMap::new(),
+            lane_edit: None,
             view: None,
             cam: None,
             hover_zone: None,
@@ -642,6 +649,7 @@ impl FlowView {
                         self.isolated = None;
                         (self.job_view, self.job) = (None, None);
                         self.whole = Some(f.clone());
+                        self.lane_names = server.lane_names(&self.instance, &self.project);
                         self.adopt(ui.ctx(), p, f.clone());
                         let again = kept.and_then(|id| f.nodes.iter().position(|n| n.id == id));
                         self.select(again);
@@ -1033,10 +1041,16 @@ impl FlowView {
         if resp.double_clicked()
             && let Some(pos) = resp.interact_pointer_pos()
         {
-            match (zone_mode, at(pos), zone_at(pos)) {
-                (true, _, Some(z)) => self.open_zone(&flow.zones[z]),
-                (false, Some(i), _) => self.center_on(i, view.zoom.max(1.0)),
-                _ => self.fit(),
+            // `editLane`: a lane's header is renamed in place.
+            if let Some((i, _)) = super::canvas::lane_at(ui.ctx(), pos) {
+                let given = flow.lanes.get(i).and_then(|l| self.lane_names.get(&l.color.to_lowercase())).cloned();
+                self.lane_edit = Some((i, given.unwrap_or_default(), true));
+            } else {
+                match (zone_mode, at(pos), zone_at(pos)) {
+                    (true, _, Some(z)) => self.open_zone(&flow.zones[z]),
+                    (false, Some(i), _) => self.center_on(i, view.zoom.max(1.0)),
+                    _ => self.fit(),
+                }
             }
         }
         // The right-click selects nothing: the menu is a question. The zone
@@ -1132,11 +1146,13 @@ impl FlowView {
             wave,
             preview,
             job: self.job.as_ref(),
+            lane_names: &self.lane_names,
+            lane_edit: self.lane_edit.as_ref().map(|e| e.0),
         };
         let mut col_ask = None;
         match &mut self.col_lineage {
             Some(c) => {
-                col_ask = c.ui(ui, p, full, self.usable, |pt, a| {
+                col_ask = c.ui(ui, p, full, self.usable, &self.lane_names, |pt, a| {
                     let mut pt = pt.clone();
                     pt.multiply_opacity(a);
                     canvas::paint(&pt, p, &scene);
@@ -1159,6 +1175,7 @@ impl FlowView {
             Some(super::columns::Ask::Closed) => self.col_lineage = None,
             None => {}
         }
+        self.lane_field(ui, p, server, &flow);
         // What a panel on the right covers of the dock's row.
         self.dock(ui, p, &flow, full, (covered - 10.0).max(0.0));
         if self.col_lost
@@ -2938,6 +2955,50 @@ impl FlowView {
         if self.insp_rename.is_none() {
             self.insp_rename = Some((n.name.clone(), true));
         }
+    }
+
+    /// `editLane`: the field over the header of the lane being renamed.
+    /// Enter or leaving it keeps what is typed, Escape gives up, and an empty
+    /// name gives the lane back its default; the flow is laid out again,
+    /// since a lane is as wide as its name (`onLaneRenamed`).
+    fn lane_field(&mut self, ui: &mut egui::Ui, p: &Palette, server: &Server, flow: &FlowResponse) {
+        let Some((i, text, first)) = &mut self.lane_edit else { return };
+        let (Some(lane), Some(head)) = (flow.lanes.get(*i), canvas::lane_hit(ui.ctx(), *i)) else {
+            self.lane_edit = None;
+            return;
+        };
+        let id = ui.make_persistent_id("lane-input");
+        // Once the double-click that opened it is over: the field would give
+        // its focus back to that click's release.
+        if *first && !ui.input(|i| i.pointer.any_down() || i.pointer.any_released()) {
+            *first = false;
+            ui.memory_mut(|m| m.request_focus(id));
+        }
+        // `.lane-input`: 260 by 28 at the name's place, in the header's mono.
+        let r = Rect::from_min_size(pos2(head.left() + 14.0 - 6.0, head.top()), vec2(260.0, 28.0));
+        let default = canvas::lane_label(&HashMap::new(), &lane.name, lane.index, &lane.color);
+        let painter = ui.painter().clone();
+        let resp = kit::input(ui, &painter, p, r, id, text, &default, super::theme::mono(canvas::LANE_FONT, 500), vec2(9.0, 0.0), true, None);
+        if !resp.lost_focus() {
+            return;
+        }
+        let keep = !ui.input(|i| i.key_pressed(egui::Key::Escape));
+        let name = text.trim().to_string();
+        self.lane_edit = None;
+        let color = lane.color.to_lowercase();
+        if !keep || self.lane_names.get(&color).map_or(name.is_empty(), |given| *given == name) {
+            return;
+        }
+        let key = format!("lane:{}/{}/{color}", self.instance, self.project);
+        if let Err(e) = server.prefs.set(&key, (!name.is_empty()).then(|| name.clone())) {
+            crate::journal!("ui: keeping lane name {key:?}: {e:#}");
+        }
+        if name.is_empty() {
+            self.lane_names.remove(&color);
+        } else {
+            self.lane_names.insert(color, name);
+        }
+        self.read = read(server, ui.ctx(), &self.instance, &self.project, false);
     }
 
     /// `zoomToMatches`: what is lit, framed with 80 px around it.
