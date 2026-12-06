@@ -637,3 +637,6 @@ pub async fn compare_recipe(here: &Client, there: &Client, project_key: &str, na
     out.lines = diff_lines(&left, &right);
     Ok(out)
 }
+
+#[cfg(test)]
+mod tests;
