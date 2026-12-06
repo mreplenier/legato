@@ -206,7 +206,7 @@ impl Docs {
         // `Format`: the buttons share the width; `.docs-hint` keeps two
         // lines, so that the section does not jump from one to the other.
         y += 13.0;
-        form::legend(&painter, p, x, y, "Format", "");
+        form::legend(&painter, p, x, y, tr("File format", "Format"), "");
         y += LINE + 9.0;
         let labels = FORMATS.map(|f| said(f.1));
         if let Some(k) = form::seg(ui, &painter, p, pos2(x, y), ui.make_persistent_id("docs-formats"), &labels, self.format, Some(w))

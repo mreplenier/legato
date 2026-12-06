@@ -103,7 +103,7 @@ function render() {
     el.open.hidden = el.folder.hidden = !shown.res.canOpen;
   }
   el.export.disabled = busy;
-  el.export.textContent = shown ? tr("Export again", "Exporter à nouveau") : "Exporter";
+  el.export.textContent = shown ? tr("Export again", "Exporter à nouveau") : tr("Export", "Exporter");
 }
 
 async function runExport() {
