@@ -1289,3 +1289,6 @@ pub(crate) fn list_aliases(list: &str) -> HashSet<String> {
         .map(|a| a.to_lowercase())
         .collect()
 }
+
+#[cfg(test)]
+mod tests;
