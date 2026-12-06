@@ -19,6 +19,9 @@ use crate::ui::flow::{FlowNode, FlowResponse};
 pub const ZONE_MAP: f32 = 0.26;
 pub const FADE: f32 = 0.08;
 pub const SIMPLE: f32 = 0.22;
+/// `MAX_NAME_CHIPS`: past this many lit objects, only the hovered and the
+/// selected one say their name.
+const MAX_NAME_CHIPS: usize = 40;
 const ZONE_LABEL_SIZE: f32 = 15.0;
 const ZONE_LABEL_MIN_PX: f32 = 11.0;
 const ZONE_RADIUS: f32 = 12.0;
@@ -1380,15 +1383,29 @@ pub(crate) fn kind_icon(painter: &egui::Painter, kind: &str, c: Pos2, color: Col
 }
 
 /// `_drawNameChips`: what is hovered or selected says its name over its card
-/// when the cards cannot.
+/// when the cards cannot, then what a lineage or a search has lit, nearest
+/// the selection first, as many as fit (not for a lineage asked about zones,
+/// told on the map by its boxes).
 fn name_chips(painter: &egui::Painter, p: &Palette, s: &Scene) {
-    let mut placed: Vec<Rect> = vec![];
-    let mut seen = vec![];
+    let mut wanted: Vec<usize> = vec![];
     for i in [s.hover, s.selected].into_iter().flatten() {
-        if seen.contains(&i) {
-            continue;
+        if !wanted.contains(&i) {
+            wanted.push(i);
         }
-        seen.push(i);
+    }
+    if let Some(m) = s.matches.filter(|m| s.zone_sel.is_none() && m.len() <= MAX_NAME_CHIPS) {
+        let mut lit: Vec<usize> = (0..s.flow.nodes.len()).filter(|i| m.contains(&s.flow.nodes[*i].id) && !wanted.contains(i)).collect();
+        if let Some(a) = s.selected.or(s.hover).or(lit.first().copied()).map(|i| &s.flow.nodes[i]) {
+            let far = |i: &usize| {
+                let n = &s.flow.nodes[*i];
+                (n.x + n.w / 2.0 - a.x - a.w / 2.0).powi(2) + (n.y + n.h / 2.0 - a.y - a.h / 2.0).powi(2)
+            };
+            lit.sort_by(|x, y| far(x).total_cmp(&far(y)));
+        }
+        wanted.extend(lit);
+    }
+    let mut placed: Vec<Rect> = vec![];
+    for i in wanted {
         let n = &s.flow.nodes[i];
         let z = s.view.zoom;
         let cx = s.view.to_screen(n.x + n.w / 2.0, 0.0).x;
@@ -1398,6 +1415,9 @@ fn name_chips(painter: &egui::Painter, p: &Palette, s: &Scene) {
         let font = sans(11.0, 500);
         let w = width_of(painter, label, &font) + 10.0;
         let x = cx - w / 2.0;
+        if x + w < s.rect.left() || x > s.rect.right() {
+            continue;
+        }
         let clear = |r: &Rect| placed.iter().all(|q| !q.expand(3.0).intersects(*r));
         let mut r = Rect::from_min_size(pos2(x, top - 17.0 - 4.0), vec2(w, 17.0));
         if !clear(&r) {
@@ -1405,6 +1425,9 @@ fn name_chips(painter: &egui::Painter, p: &Palette, s: &Scene) {
             if !clear(&r) {
                 continue;
             }
+        }
+        if r.bottom() < s.rect.top() || r.top() > s.rect.bottom() {
+            continue;
         }
         placed.push(r);
         painter.rect(r, 4.0, p.bg_elevated, Stroke::new(1.0, p.border_strong), egui::StrokeKind::Inside);
