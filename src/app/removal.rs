@@ -102,7 +102,7 @@ impl RemovalPanel {
         let panel = Self::rect(full, self.height);
         let row = panel.top() + 1.0 + 22.0;
         let x = panel.left() + 1.0 + 12.0;
-        let badge = kit::Badge { text: "suppression".into(), ground: p.danger.gamma_multiply(0.12), ink: p.danger, dot: p.text_faint };
+        let badge = kit::Badge { text: tr("deletion", "suppression").into(), ground: p.danger.gamma_multiply(0.12), ink: p.danger, dot: p.text_faint };
         let name_x = x + badge.width(painter) + 9.0;
         kit::Head { badge: Some((pos2(x, row), badge)), name: (pos2(name_x, row), vec![self.title.clone()], 13.0, p.text, 0.0) }
     }

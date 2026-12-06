@@ -43,12 +43,13 @@ window (see 4.2). What is left, in the order to take it:
    Data), landing on a recipe, palette, editor, settings, console; on 2026-12-06 home
    page, scenarios (list, map, seat), composer, columns, fitted landing, durations,
    changes, project comparison (menu and list), tour start, documentation, zone,
-   recipe history. Fixed on the way: French leftovers of the page (tooltips, labels,
+   recipe history, storage. Fixed on the way: French leftovers of the page (tooltips, labels,
    legends, counters) and of the window (When, You, Last changed, « ← Table »); the
    column lineage framed as if the inspector were still there; the lit objects'
-   name chips far out; the Compare menu in its island's place. Still to do:
-   **storage** (a Shift+click synthesised on the page's canvas did not select: drive
-   it otherwise). Gaps seen and left: lighting a scenario frames at 36 % on the page
+   name chips far out; the Compare menu in its island's place; the storage and
+   deletion badges. To click cards, leave out cdp's `#fit`: both sides then land at
+   27 %, where cards are picked (at 20 % a click picks the zone, on both sides), and
+   a synthesised PointerEvent on `#canvas` works. Gaps seen and left: lighting a scenario frames at 36 % on the page
    and 32 % in the window (the server's layout gives 33 %: to explain); the Compare
    menu appears without the island's morph; the native glass shows the flow through
    the panels (white sticky day heads of Changes over it); the right-hand group of

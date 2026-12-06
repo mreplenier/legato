@@ -242,7 +242,7 @@ impl StoragePanel {
         let panel = Self::rect(full, self.height);
         let row = panel.top() + PAD + 22.0;
         let x = panel.left() + PAD + 12.0;
-        let badge = kit::Badge { text: "stockage".into(), ground: p.bg_active, ink: p.text_dim, dot: p.text_faint };
+        let badge = kit::Badge { text: tr("storage", "stockage").into(), ground: p.bg_active, ink: p.text_dim, dot: p.text_faint };
         let name_x = x + badge.width(painter) + 9.0;
         kit::Head { badge: Some((pos2(x, row), badge)), name: (pos2(name_x, row), vec![self.title.clone()], 13.0, p.text, 0.0) }
     }
