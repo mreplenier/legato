@@ -181,9 +181,9 @@ function render() {
   el.list.innerHTML = list.map((n) => `
     <li class="multi-item" data-id="${escapeHTML(n.id)}">
       <span class="multi-dot" style="background:${hooks.colorOf(n.kind)}" aria-hidden="true"></span>
-      <button class="multi-name" type="button" title="Centrer sur ${escapeHTML(n.name)}">${softBreak(n.name)}</button>
+      <button class="multi-name" type="button" title="${tr("Center on", "Centrer sur")} ${escapeHTML(n.name)}">${softBreak(n.name)}</button>
       <span class="multi-zone">${escapeHTML(n.foreign ? n.foreign : zoneName(n.zone))}</span>
-      <button class="btn-icon multi-drop" type="button" aria-label="Retirer ${escapeHTML(n.name)} de la sélection">
+      <button class="btn-icon multi-drop" type="button" aria-label="${escapeHTML(tr(`Remove ${n.name} from the selection`, `Retirer ${n.name} de la sélection`))}">
         <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
           <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
         </svg>

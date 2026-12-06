@@ -84,7 +84,7 @@ export function showHistory(host, { instance, project, kind, name, type = "", re
       const older = b.older.length
         ? tr(` <span title="${escapeHTML(b.older.map((o) => o.id).join(", "))}">· +${b.older.length} older</span>`, ` <span title="${escapeHTML(b.older.map((o) => o.id).join(", "))}">· +${b.older.length} plus ancien${b.older.length > 1 ? "s" : ""}</span>`)
         : "";
-      return `<li class="hist-sep" data-bundle="${escapeHTML(b.id)}" title="Ce qui est au-dessus n'était pas dans ce bundle">
+      return `<li class="hist-sep" data-bundle="${escapeHTML(b.id)}" title="${tr("What is above was not in this bundle", "Ce qui est au-dessus n'était pas dans ce bundle")}">
           <span>bundle <b>${escapeHTML(b.id)}</b> · ${escapeHTML(when(b.time))}${older}</span>
         </li>`;
     };

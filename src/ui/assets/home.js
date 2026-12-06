@@ -548,7 +548,7 @@ function avatar(login, name) {
 // No date when DSS did not give one: a blank is honest, "just now" is not.
 function when(p) {
   return p.modifiedOn
-    ? `<span class="home-when" title="modifié le ${escapeHTML(new Date(p.modifiedOn).toLocaleString("fr-FR"))}">${ago(p.modifiedOn)}</span>`
+    ? `<span class="home-when" title="${tr("modified on", "modifié le")} ${escapeHTML(new Date(p.modifiedOn).toLocaleString("fr-FR"))}">${ago(p.modifiedOn)}</span>`
     : `<span class="home-when"></span>`;
 }
 

@@ -275,7 +275,7 @@ function renderKinds(active) {
     `<button class="seg-btn" type="button" data-kind="" aria-pressed="${active === null}"><span>${tr("All", "Tout")}</span></button>` +
     KINDS.map((k) =>
       `<button class="seg-btn" type="button" data-kind="${k.kind}" aria-pressed="${active === k.kind}"
-        title="Taper ${k.sigil} en tête de la recherche">
+        title="${escapeHTML(tr(`Type ${k.sigil} at the start of the search`, `Taper ${k.sigil} en tête de la recherche`))}">
         <kbd class="palette-sigil">${escapeHTML(k.sigil)}</kbd><span>${escapeHTML(k.label)}</span></button>`
     ).join("");
 }

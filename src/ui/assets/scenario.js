@@ -300,17 +300,17 @@ async function renderDeps(id, mine) {
   };
   const scen = (dep) => `<button class="scen-chip scen-chip-scenario${dep.off ? " off" : ""}" type="button"
       data-scenario="${escapeHTML(dep.scenario)}"
-      title="Ouvrir ${escapeHTML(dep.name)}${dep.via ? ` — via ${escapeHTML(dep.via)}` : ""}${dep.off ? " — lien déclaré mais éteint" : ""}">${softBreak(dep.name)}</button>`;
+      title="${tr("Open", "Ouvrir")} ${escapeHTML(dep.name)}${dep.via ? ` — via ${escapeHTML(dep.via)}` : ""}${dep.off ? tr(" — link declared but off", " — lien déclaré mais éteint") : ""}">${softBreak(dep.name)}</button>`;
   const via = (dep) => `<span class="scen-dep-via">${scen(dep)}<span class="scen-dep-by">via</span>
       <button class="scen-chip" type="button" data-ref="${escapeHTML(dep.via)}"
-              title="Allumer ${escapeHTML(dep.via)} sur le flow">${softBreak(dep.via)}</button></span>`;
+              title="${escapeHTML(tr(`Light ${dep.via} on the flow`, `Allumer ${dep.via} sur le flow`))}">${softBreak(dep.via)}</button></span>`;
   row(tr("Run by", "Lancé par"), d.calledBy.map(scen));
   row(tr("Triggered by", "Déclenché par"), d.triggeredBy.map(via));
   row(tr("Watches", "Surveille"), d.sources.map((ref) => `<button class="scen-chip" type="button" data-ref="${escapeHTML(ref)}"
-      title="Aucun scénario du projet ne le construit : un chargement, un autre projet ou une main le change">${softBreak(ref)}</button>`));
+      title="${tr("No scenario of the project builds it: a load, another project or a hand changes it", "Aucun scénario du projet ne le construit : un chargement, un autre projet ou une main le change")}">${softBreak(ref)}</button>`));
   row(tr("Triggers", "Déclenche"), d.triggers.map(via));
   row(tr("Not found", "Introuvable"), d.missing.map((m) => `<span class="scen-chip scen-chip-missing"
-      title="Lancé par une étape, absent de ce projet">${softBreak(m)}</span>`));
+      title="${tr("Run by a step, absent from this project", "Lancé par une étape, absent de ce projet")}">${softBreak(m)}</span>`));
   const why = d.partial
     ? tr(`<p class="scen-why-line">A code step can run other scenarios without declaring it: these links may
         be incomplete.</p>`, `<p class="scen-why-line">Une étape en code peut lancer d'autres scénarios sans le déclarer : ces liens sont
@@ -524,7 +524,7 @@ function openCode(key) {
       <div class="editor-gutter" aria-hidden="true"><div></div></div>
       <pre class="editor-code editor-highlight" aria-hidden="true"><code></code></pre>
       <textarea class="editor-code" spellcheck="false" autocomplete="off" autocapitalize="off"
-                wrap="off" aria-label="Code de l'étape"></textarea>
+                wrap="off" aria-label="${tr("Code of the step", "Code de l'étape")}"></textarea>
     </div>`;
   box.hidden = false;
   const c = {

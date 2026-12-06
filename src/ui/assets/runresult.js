@@ -42,8 +42,8 @@ export function renderRun(box, result, { stale = "", onStatement, openMenu, noti
        son résultat ne sera pas celui de la recipe. Choisissez laquelle lire.</div>`) +
       `<div class="ed-stmts">` + list.map((st) =>
         `<button class="btn" data-stmt="${st.index}"${st.read ? "" : " disabled"}>` +
-        `<b>${st.index}${st.index === list.length ? " · dernière" : ""}</b> ` +
-        `<code>${escapeHTML(st.preview)}</code>${st.read ? "" : " <i>(n'est pas une lecture)</i>"}</button>`).join("") + `</div>`;
+        `<b>${st.index}${st.index === list.length ? tr(" · last", " · dernière") : ""}</b> ` +
+        `<code>${escapeHTML(st.preview)}</code>${st.read ? "" : tr(" <i>(not a read)</i>", " <i>(n'est pas une lecture)</i>")}</button>`).join("") + `</div>`;
     box.querySelectorAll("[data-stmt]").forEach((b) =>
       b.addEventListener("click", () => onStatement?.(Number(b.dataset.stmt))));
     return { text: tr("Nothing was run.", "Rien n'a été exécuté."), kind: "warn" };
@@ -105,7 +105,7 @@ function sentHTML(sent, variables, steps) {
   // A script: the order they ran in, and which one the rows are from.
   const script = steps && steps.length > 1;
   const order = (script ? steps : []).map((st) =>
-    `<li><b>${st.index}</b> <code>${escapeHTML(st.preview)}</code>${st.index === steps.length ? " <i>(le résultat)</i>" : ""}</li>`).join("");
+    `<li><b>${st.index}</b> <code>${escapeHTML(st.preview)}</code>${st.index === steps.length ? tr(" <i>(the result)</i>", " <i>(le résultat)</i>") : ""}</li>`).join("");
   return tr(`<details class="smp-sent"><summary>${script ? `Session of ${steps.length} statements, run in order` : "Query sent"}${vars ? ` · ${escapeHTML(vars)}` : ""}</summary>`, `<details class="smp-sent"><summary>${script ? `Session de ${steps.length} instructions, exécutées dans l'ordre` : "Requête envoyée"}${vars ? ` · ${escapeHTML(vars)}` : ""}</summary>`) +
     (order ? `<ol class="smp-steps">${order}</ol>` : "") +
     `<pre>${escapeHTML(sent.sql)}</pre></details>`;

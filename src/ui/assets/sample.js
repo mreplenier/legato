@@ -350,10 +350,10 @@ function cardHTML(st, row) {
       `<span class="smp-type">${escapeHTML(c.type || "")}</span></span>${value}</div>`;
   }).join("");
   return `<div class="smp-card-head">` +
-    `<button class="btn btn-tiny" type="button" data-card="back">← Tableau</button>` +
+    `<button class="btn btn-tiny" type="button" data-card="back">${tr("← Table", "← Tableau")}</button>` +
     tr(`<span class="smp-card-pos">Row ${row + 1} · ${at + 1} of ${order.length}</span>`, `<span class="smp-card-pos">Ligne ${row + 1} · ${at + 1} sur ${order.length}</span>`) +
-    `<button class="btn btn-tiny" type="button" data-card="prev" ${at <= 0 ? "disabled" : ""} title="Précédente (↑)">↑</button>` +
-    `<button class="btn btn-tiny" type="button" data-card="next" ${at >= order.length - 1 ? "disabled" : ""} title="Suivante (↓)">↓</button>` +
+    `<button class="btn btn-tiny" type="button" data-card="prev" ${at <= 0 ? "disabled" : ""} title="${tr("Previous (↑)", "Précédente (↑)")}">↑</button>` +
+    `<button class="btn btn-tiny" type="button" data-card="next" ${at >= order.length - 1 ? "disabled" : ""} title="${tr("Next (↓)", "Suivante (↓)")}">↓</button>` +
     tr(`<button class="btn btn-tiny" type="button" data-card="copy" title="The row as JSON, as shown">Copy as JSON</button>`, `<button class="btn btn-tiny" type="button" data-card="copy" title="La ligne en JSON, telle qu'affichée">Copier en JSON</button>`) +
     `</div><div class="smp-card-body">${fields}</div>`;
 }

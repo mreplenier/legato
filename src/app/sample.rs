@@ -243,7 +243,7 @@ impl Sample {
                 false
             }
         };
-        if button(ui, &mut x, "← Tableau", true) {
+        if button(ui, &mut x, tr("← Table", "← Tableau"), true) {
             self.card = None;
         }
         let right_w = ["↑", "↓", tr("Copy as JSON", "Copier en JSON")].iter().map(|l| kit::tiny_width(painter, p, l) + 6.0).sum::<f32>() - 6.0;

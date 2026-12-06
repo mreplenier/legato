@@ -199,7 +199,7 @@ function countText() {
   if (!count || count.key !== JSON.stringify(spec.filter)) return "";
   if (count.loading) return tr("counting…", "comptage…");
   if (count.error) return tr("count impossible", "comptage impossible");
-  return `${count.n.toLocaleString("fr-FR")} ${spec.filter.length ? "passent le filtre" : "au total"}`;
+  return `${count.n.toLocaleString("fr-FR")} ${spec.filter.length ? tr("pass the filter", "passent le filtre") : tr("in all", "au total")}`;
 }
 
 function toolsHTML() {
@@ -282,7 +282,7 @@ function filterFormHTML() {
     `<select class="input smp-compose-col" data-filter-col aria-label="Colonne">` +
     cols.map((c) => `<option value="${escapeHTML(c.name)}"${c.name === column ? " selected" : ""}>${escapeHTML(colName(c.name))}</option>`).join("") +
     `</select>` +
-    `<select class="input smp-compose-op" data-filter-op aria-label="Opérateur">` +
+    `<select class="input smp-compose-op" data-filter-op aria-label="${tr("Operator", "Opérateur")}">` +
     ops.map((o) => `<option value="${escapeHTML(o.op)}" data-novalue="${o.noValue ? 1 : ""}">${escapeHTML(o.label)}</option>`).join("") +
     `</select>` +
     `<input class="input mono smp-compose-val" data-filter-val list="smp-compose-top" spellcheck="false" autocomplete="off" placeholder="valeur">` +

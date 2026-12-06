@@ -237,7 +237,7 @@ function renderPeople() {
     const mine = p.login === current.me;
     const name = mine ? tr("You", "Vous") : who(p.login);
     return `<button class="tl-person${mine ? " mine" : ""}" type="button" data-login="${escapeHTML(p.login)}"
-        aria-pressed="${!hide.has(p.login)}" title="${escapeHTML(`${who(p.login)} (${p.login}) · ${p.count} action${p.count > 1 ? "s" : ""} — cliquer pour ${hide.has(p.login) ? "réafficher" : "masquer"}`)}">
+        aria-pressed="${!hide.has(p.login)}" title="${escapeHTML(`${who(p.login)} (${p.login}) · ${p.count} action${p.count > 1 ? "s" : ""} — ${tr(`click to ${hide.has(p.login) ? "show" : "hide"}`, `cliquer pour ${hide.has(p.login) ? "réafficher" : "masquer"}`)}`)}">
         ${avatar(p.login)}<span class="tl-person-name">${escapeHTML(name)}</span><span class="tl-person-count">${p.count}</span>
       </button>`;
   }).join("");

@@ -167,7 +167,7 @@ function renderPop() {
     return `<li class="jobs-item" data-state="${state}">
       <div class="jobs-line">
         <span class="jobs-targets">${escapeHTML(t.label)}</span>
-        <span class="jobs-state">${escapeHTML(count(t))} · ${escapeHTML(t.waiting ? `après ${t.waiting}` : duration(elapsed(t)))}</span>
+        <span class="jobs-state">${escapeHTML(count(t))} · ${escapeHTML(t.waiting ? tr(`after ${t.waiting}`, `après ${t.waiting}`) : duration(elapsed(t)))}</span>
       </div>
       <div class="jobs-bar"><span style="width:${pct}%"></span></div>
       ${t.note ? `<div class="loading-note">${escapeHTML(t.note)}</div>` : ""}

@@ -207,14 +207,14 @@ function renderFields(plan) {
     const list = f.key === "connection" ? ` list="st-connections"` : "";
     const inputs = f.wide && f.key !== "connection"
       ? `<div class="st-replace">
-           <input id="st-p-${key}" class="input mono" data-role="find" aria-label="${escapeHTML(f.label)} : morceau à remplacer"
-                  placeholder="remplacer…" spellcheck="false" autocomplete="off">
-           <span class="st-by">par</span>
-           <input class="input mono" data-role="value" aria-label="${escapeHTML(f.label)} : remplacement"
+           <input id="st-p-${key}" class="input mono" data-role="find" aria-label="${escapeHTML(f.label)}${tr(": piece to replace", " : morceau à remplacer")}"
+                  placeholder="${tr("replace…", "remplacer…")}" spellcheck="false" autocomplete="off">
+           <span class="st-by">${tr("with", "par")}</span>
+           <input class="input mono" data-role="value" aria-label="${escapeHTML(f.label)}${tr(": replacement", " : remplacement")}"
                   placeholder="…" spellcheck="false" autocomplete="off">
          </div>`
       : `<input id="st-p-${key}" class="input mono" data-role="value"${list}
-                placeholder="inchangé" spellcheck="false" autocomplete="off">`;
+                placeholder="${tr("unchanged", "inchangé")}" spellcheck="false" autocomplete="off">`;
     return `<div class="field st-field${f.wide ? " field-wide" : ""}" data-key="${key}" data-wide="${f.wide && f.key !== "connection" ? "1" : "0"}">
       <label class="field-label" for="st-p-${key}">${escapeHTML(f.label)}</label>
       <p class="st-now">${summarize(f, total)}</p>
