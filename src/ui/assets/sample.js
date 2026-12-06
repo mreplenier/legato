@@ -124,7 +124,7 @@ function bodyHTML(s, sort, pinned) {
   return displayOrder(s, sort)
     .map((i) => {
       const r = rows[i];
-      return `<tr data-row="${i}"><td class="smp-n" title="Voir la ligne en fiche">${i + 1}</td>` + cols
+      return `<tr data-row="${i}"><td class="smp-n" title="${tr("See the row as a card", "Voir la ligne en fiche")}">${i + 1}</td>` + cols
         .map((c, j) => {
           const v = r[j] ?? "";
           const cls = [c.numeric ? "num" : "", v === "" ? "empty" : "", cut.has(i + ":" + j) ? "cut" : "",

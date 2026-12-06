@@ -1122,7 +1122,7 @@ fn read_view(ui: &mut Ui, painter: &egui::Painter, p: &Palette, res: &ScenarioRe
     let mut y = top;
 
     // `renderWhen`: no trigger is not a broken scenario, and is said so.
-    y += sec_head(painter, p, x, y, "Quand", None);
+    y += sec_head(painter, p, x, y, tr("When", "Quand"), None);
     if v.triggers.is_empty() {
         y += empty(painter, p, x, y, w, tr("No trigger: this scenario only starts when run by hand, or called by another.", "Aucun déclencheur : ce scénario ne part que lancé à la main, ou appelé par un autre."));
     } else {

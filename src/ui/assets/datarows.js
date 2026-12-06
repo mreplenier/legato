@@ -208,7 +208,7 @@ function toolsHTML() {
     `<form class="smp-search" data-rows-search><input class="input" data-rows-search-val placeholder="${tr("Search…", "Chercher…")}"
       spellcheck="false" autocomplete="off" title="${tr("In every text column, over the whole dataset (Enter)", "Dans toutes les colonnes texte, sur tout le dataset (Entrée)")}"></form>` +
     `<button class="btn btn-tiny" type="button" data-rows="filter" title="${tr("A filter evaluated on the whole dataset", "Un filtre évalué sur tout le dataset")}">${tr("+ Filter", "+ Filtre")}</button>` +
-    `<button class="btn btn-tiny smp-more" type="button" data-rows="more" aria-label="Plus d'actions sur les lignes">⋯</button>` +
+    `<button class="btn btn-tiny smp-more" type="button" data-rows="more" aria-label="${tr("More actions on the rows", "Plus d'actions sur les lignes")}">⋯</button>` +
     `</span>`;
 }
 

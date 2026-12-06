@@ -346,8 +346,8 @@ function render(res) {
   el.head.innerHTML = [
     `<span class="scen-state ${v.active ? "on" : "off"}">`,
     `<span class="scen-dot${v.active ? "" : " off"}" aria-hidden="true"></span>`,
-    `${v.active ? "Actif" : "Inactif"}</span>`,
-    `<span class="scen-id" title="Identifiant dans DSS">${escapeHTML(res.id)}</span>`,
+    `${v.active ? tr("Active", "Actif") : tr("Inactive", "Inactif")}</span>`,
+    `<span class="scen-id" title="${tr("Identifier in DSS", "Identifiant dans DSS")}">${escapeHTML(res.id)}</span>`,
   ].join("");
 
   renderWhen(v.triggers || [], v.active);
@@ -411,10 +411,10 @@ function renderStep(s) {
     if (scens.has(r)) {
       return `<button class="scen-chip scen-chip-scenario" type="button"
                 data-scenario="${escapeHTML(r)}"
-                title="Ouvrir ${escapeHTML(r)}">${softBreak(r)}</button>`;
+                title="${tr("Open", "Ouvrir")} ${escapeHTML(r)}">${softBreak(r)}</button>`;
     }
     return `<button class="scen-chip" type="button" data-ref="${escapeHTML(r)}"
-              title="Allumer ${escapeHTML(r)} sur le flow">${softBreak(r)}</button>`;
+              title="${escapeHTML(tr(`Light ${r} on the flow`, `Allumer ${r} sur le flow`))}">${softBreak(r)}</button>`;
   }).join("");
 
   const tags = [];
