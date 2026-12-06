@@ -39,12 +39,21 @@ configuration in `~/.config/legato` (the `dku` one is moved over on first launch
 ### Where the port stands (2026-12-04)
 Done: all the pure logic, every HTTP route, and every screen of the page in the native
 window (see 4.2). What is left, in the order to take it:
-1. **English captures (4.1bis)**: compared in English so far — dataset panel (Settings,
-   Data), landing on a recipe, palette, editor, settings, console. Still to do:
-   scenarios (list, map, seat), composer, columns, storage, zone, history, durations and
-   changes, project comparison, tour, documentation, home page. The page itself may
-   still hold French leftovers (tooltips mostly: a scan of the JS literals with accents
-   outside `tr(` finds them); fix them on the way, they skew the comparison.
+1. **English captures (4.1bis)**: compared in English — dataset panel (Settings,
+   Data), landing on a recipe, palette, editor, settings, console; on 2026-12-06 home
+   page, scenarios (list, map, seat), composer, columns, fitted landing, durations,
+   changes, project comparison (menu and list), tour start, documentation, zone,
+   recipe history. Fixed on the way: French leftovers of the page (tooltips, labels,
+   legends, counters) and of the window (When, You, Last changed, « ← Table »); the
+   column lineage framed as if the inspector were still there; the lit objects'
+   name chips far out; the Compare menu in its island's place. Still to do:
+   **storage** (a Shift+click synthesised on the page's canvas did not select: drive
+   it otherwise). Gaps seen and left: lighting a scenario frames at 36 % on the page
+   and 32 % in the window (the server's layout gives 33 %: to explain); the Compare
+   menu appears without the island's morph; the native glass shows the flow through
+   the panels (white sticky day heads of Changes over it); the right-hand group of
+   the bar sits ~65 px further left in the window, which keeps its window controls.
+   Scan for leftovers: JS literals with accents, or French words, outside `tr(`.
 2. **Dark films (4.1ter)**: the gestures filmed in light on 2026-12-04, again in dark;
    and a real drag and drop of cards onto a zone.
 3. **French by eye** on every screen (`language: "fr"`), no capture taken since the
