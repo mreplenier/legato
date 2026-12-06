@@ -1087,3 +1087,6 @@ fn previous_word(m: &str, at: usize, floor: usize) -> String {
     }
     m[start..end].to_ascii_lowercase()
 }
+
+#[cfg(test)]
+mod tests;
