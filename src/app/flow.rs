@@ -870,7 +870,9 @@ impl FlowView {
             super::storage::StoragePanel::rect(full, 0.0).width() + 20.0
         } else if self.scenario.is_some() {
             self.scenario.as_ref().map_or(0.0, |s| s.rect(full, now).width()) + 20.0
-        } else if (self.selected.is_some() || self.zone.is_some() || self.multi.is_some()) && self.col_lineage.is_none() {
+        // The inspector leaves once the column lineage is in, read or still
+        // being read: its framing has the whole width (slotWidth is 0 there).
+        } else if (self.selected.is_some() || self.zone.is_some() || self.multi.is_some()) && self.col_lineage.is_none() && self.col_read.is_none() {
             inspector::WIDTH + 20.0
         } else {
             0.0
