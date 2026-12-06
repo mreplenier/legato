@@ -50,15 +50,20 @@ window (see 4.2). What is left, in the order to take it:
    deletion badges. To click cards, leave out cdp's `#fit`: both sides then land at
    27 %, where cards are picked (at 20 % a click picks the zone, on both sides), and
    a synthesised PointerEvent on `#canvas` works. Gaps seen and left: lighting a scenario frames at 36 % on the page
-   and 32 % in the window (the server's layout gives 33 %: to explain); the Compare
+   and 32 % in the window: the page frames while the inspector (320 px) is still
+   the seat, the window under the scenario's wider seat, which keeps the lit
+   objects clear of it (left so); the Compare
    menu appears without the island's morph; the native glass shows the flow through
    the panels (white sticky day heads of Changes over it); the right-hand group of
    the bar sits ~65 px further left in the window, which keeps its window controls.
    Scan for leftovers: JS literals with accents, or French words, outside `tr(`.
 2. **Dark films (4.1ter)**: the gestures filmed in light on 2026-12-04, again in dark;
    and a real drag and drop of cards onto a zone.
-3. **French by eye** on every screen (`language: "fr"`), no capture taken since the
-   language setting.
+3. **French by eye** on every screen (`language: "fr"`): landing, scenario seat,
+   changes, durations, documentation and composer compared on 2026-12-06, nothing
+   left in English on either side. Still to do: the other screens. To get there,
+   after `fresh.sh`, add `"language":"fr"` to `$W/rscfg/config.json` and start
+   `legato serve` again (the window reads the same file).
 4. **The gaps listed in each line of 4.2** (`[~]`), the notable ones: lane header
    double-click (`editLane`), several zones selected, `prefers-reduced-motion`, the
    builds' BEAM light, hover on zones of the map, a reload not coming back to its place.
