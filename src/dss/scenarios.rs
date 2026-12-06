@@ -855,3 +855,6 @@ pub fn clean_scenario(def: &Obj, id: &str, name: &str) -> Obj {
     out.insert("active".into(), json!(false));
     out
 }
+
+#[cfg(test)]
+mod tests;

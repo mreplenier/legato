@@ -75,9 +75,11 @@ window (see 4.2). What is left, in the order to take it:
 5. **Window contract and other systems**: custom title bar on Windows/macOS, closing;
    Windows and macOS corners never checked; accessibility, DPI, IME, paste from another
    application; Windows executable icon.
-6. **Tests**: the Go tests not ported (260 Rust tests against 671 Go). Ported on 2026-12-06:
+6. **Tests**: the Go tests not ported (327 Rust tests against 671 Go). Ported on 2026-12-06:
    scope (36), sqllint (7, the benchmark aside), coltrace (31, over `dss::fake`, the fake
-   DSS now shared with `ui/tests.rs`). Next: scenarios, diff, storage, history, sqlcols.
+   DSS now shared with `ui/tests.rs`), sqlcols (24), diff (19), scenarios (24) — each in a
+   `tests.rs` beside its module, all passing without a change to the code. Next: storage,
+   history, coltracesite, variables, sqlerror, layered.
 7. **Endgame (4.3)**: delete `assets/`, decide on `legato serve`, remove `--browser`.
 8. **Optimisation leads** (« Goal to keep in mind »): none taken yet; measure first.
 
@@ -107,7 +109,7 @@ Minimal approach: as little code as possible, readable at a glance. No incompreh
 - [x] doc: svg, html, markdown
 - [x] dss: build, codesearch, coltrace(+site), completion, create, datadiff, data, datasets, delete, diff, draft, flow, history, listing, projects, recipememo, rowfilter, sampleprofile, scenariodiff, scenariomap, scenarios, schema, scope, script, sqlcols, sqlerror, sqlexpr, sqlformat, sqllint, sqlrules, sqltext, storage, tablesql, timeline, timing, variables, zones
 - [x] Go files without a Rust module of the same name: all merged (checked on 2026-11-17) — collineage→coltrace, elsewhere→create, inferschema/recipeinputs/schemadiff→schema, joberror/metrics→build, sqlformatlayout→sqlformat, sqllintcols/sqllintlist→sqllint, client→dss/mod.rs
-- [~] Port the missing Go tests: sqllint, scope, coltrace done (2026-12-06); next scenarios, diff, storage, history
+- [~] Port the missing Go tests: sqllint, scope, coltrace, sqlcols, diff, scenarios done (2026-12-06); next storage, history
 
 ## 2. HTTP server (internal/ui → src/ui) — every Go route is ported (2026-11-17)
 Ported routes:
