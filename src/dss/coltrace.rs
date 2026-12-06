@@ -1332,3 +1332,6 @@ mod tests {
         assert!(bad.is_empty(), "{} of {total} differ\n{}", bad.len(), bad[..bad.len().min(2)].join("\n\n"));
     }
 }
+
+#[cfg(test)]
+mod trail_tests;

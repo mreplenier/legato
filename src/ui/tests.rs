@@ -4,44 +4,17 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-use axum::Router;
-use axum::extract::Request;
 use axum::http::{Method, StatusCode};
-use axum::response::{IntoResponse, Response};
+use axum::response::IntoResponse;
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use super::*;
 use crate::config::{Config, Instance, Role};
 use crate::dss::build::Activity;
+use crate::dss::fake::{Fake, FakeQ, body, fake_dss, fake_dss_q};
 use crate::dss::timeline::{CHANGE_CHANGED, CHANGE_DELETED, Changes, ObjectChange};
 use crate::model::{Graph, Node as GNode, NodeKind};
-
-type Fake = Arc<dyn Fn(&Method, &str, &str) -> Response + Send + Sync>;
-
-/// A fake that also reads the query: method, path, query, body.
-type FakeQ = Arc<dyn Fn(&Method, &str, &std::collections::HashMap<String, String>, &str) -> Response + Send + Sync>;
-
-/// A DSS answering what `answer` says, on a port of its own.
-async fn fake_dss(answer: Fake) -> String {
-    fake_dss_q(Arc::new(move |m, path, _, raw| answer(m, path, raw))).await
-}
-
-async fn fake_dss_q(answer: FakeQ) -> String {
-    let app = Router::new().fallback(move |req: Request| {
-        let answer = answer.clone();
-        async move {
-            let (parts, body) = req.into_parts();
-            let raw = axum::body::to_bytes(body, 1 << 20).await.unwrap_or_default();
-            let q = url::form_urlencoded::parse(parts.uri.query().unwrap_or("").as_bytes()).into_owned().collect();
-            answer(&parts.method, parts.uri.path(), &q, &String::from_utf8_lossy(&raw))
-        }
-    });
-    let ln = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let url = format!("http://{}", ln.local_addr().unwrap());
-    tokio::spawn(async move { axum::serve(ln, app).await.unwrap() });
-    url
-}
 
 /// A chain alternating datasets and recipes, which is the shape DSS produces.
 fn synthetic_flow(n: usize) -> String {
@@ -60,10 +33,6 @@ fn synthetic_flow(n: usize) -> String {
         nodes.insert(name(i), nd);
     }
     json!({"nodes": nodes}).to_string()
-}
-
-fn body(s: &str) -> Response {
-    s.to_string().into_response()
 }
 
 /// The usual fake: a flow of `n` objects, no zones, two projects. `hits`

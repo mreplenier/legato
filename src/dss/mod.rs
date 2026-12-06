@@ -48,6 +48,8 @@ pub mod sqlrules;
 pub mod sqltext;
 #[cfg(test)]
 pub(crate) mod golden;
+#[cfg(test)]
+pub(crate) mod fake;
 mod listing;
 mod recipememo;
 
