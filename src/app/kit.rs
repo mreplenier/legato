@@ -1036,6 +1036,16 @@ impl Entry {
 /// or `Some(None)` once a press elsewhere or the wheel closed it; Escape is
 /// the owner's, which hears it first.
 pub fn menu(ui: &Ui, p: &Palette, id: egui::Id, at: Pos2, entries: &[Entry]) -> Option<Option<usize>> {
+    menu_at_least(ui, p, id, at, 0.0, entries)
+}
+
+/// `openMenu` from a button: the menu takes its island's place and is at
+/// least as wide (the owner stops drawing the island meanwhile).
+pub fn menu_from(ui: &Ui, p: &Palette, id: egui::Id, island: Rect, entries: &[Entry]) -> Option<Option<usize>> {
+    menu_at_least(ui, p, id, island.min, island.width(), entries)
+}
+
+fn menu_at_least(ui: &Ui, p: &Palette, id: egui::Id, at: Pos2, min_w: f32, entries: &[Entry]) -> Option<Option<usize>> {
     let ctx = ui.ctx();
     let measure = |t: &str, f: egui::FontId| ctx.fonts_mut(|fo| fo.layout_no_wrap(t.into(), f, p.text).size().x);
     let hint_w = |h: &str| if h.is_empty() { 0.0 } else { 14.0 + (measure(h, sans(11.0, 400)) + 10.0).max(16.0) };
@@ -1048,7 +1058,7 @@ pub fn menu(ui: &Ui, p: &Palette, id: egui::Id, at: Pos2, entries: &[Entry]) -> 
         })
         .fold(0.0, f32::max);
     let screen = ctx.content_rect();
-    let w = (inner + 12.0).clamp(194.0, 340.0f32.min(screen.width() - 16.0));
+    let w = (inner + 12.0).clamp(194.0, 340.0f32.min(screen.width() - 16.0)).max(min_w);
     let height = |e: &Entry| match e {
         Entry::Head(_) => 5.0 + 12.0 * 1.45 + 7.0,
         Entry::Sep => 11.0,

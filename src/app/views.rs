@@ -143,7 +143,7 @@ pub struct Views {
     pub diff: ProjectDiff,
     pub timing: Timing,
     pub changes: Changes,
-    /// « Compare this project with », under the island, and the instances in it.
+    /// « Compare this project with », in the island's place, and the instances in it.
     menu: Option<Vec<String>>,
 }
 
@@ -205,7 +205,7 @@ impl Views {
     }
 
     pub fn island_shown(&self, now: f64) -> bool {
-        self.diff.pop.idle(now) && self.timing.pop.idle(now) && self.changes.pop.idle(now)
+        self.menu.is_none() && self.diff.pop.idle(now) && self.timing.pop.idle(now) && self.changes.pop.idle(now)
     }
 
     /// The room the island takes in the row: the list's width while open.
@@ -233,7 +233,7 @@ impl Views {
         if let Some(others) = &self.menu {
             let mut entries = vec![kit::Entry::Head(tr("Compare this project with", "Comparer ce projet à").into())];
             entries.extend(others.iter().map(kit::Entry::item));
-            match kit::menu(ui, p, ui.make_persistent_id("diff-menu"), pos2(island.left(), island.bottom() + 6.0), &entries) {
+            match kit::menu_from(ui, p, ui.make_persistent_id("diff-menu"), island, &entries) {
                 Some(Some(i)) => picked = Some(others[i - 1].clone()),
                 Some(None) => self.menu = None,
                 None => {}
