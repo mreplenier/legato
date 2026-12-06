@@ -988,13 +988,23 @@ impl FlowView {
         self.hover_zone = resp.hover_pos().filter(|_| self.hover.is_none() && self.hover_proxy.is_none() && !resp.dragged()).and_then(zone_at);
         let on_zone = self.hover_zone.zip(resp.hover_pos()).is_some_and(|(i, pos)| zone_mode || view.to_flow(pos).1 < flow.zones[i].y);
         // A Maj+glisser is a Maj+clic over many cards: what the box touches
-        // joins what is about to be deleted, or the selection. Not on the
-        // map, whose zones are not selected several at a time here.
-        if resp.drag_started() && shift && !zone_mode && let Some(o) = ui.input(|i| i.pointer.press_origin()) {
+        // joins what is about to be deleted, or the selection — on the map,
+        // the zones it touches join the zones selected (`zonemarquee`).
+        if resp.drag_started() && shift && let Some(o) = ui.input(|i| i.pointer.press_origin()) {
             self.marquee = Some((view.to_flow(o), view.to_flow(o)));
         }
         if let (Some(m), Some(at)) = (&mut self.marquee, resp.interact_pointer_pos()) {
             m.1 = view.to_flow(at);
+        }
+        if resp.drag_stopped() && zone_mode && let Some(((x0, y0), (x1, y1))) = self.marquee.take() {
+            let (x0, x1, y0, y1) = (x0.min(x1), x0.max(x1), y0.min(y1), y0.max(y1));
+            let mut ids = self.zone.as_ref().map_or(vec![], |p| p.ids.clone());
+            for z in flow.zones.iter().filter(|z| z.x <= x1 && z.x + z.w >= x0 && z.y <= y1 && z.y + z.h >= y0) {
+                if !ids.contains(&z.id) {
+                    ids.push(z.id.clone());
+                }
+            }
+            self.open_zone_panel(&flow, &ids, true);
         }
         if resp.drag_stopped() && let Some(m) = self.marquee.take() {
             let mut ids = super::multi::boxed(&flow, m);
@@ -1024,7 +1034,16 @@ impl FlowView {
             let zone = zone_at(pos).filter(|_| hit.is_none()).map(|i| &flow.zones[i]);
             match zone {
                 _ if picked => {}
-                Some(z) => self.open_zone_panel(&flow, &z.id.clone(), true),
+                // `zonepick`: Shift adds the zone to the others, or removes it.
+                Some(z) if shift => {
+                    let mut ids = self.zone.as_ref().map_or(vec![], |p| p.ids.clone());
+                    match ids.iter().position(|id| *id == z.id) {
+                        Some(k) => drop(ids.remove(k)),
+                        None => ids.push(z.id.clone()),
+                    }
+                    self.open_zone_panel(&flow, &ids, true);
+                }
+                Some(z) => self.open_zone_panel(&flow, std::slice::from_ref(&z.id), true),
                 None => {
                     self.close_zone();
                     // The storage panel is about that set, and goes with it.
@@ -1101,7 +1120,7 @@ impl FlowView {
         // selection of several or the zone in the panel — else what the card
         // or the zone under the pointer previews.
         let origins: Vec<String> = match (&self.zone, &self.multi, self.selected) {
-            (Some(z), ..) => super::zone::members(&flow, &z.id).map(|n| n.id.clone()).collect(),
+            (Some(z), ..) => z.ids.iter().flat_map(|id| super::zone::members(&flow, id)).map(|n| n.id.clone()).collect(),
             (_, Some(m), _) => m.ids.clone(),
             (_, _, Some(i)) => vec![flow.nodes[i].id.clone()],
             _ => vec![],
@@ -1132,7 +1151,7 @@ impl FlowView {
             hover: self.hover,
             hover_proxy: self.hover_proxy,
             matches: self.lineage.as_ref(),
-            zone_sel: self.zone.as_ref().map(|z| z.id.as_str()),
+            zone_sel: self.zone.as_ref().map_or(&[], |z| &z.ids),
             building: &self.building,
             going: &going,
             breaking: &breaking,
@@ -1518,24 +1537,31 @@ impl FlowView {
                 // A name or a colour is drawn on the flow, and a longer name
                 // widens the box: read again, the panel on the same zone.
                 Some(super::zone::Ask::Saved(name)) => {
-                    if let Some(n) = name {
-                        self.toast = Some(tr(format!("Zone {n} saved"), format!("Zone {n} enregistrée")));
+                    let n = z.ids.iter().filter(|id| !id.is_empty()).count();
+                    if n > 1 {
+                        self.toast = Some(tr(format!("{n} zones recoloured"), format!("{n} zones recolorées")));
+                    } else if let Some(name) = name {
+                        self.toast = Some(tr(format!("Zone {name} saved"), format!("Zone {name} enregistrée")));
                     }
                     self.reload(server, ui.ctx());
                 }
                 Some(super::zone::Ask::Deleted(got)) => {
                     self.toast = Some(match got {
-                        Ok(n) => tr(format!("Zone {n} deleted — its objects are in the default zone"), format!("Zone {n} supprimée — ses objets sont dans la zone par défaut")),
+                        Ok(names) if names.len() > 1 => tr(format!("{} zones deleted — their objects are in the default zone", names.len()), format!("{} zones supprimées — leurs objets sont dans la zone par défaut", names.len())),
+                        Ok(names) => {
+                            let n = names.first().map_or("", |n| n.as_str());
+                            tr(format!("Zone {n} deleted — its objects are in the default zone"), format!("Zone {n} supprimée — ses objets sont dans la zone par défaut"))
+                        }
                         Err(e) => e,
                     });
                     self.close_zone();
                     self.reload(server, ui.ctx());
                 }
-                Some(super::zone::Ask::Select) => {
-                    let ids = super::zone::members(&flow, &z.id).map(|n| n.id.clone()).collect();
+                Some(super::zone::Ask::Select(ids)) => {
                     self.close_zone();
                     self.set_selection(ids);
                 }
+                Some(super::zone::Ask::Change(ids)) => self.open_zone_panel(&flow, &ids, false),
                 None => {}
             }
         } else if let Some(m) = self.multi.as_mut().filter(|_| self.col_lineage.is_none()) {
@@ -1671,7 +1697,7 @@ impl FlowView {
                 }
                 Some(inspector::Ask::EditZone) => {
                     let zone = flow.nodes[i].zone.clone();
-                    self.open_zone_panel(&flow, &zone, false);
+                    self.open_zone_panel(&flow, &[zone], false);
                 }
                 Some(inspector::Ask::Close) => self.select(None),
                 Some(inspector::Ask::Arm) => self.armed_at = Some(now),
@@ -1837,7 +1863,11 @@ impl FlowView {
             }
             // A zone's lineage is its answer, dismissed with the zone.
             None if self.zone.is_some() && self.lineage.is_some() => {
-                let text = format!("Lineage · zone {}", self.zone.as_ref().map_or("", |z| z.name()));
+                let text = match self.zone.as_ref().map(|z| (z.ids.len(), z.name())) {
+                    Some((1, name)) => format!("Lineage · zone {name}"),
+                    Some((_, n_zones)) => format!("Lineage · {n_zones}"),
+                    None => String::new(),
+                };
                 vec![(text.clone(), (10.0 + width(&text, &font) + 10.0).max(124.0 - 2.0)), (tr("Isolate", "Isoler").into(), 10.0 + width(tr("Isolate", "Isoler"), &font) + 10.0)]
             }
             // What a filter lit wins over the selection it leaves in place.
@@ -2704,7 +2734,7 @@ impl FlowView {
             match pick {
                 Pick::Act(a) => self.act(a, server, &ctx),
                 Pick::OpenZone(z) => self.open_zone(&flow.zones[z]),
-                Pick::EditZone(z) => self.open_zone_panel(flow, &flow.zones[z].id, true),
+                Pick::EditZone(z) => self.open_zone_panel(flow, std::slice::from_ref(&flow.zones[z].id), true),
                 Pick::SelectZone(z) => self.set_selection(super::zone::members(flow, &flow.zones[z].id).map(|n| n.id.clone()).collect()),
                 _ => {}
             }
@@ -2748,7 +2778,7 @@ impl FlowView {
             Pick::Columns => self.open_columns(server, &ctx, Some(n.id.clone())),
             Pick::Arm => self.armed_at = Some(ctx.input(|i| i.time)),
             Pick::OpenZone(z) => self.open_zone(&flow.zones[z]),
-            Pick::EditZone(z) => self.open_zone_panel(flow, &flow.zones[z].id, true),
+            Pick::EditZone(z) => self.open_zone_panel(flow, std::slice::from_ref(&flow.zones[z].id), true),
             Pick::SelectZone(_) => {}
         }
     }
@@ -3488,7 +3518,7 @@ impl FlowView {
         let mid = v.to_flow(room.center());
         let zone_mode = flow.zones.len() >= 2 && (self.lineage.is_none() || self.zone.is_some()) && v.zoom < canvas::ZONE_MAP + canvas::FADE / 2.0;
         if self.selected.is_none() && (self.zone.is_some() || zone_mode) {
-            let here = self.zone.as_ref().and_then(|z| flow.zones.iter().position(|b| b.id == z.id));
+            let here = self.zone.as_ref().and_then(|z| flow.zones.iter().position(|b| z.ids.last() == Some(&b.id)));
             let to = match here {
                 Some(h) => {
                     let to = walk::neighbour_zone(flow, h, key, self.walk.zone.as_ref());
@@ -3501,7 +3531,7 @@ impl FlowView {
                 }
             };
             if let Some(z) = to.map(|z| &flow.zones[z]) {
-                self.open_zone_panel(flow, &z.id.clone(), true);
+                self.open_zone_panel(flow, std::slice::from_ref(&z.id), true);
                 // The scale is kept: it is the pan that follows.
                 self.center_box((z.x, z.y, z.w, z.h), v.zoom);
             }
@@ -3584,16 +3614,21 @@ impl FlowView {
         self.lineage = match (i, &self.flow) {
             _ if self.job_view.is_some() => None,
             (Some(i), Some(f)) => Some(lineage(f, &f.nodes[i].id)),
-            (None, Some(f)) => self.zone.as_ref().and_then(|z| zone_lineage(f, &z.id)),
+            (None, Some(f)) => self.zone.as_ref().and_then(|z| zone_lineage(f, &z.ids)),
             _ => None,
         };
     }
 
-    /// `selectZones` for one zone: the panel in the inspector's place, the
-    /// rest of the seat closed, no card selected, and what the zone holds
-    /// lit with its lineage. `morph` is false where the page swaps at once.
-    fn open_zone_panel(&mut self, flow: &FlowResponse, id: &str, morph: bool) {
-        if self.zone.as_ref().is_some_and(|z| z.id == id) {
+    /// `selectZones`: one zone to edit, several to act on at once, none to
+    /// close — the panel in the inspector's place, the rest of the seat
+    /// closed, no card selected, and what the zones hold lit with its
+    /// lineage. `morph` is false where the page swaps at once.
+    fn open_zone_panel(&mut self, flow: &FlowResponse, ids: &[String], morph: bool) {
+        if self.zone.as_ref().is_some_and(|z| z.ids == ids) {
+            return;
+        }
+        if ids.is_empty() {
+            self.close_zone();
             return;
         }
         if self.editor.as_ref().is_some_and(|ed| ed.dirty()) {
@@ -3601,7 +3636,7 @@ impl FlowView {
             return;
         }
         self.opened += 1;
-        let Some(panel) = super::zone::ZonePanel::open(flow, id, self.opened) else { return };
+        let Some(panel) = super::zone::ZonePanel::open(flow, ids, self.opened) else { return };
         self.editor = None;
         self.dataset = None;
         self.vars = None;
@@ -3615,8 +3650,8 @@ impl FlowView {
         if !morph && let Some(s) = &mut self.seat {
             s.0 = Form::Zone(panel.serial);
         }
+        self.lineage = zone_lineage(flow, &panel.ids).filter(|_| self.job_view.is_none());
         self.zone = Some(panel);
-        self.lineage = zone_lineage(flow, id).filter(|_| self.job_view.is_none());
     }
 
     /// `closeInspector` on a zone: the panel leaves, its lineage with it.
@@ -3748,8 +3783,8 @@ fn lineage(f: &FlowResponse, start: &str) -> HashSet<String> {
 
 /// `lightZoneLineage`: the lineage of everything the zone holds, or
 /// nothing when it holds nothing.
-fn zone_lineage(f: &FlowResponse, id: &str) -> Option<HashSet<String>> {
-    let lit: HashSet<String> = super::zone::members(f, id).flat_map(|n| lineage(f, &n.id)).collect();
+fn zone_lineage(f: &FlowResponse, ids: &[String]) -> Option<HashSet<String>> {
+    let lit: HashSet<String> = ids.iter().flat_map(|id| super::zone::members(f, id)).flat_map(|n| lineage(f, &n.id)).collect();
     (!lit.is_empty()).then_some(lit)
 }
 

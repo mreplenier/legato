@@ -211,7 +211,7 @@ pub struct Scene<'a> {
     pub matches: Option<&'a HashSet<String>>,
     /// The zone in the zone panel (`zoneSel`): framed in the accent, and
     /// `matches` its lineage, answered on the map (`keepMap`).
-    pub zone_sel: Option<&'a str>,
+    pub zone_sel: &'a [String],
     /// What the window's builds are writing now: BUILDING_MARK, the accent.
     pub building: &'a HashSet<String>,
     /// What a removal would delete, and what would be left reading it.
@@ -258,7 +258,7 @@ impl Scene<'_> {
     /// the one the zone under the pointer previews.
     fn zone_lit(&self) -> Option<&HashSet<String>> {
         match self.matches {
-            Some(m) => self.zone_sel.and(Some(m)),
+            Some(m) => (!self.zone_sel.is_empty()).then_some(m),
             None => self.preview.filter(|_| self.zone_mode),
         }
     }
@@ -367,7 +367,7 @@ pub fn paint(painter: &egui::Painter, p: &Palette, s: &Scene) {
     note_zoom(painter, s.view.zoom, now);
     // `_flowAmount`: how much of the flow is shown rather than the map.
     // A lineage is a question about objects: answered on the flow, not the map.
-    let target = if f.zones.len() < 2 || (s.matches.is_some() && s.zone_sel.is_none()) { 1.0 } else { ((s.view.zoom - ZONE_MAP) / FADE).clamp(0.0, 1.0) };
+    let target = if f.zones.len() < 2 || (s.matches.is_some() && s.zone_sel.is_empty()) { 1.0 } else { ((s.view.zoom - ZONE_MAP) / FADE).clamp(0.0, 1.0) };
     let amount = shown_amount(painter, target, now);
     if s.wave.is_some_and(|w| w.live(now)) {
         painter.ctx().request_repaint();
@@ -922,7 +922,7 @@ fn zones(painter: &egui::Painter, p: &Palette, s: &Scene, label_amount: f32) {
         }
         // A selected zone is drawn as a selected card is: the accent, heavier;
         // the one under the pointer says a click would pick it.
-        let border = if s.zone_sel == Some(b.id.as_str()) {
+        let border = if s.zone_sel.contains(&b.id) {
             Stroke::new((1.6 * z).max(2.0), p.accent.gamma_multiply(*fade))
         } else {
             Stroke::new(border_w, if *hovered { p.border_strong } else { p.border }.gamma_multiply(*fade))
@@ -1431,7 +1431,7 @@ fn name_chips(painter: &egui::Painter, p: &Palette, s: &Scene) {
             wanted.push(i);
         }
     }
-    if let Some(m) = s.matches.filter(|m| s.zone_sel.is_none() && m.len() <= MAX_NAME_CHIPS) {
+    if let Some(m) = s.matches.filter(|m| s.zone_sel.is_empty() && m.len() <= MAX_NAME_CHIPS) {
         let mut lit: Vec<usize> = (0..s.flow.nodes.len()).filter(|i| m.contains(&s.flow.nodes[*i].id) && !wanted.contains(i)).collect();
         if let Some(a) = s.selected.or(s.hover).or(lit.first().copied()).map(|i| &s.flow.nodes[i]) {
             let far = |i: &usize| {

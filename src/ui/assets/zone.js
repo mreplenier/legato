@@ -150,7 +150,7 @@ function render() {
     return `<li class="multi-item" data-id="${escapeHTML(z.id)}">
       <span class="multi-dot" style="background:${escapeHTML(z.color || "var(--text-faint)")}" aria-hidden="true"></span>
       <span class="multi-name zn-name">${softBreak(z.name)}</span>
-      <span class="multi-zone">${n} objet${n > 1 ? "s" : ""}</span>
+      <span class="multi-zone">${tr(`${n} object${n > 1 ? "s" : ""}`, `${n} objet${n > 1 ? "s" : ""}`)}</span>
       <button class="btn-icon multi-drop" type="button" aria-label="${tr(`Remove ${escapeHTML(z.name)} from the selection`, `Retirer ${escapeHTML(z.name)} de la sélection`)}">
         <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
           <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
@@ -170,8 +170,8 @@ function render() {
     <button class="zn-swatch" type="button" role="radio" data-color="${escapeHTML(c)}"
       aria-checked="${c.toLowerCase() === color.toLowerCase()}" title="${escapeHTML(c)}"
       style="background-color:${escapeHTML(c)}"></button>`).join("") +
-    `<label class="zn-swatch zn-custom" title="Autre couleur">
-       <input type="color" value="${escapeHTML(color || "#8a8f98")}" aria-label="Autre couleur">
+    `<label class="zn-swatch zn-custom" title="${tr("Other colour", "Autre couleur")}">
+       <input type="color" value="${escapeHTML(color || "#8a8f98")}" aria-label="${tr("Other colour", "Autre couleur")}">
      </label>`;
 
   const [can, why] = hooks.writable();
@@ -262,7 +262,7 @@ async function remove() {
   const names = zones.filter((z) => ids.includes(z.id)).map((z) => z.name);
   disarm();
   el.del.disabled = true;
-  setNote(el.delNote, "Suppression…", "running");
+  setNote(el.delNote, tr("Deleting…", "Suppression…"), "running");
   try {
     await apiDelete("/api/zone", { instance: ctx.instance, project: ctx.project, zones: ids });
     await hooks.onDeleted(names);

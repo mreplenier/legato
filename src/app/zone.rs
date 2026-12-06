@@ -1,21 +1,21 @@
-//! A flow zone in the inspector, as zone.js has it: what it holds, its name
-//! and its colour, the way to select its objects, and its deletion. It saves
-//! on demand — half a name is not a name, and a zone renamed on every
-//! keystroke would relayout the flow on every keystroke — and deleting arms
-//! before it goes, with the consequence written out: the objects are not
-//! deleted, they go back to the default zone.
-//!
-//! One zone only: several, selected together on the map, are not ported.
+//! Flow zones in the inspector, as zone.js has them — one, or several
+//! selected together on the map: what they hold, the name (of one) and the
+//! colour, the way to select their objects, and their deletion. It saves on
+//! demand — half a name is not a name, and a zone renamed on every keystroke
+//! would relayout the flow on every keystroke — and deleting arms before it
+//! goes, with the consequence written out: the objects are not deleted, they
+//! go back to the default zone.
 
 use crate::i18n::tr;
 use eframe::egui::{self, Align2, Color32, Rect, Sense, Stroke, pos2, vec2};
+use crate::layout::ZoneBox;
 
 use super::Task;
 use super::canvas::hex;
 use super::form::{self, LINE};
 use super::inspector::{self, ButtonLook, soft_wrap};
 use super::kit;
-use super::theme::{Palette, sans};
+use super::theme::{Palette, mono, sans};
 use crate::ui::Server;
 use crate::ui::flow::{FlowNode, FlowResponse};
 use crate::ui::remove::ZoneEditResult;
@@ -26,13 +26,13 @@ const ARM_S: f64 = 6.0;
 type Edit = Task<Result<ZoneEditResult, String>>;
 
 pub(crate) struct ZonePanel {
-    /// "" for the box of the objects DSS lists in no zone.
-    pub id: String,
+    /// The zones selected, in the order they were; "" for the box of the
+    /// objects DSS lists in no zone.
+    pub ids: Vec<String>,
     /// Which opening of the seat this is: another zone is a crossfade.
     pub serial: u32,
-    /// The zone as the flow last had it.
-    name: String,
-    color: String,
+    /// The zones as the flow last had them: name and colour.
+    zones: Vec<(String, String)>,
     /// What is typed and picked.
     field: String,
     chosen: String,
@@ -55,8 +55,22 @@ pub(crate) enum Ask {
     /// Saved: the name to say when something changed; the flow is read again.
     Saved(Option<String>),
     /// Deleted, under this name — or not, and why.
-    Deleted(Result<String, String>),
-    Select,
+    Deleted(Result<Vec<String>, String>),
+    /// Their objects, as a selection of cards.
+    Select(Vec<String>),
+    /// Another set of zones: one left out by its ×.
+    Change(Vec<String>),
+}
+
+/// A zone's name as the panel says it.
+fn zone_name(z: &ZoneBox) -> String {
+    if !z.name.is_empty() {
+        z.name.clone()
+    } else if z.id.is_empty() {
+        tr("Default zone", "Zone par défaut").into()
+    } else {
+        z.id.clone()
+    }
 }
 
 /// `zoneMembers`: what the zone holds of this project. The zone is "" for
@@ -68,16 +82,20 @@ pub fn members<'a>(f: &'a FlowResponse, id: &str) -> impl Iterator<Item = &'a Fl
 }
 
 impl ZonePanel {
-    pub fn open(f: &FlowResponse, id: &str, serial: u32) -> Option<ZonePanel> {
-        let z = f.zones.iter().find(|z| z.id == id)?;
-        let name = if z.name.is_empty() { if z.id.is_empty() { tr("Default zone", "Zone par défaut").into() } else { z.id.clone() } } else { z.name.clone() };
+    /// `openZonePanel`: the zones of `ids` the flow has, or nothing.
+    pub fn open(f: &FlowResponse, ids: &[String], serial: u32) -> Option<ZonePanel> {
+        let found: Vec<&ZoneBox> = ids.iter().filter_map(|id| f.zones.iter().find(|z| &z.id == id)).collect();
+        if found.is_empty() {
+            return None;
+        }
+        // Several zones start with the colour they share, if they share one.
+        let shared = found.iter().all(|z| z.color.eq_ignore_ascii_case(&found[0].color));
         let mut panel = ZonePanel {
-            id: id.into(),
+            ids: found.iter().map(|z| z.id.clone()).collect(),
             serial,
-            field: name.clone(),
-            chosen: z.color.clone(),
-            name,
-            color: z.color.clone(),
+            field: if found.len() == 1 { zone_name(found[0]) } else { String::new() },
+            chosen: if shared { found[0].color.clone() } else { String::new() },
+            zones: found.iter().map(|z| (zone_name(z), z.color.clone())).collect(),
             offered: vec![],
             picking: false,
             saving: None,
@@ -91,8 +109,22 @@ impl ZonePanel {
         Some(panel)
     }
 
-    pub fn name(&self) -> &str {
-        &self.name
+    /// One zone's name, or how many.
+    pub fn name(&self) -> String {
+        match self.zones.as_slice() {
+            [(name, _)] => name.clone(),
+            many => format!("{} zones", many.len()),
+        }
+    }
+
+    fn one(&self) -> bool {
+        self.ids.len() == 1
+    }
+
+    /// `editableIds`: the zones an edit reaches — the box of the objects in
+    /// no zone has nothing to rename, recolour or delete.
+    fn editable(&self) -> Vec<String> {
+        self.ids.iter().filter(|id| !id.is_empty()).cloned().collect()
     }
 
     /// `render`'s swatches.
@@ -108,19 +140,19 @@ impl ZonePanel {
     pub fn head(&self, painter: &egui::Painter, p: &Palette, full: Rect) -> kit::Head {
         let inner = inspector::rect(full).shrink(13.0);
         let mid = inner.top() + 12.0;
-        let lines = soft_wrap(painter, &self.name, &sans(14.0, 550), inner.width());
-        let badge = kit::Badge { text: "zone".into(), ground: p.bg_active, ink: p.text_dim, dot: hex(&self.color).unwrap_or(p.accent) };
+        let lines = soft_wrap(painter, &self.name(), &sans(14.0, 550), inner.width());
+        let dot = if self.one() { hex(&self.zones[0].1) } else { None };
+        let badge = kit::Badge { text: if self.one() { "zone" } else { "zones" }.into(), ground: p.bg_active, ink: p.text_dim, dot: dot.unwrap_or(p.accent) };
         kit::Head { badge: Some((pos2(inner.left(), mid), badge)), name: (pos2(inner.left(), mid + 12.0 + 9.0 + 10.0), lines, 14.0, p.text, 20.0) }
     }
 
-    /// `editable`: a zone the instance knows — the box of the objects in no
-    /// zone has nothing to rename or delete.
-    fn editable(&self) -> bool {
-        !self.id.is_empty()
-    }
-
     fn dirty(&self) -> bool {
-        self.editable() && (self.field.trim() != self.name || (!self.chosen.is_empty() && !self.chosen.eq_ignore_ascii_case(&self.color)))
+        let recoloured = |c: &str| !self.chosen.is_empty() && !self.chosen.eq_ignore_ascii_case(c);
+        match self.zones.as_slice() {
+            _ if self.editable().is_empty() => false,
+            [(name, color)] => self.field.trim() != name || recoloured(color),
+            many => many.iter().zip(&self.ids).any(|((_, c), id)| !id.is_empty() && recoloured(c)),
+        }
     }
 
     /// `save`: the name and the colour, on a fresh read of the zone.
@@ -128,13 +160,13 @@ impl ZonePanel {
         if !self.dirty() || self.saving.is_some() {
             return;
         }
-        let name = self.field.trim().to_string();
-        if name.is_empty() {
+        let name = if self.one() { self.field.trim().to_string() } else { String::new() };
+        if self.one() && name.is_empty() {
             self.note = Some((tr("A zone needs a name.", "Une zone a besoin d'un nom.").into(), inspector::Tone::Failed));
             return;
         }
         self.note = Some((tr("Saving…", "Enregistrement…").into(), inspector::Tone::Running));
-        let (s, i, p, ids, color) = (server.clone(), instance.to_string(), project.to_string(), vec![self.id.clone()], self.chosen.clone());
+        let (s, i, p, ids, color) = (server.clone(), instance.to_string(), project.to_string(), self.editable(), self.chosen.clone());
         self.saving = Some(Task::spawn(ctx, async move {
             let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
             s.edit_zones(&client, &p, &ids, &name, &color).await.map_err(|(_, e)| e.said())
@@ -143,14 +175,19 @@ impl ZonePanel {
 
     /// `remove`: the first press arms, the second deletes.
     fn remove(&mut self, server: &Server, ctx: &egui::Context, instance: &str, project: &str, held: usize, now: f64) {
+        let ids = self.editable();
         if self.armed_at.is_none() {
             self.armed_at = Some(now);
             let s = if held > 1 { "s" } else { "" };
+            let n = ids.len();
+            let (what_en, what_fr) = if n > 1 { (format!("The {n} zones go"), format!("Les {n} zones disparaissent")) } else { ("The zone goes".into(), "La zone disparaît".into()) };
             self.del_note = Some((
                 if held > 0 {
-                    tr(format!("The zone goes; its {held} object{s} join the default zone, without being deleted."), format!("La zone disparaît ; leurs {held} objet{s} rejoignent la zone par défaut, sans être supprimé{s}."))
+                    tr(format!("{what_en}; their {held} object{s} join the default zone, without being deleted."), format!("{what_fr} ; leurs {held} objet{s} rejoignent la zone par défaut, sans être supprimé{s}."))
+                } else if n > 1 {
+                    tr(format!("{what_en}: they are empty, nothing else changes."), format!("{what_fr} : elles sont vides, rien d'autre ne change."))
                 } else {
-                    tr("The zone goes: it is empty, nothing else changes.", "La zone disparaît : elle est vide, rien d'autre ne change.").into()
+                    tr(format!("{what_en}: it is empty, nothing else changes."), format!("{what_fr} : elle est vide, rien d'autre ne change."))
                 },
                 inspector::Tone::Failed,
             ));
@@ -158,7 +195,7 @@ impl ZonePanel {
         }
         self.armed_at = None;
         self.del_note = Some((tr("Deleting…", "Suppression…").into(), inspector::Tone::Running));
-        let (s, i, p, ids) = (server.clone(), instance.to_string(), project.to_string(), vec![self.id.clone()]);
+        let (s, i, p) = (server.clone(), instance.to_string(), project.to_string());
         self.deleting = Some(Task::spawn(ctx, async move {
             let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
             s.delete_zones(&client, &p, &ids).await.map_err(|(_, e)| e.said())
@@ -168,11 +205,14 @@ impl ZonePanel {
     #[allow(clippy::too_many_arguments)]
     pub fn ui(&mut self, ui: &mut egui::Ui, server: &Server, p: &Palette, f: &FlowResponse, instance: &str, project: &str, full: Rect) -> Option<Ask> {
         let mut asked = None;
-        // The zone as the flow has it now: a reload after a save renames it
-        // here too, and a zone gone from the flow closes the panel.
-        let Some(z) = f.zones.iter().find(|z| z.id == self.id) else { return Some(Ask::Close) };
-        self.name = if z.name.is_empty() { if z.id.is_empty() { tr("Default zone", "Zone par défaut").into() } else { z.id.clone() } } else { z.name.clone() };
-        self.color = z.color.clone();
+        // The zones as the flow has them now: a reload after a save renames
+        // them here too, and zones gone from the flow leave the panel.
+        let found: Vec<&ZoneBox> = self.ids.iter().filter_map(|id| f.zones.iter().find(|z| &z.id == id)).collect();
+        if found.is_empty() {
+            return Some(Ask::Close);
+        }
+        self.ids = found.iter().map(|z| z.id.clone()).collect();
+        self.zones = found.iter().map(|z| (zone_name(z), z.color.clone())).collect();
         if let Some(got) = self.saving.as_mut().and_then(|t| t.ready()) {
             match std::mem::replace(got, Err(String::new())) {
                 Ok(r) => {
@@ -186,7 +226,8 @@ impl ZonePanel {
         if let Some(got) = self.deleting.as_mut().and_then(|t| t.ready()) {
             let got = std::mem::replace(got, Err(String::new()));
             self.deleting = None;
-            return Some(Ask::Deleted(got.map(|_| self.name.clone())));
+            let names = self.zones.iter().zip(&self.ids).filter(|(_, id)| !id.is_empty()).map(|((n, _), _)| n.clone()).collect();
+            return Some(Ask::Deleted(got.map(|_| names)));
         }
         let now = ui.input(|i| i.time);
         if self.armed_at.is_some_and(|at| now - at > ARM_S) {
@@ -216,13 +257,15 @@ impl ZonePanel {
             Ok((false, name)) => (false, tr(format!("Instance {name} is read-only: its zones are changed from the design node."), format!("L'instance {name} est en lecture seule : ses zones se modifient depuis le nœud de design."))),
             _ => (true, String::new()),
         };
-        let reachable = can && self.editable();
+        let editable = self.editable();
+        let reachable = can && !editable.is_empty();
+        let one = self.one();
 
         // `.inspector-name`'s margin, then `.insp-multi`'s.
         let mut y = inner.top() + 24.0 + 9.0 + name_h + 12.0 + 9.0;
 
         // `#zn-summary`: what the zone holds, by kind, the most first.
-        let held: Vec<&FlowNode> = members(f, &self.id).collect();
+        let held: Vec<&FlowNode> = self.ids.iter().flat_map(|id| members(f, id)).collect();
         let mut kinds: Vec<(&str, usize)> = vec![];
         for n in &held {
             match kinds.iter_mut().find(|(k, _)| *k == n.kind) {
@@ -233,24 +276,74 @@ impl ZonePanel {
         kinds.sort_by(|a, b| b.1.cmp(&a.1));
         let parts: Vec<String> = kinds.iter().map(|(k, n)| format!("{n} {}{}", k.replace('_', " "), if *n > 1 { "s" } else { "" })).collect();
         let mut summary = if held.is_empty() { tr("No object.", "Aucun objet.").to_string() } else { parts.join(" · ") };
-        if !self.editable() {
+        if one && editable.is_empty() {
             summary += tr(" — the zone of objects put nowhere: it is neither renamed nor deleted.", " — la zone des objets rangés nulle part : elle ne se renomme ni ne se supprime.");
+        } else if !one && editable.len() < self.ids.len() {
+            summary += tr(" — including the default zone, which nothing here changes.", " — dont la zone par défaut, que rien ici ne modifie.");
         }
         let g = super::sample::wrapped(&painter, summary, sans(12.0, 400), p.text_dim, w, LINE);
         let h = g.size().y;
         painter.galley(pos2(x, y), g, p.text_dim);
         y += h;
 
+        // `#zn-list`: several zones, each with what it holds and its ×.
+        if !one {
+            y += 8.0;
+            let font = mono(11.5, 400);
+            for (k, (name, color)) in self.zones.iter().enumerate() {
+                let item = Rect::from_min_size(pos2(x, y), vec2(w, 24.0));
+                let id = ui.scope_id().with(("zn-item", k));
+                let hovered = ui.rect_contains_pointer(item);
+                if hovered {
+                    painter.rect_filled(item, kit::RADIUS_SM, p.bg_hover);
+                }
+                let mid = item.center().y;
+                painter.circle_filled(pos2(x + 4.0 + 3.0, mid), 3.0, hex(color).unwrap_or(p.text_faint));
+                let n = members(f, &self.ids[k]).count();
+                let count = tr(format!("{n} object{}", if n > 1 { "s" } else { "" }), format!("{n} objet{}", if n > 1 { "s" } else { "" }));
+                let drop = Rect::from_center_size(pos2(item.right() - 2.0 - 10.0, mid), vec2(20.0, 20.0));
+                let cw = painter.layout_no_wrap(count.clone(), sans(11.0, 400), p.text_faint).size().x;
+                painter.text(pos2(drop.left() - 7.0, mid), Align2::RIGHT_CENTER, count, sans(11.0, 400), p.text_faint);
+                let room = drop.left() - 7.0 - cw - 7.0 - (x + 17.0);
+                let shown = super::canvas::truncate(name, room, |t| painter.layout_no_wrap(t.into(), font.clone(), p.text).size().x);
+                painter.text(pos2(x + 17.0, mid), Align2::LEFT_CENTER, shown, font.clone(), p.text);
+                let d = ui.interact(drop, id, Sense::click());
+                let fade = kit::fade(ui, id.with("fade"), hovered);
+                if d.hovered() {
+                    painter.rect_filled(drop, kit::RADIUS_SM, p.bg_hover);
+                    ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                }
+                let c = if d.hovered() { p.text } else { p.text_dim }.gamma_multiply(fade);
+                let st = Stroke::new(1.4 * 10.0 / 12.0, c);
+                let k2 = drop.center();
+                painter.line_segment([k2 + vec2(-2.5, -2.5), k2 + vec2(2.5, 2.5)], st);
+                painter.line_segment([k2 + vec2(2.5, -2.5), k2 + vec2(-2.5, 2.5)], st);
+                if d.clicked() {
+                    asked = Some(Ask::Change(self.ids.iter().enumerate().filter(|(j, _)| *j != k).map(|(_, id)| id.clone()).collect()));
+                }
+                y += 24.0 + 1.0;
+            }
+            // `.multi-list`'s margin below.
+            y += -1.0 + 6.0;
+        }
+
         // `.zone-box`: the name, the colours, Save.
         y += 14.0;
         painter.hline(x..=x + w, y + 0.5, Stroke::new(1.0, p.border));
         y += 1.0 + 13.0;
-        form::label(&painter, p, x, y, tr("Name", "Nom"));
-        y += LINE + 5.0;
-        let id = ui.make_persistent_id("zn-name");
-        let resp = kit::input(ui, &painter, p, Rect::from_min_size(pos2(x, y), vec2(w, 29.0)), id, &mut self.field, "", sans(13.0, 400), vec2(10.0, 0.0), reachable, None);
-        let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-        y += 29.0 + 11.0;
+        // `#zn-name-field`: the name is one zone's.
+        let mut enter = false;
+        if one {
+            form::label(&painter, p, x, y, tr("Name", "Nom"));
+            y += LINE + 5.0;
+            let id = ui.make_persistent_id("zn-name");
+            let resp = kit::input(ui, &painter, p, Rect::from_min_size(pos2(x, y), vec2(w, 29.0)), id, &mut self.field, "", sans(13.0, 400), vec2(10.0, 0.0), reachable, None);
+            enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            y += 29.0;
+        }
+        // `.zone-box`'s gap, after the name field even hidden (`.field`'s
+        // display wins over `hidden` there).
+        y += 11.0;
         form::label(&painter, p, x, y, tr("Colour", "Couleur"));
         y += LINE + 5.0;
         // `.zn-colors`: 22 px swatches 6 apart, wrapping, the free choice last.
@@ -311,7 +404,9 @@ impl ZonePanel {
         y += 22.0 + 8.0;
         let save = Rect::from_min_size(pos2(x, y), vec2(w, 26.0));
         let look = if can && self.dirty() && self.saving.is_none() { ButtonLook::Primary } else { ButtonLook::PrimaryOff };
-        let clicked = inspector::button(ui, &painter, p, save, tr("Save", "Enregistrer"), look, 12.0).clicked() && look == ButtonLook::Primary;
+        let n = editable.len();
+        let word = if one { tr("Save", "Enregistrer").to_string() } else { tr(format!("Apply the colour to the {n} zones"), format!("Appliquer la couleur aux {n} zones")) };
+        let clicked = inspector::button(ui, &painter, p, save, &word, look, 12.0).clicked() && look == ButtonLook::Primary;
         if clicked || (enter && reachable) {
             self.save(server, ui.ctx(), instance, project);
         }
@@ -327,7 +422,8 @@ impl ZonePanel {
         y += LINE + 6.0 + 6.0 + 8.0;
         let n = held.len();
         let s = if n > 1 { "s" } else { "" };
-        let label = if n > 0 { tr(format!("Select its {n} object{s}"), format!("Sélectionner ses {n} objet{s}")) } else { tr("No object to select", "Aucun objet à sélectionner").into() };
+        let (its, ses) = if one { ("its", "ses") } else { ("their", "leurs") };
+        let label = if n > 0 { tr(format!("Select {its} {n} object{s}"), format!("Sélectionner {ses} {n} objet{s}")) } else { tr("No object to select", "Aucun objet à sélectionner").into() };
         // `.btn.multi-go`: no border, its word at the start, its hover in
         // over --dur.
         let select = Rect::from_min_size(pos2(x, y), vec2(w, 26.0));
@@ -341,7 +437,7 @@ impl ZonePanel {
             ui.ctx().set_cursor_icon(if n > 0 { egui::CursorIcon::PointingHand } else { egui::CursorIcon::NotAllowed });
         }
         if resp.clicked() && n > 0 {
-            asked = Some(Ask::Select);
+            asked = Some(Ask::Select(held.iter().map(|n| n.id.clone()).collect()));
         }
         y += 26.0;
 
@@ -350,10 +446,17 @@ impl ZonePanel {
         painter.hline(x..=x + w, y + 0.5, Stroke::new(1.0, p.border));
         y += 1.0 + 13.0;
         let del = Rect::from_min_size(pos2(x, y), vec2(w, 29.0));
-        let default = self.id == crate::model::DEFAULT_ZONE_ID;
+        let default = self.ids.iter().any(|id| id == crate::model::DEFAULT_ZONE_ID);
         let open = reachable && !default && self.deleting.is_none();
-        let word = if self.armed_at.is_some() { tr("Confirm the deletion", "Confirmer la suppression") } else { tr("Delete the zone…", "Supprimer la zone…") };
-        let resp = inspector::button(ui, &painter, p, del, word, if open { ButtonLook::Danger } else { ButtonLook::Disabled }, 13.0);
+        let n_del = editable.len();
+        let word = if self.armed_at.is_some() {
+            tr("Confirm the deletion", "Confirmer la suppression").to_string()
+        } else if n_del > 1 {
+            tr(format!("Delete the {n_del} zones…"), format!("Supprimer les {n_del} zones…"))
+        } else {
+            tr("Delete the zone…", "Supprimer la zone…").to_string()
+        };
+        let resp = inspector::button(ui, &painter, p, del, &word, if open { ButtonLook::Danger } else { ButtonLook::Disabled }, 13.0);
         if default {
             resp.clone().on_hover_text(tr("The default zone cannot be deleted: its objects would have nowhere to go.", "La zone par défaut ne se supprime pas : ses objets n'auraient nulle part où aller."));
         }
