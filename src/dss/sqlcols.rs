@@ -889,3 +889,6 @@ pub fn split_ctes(sql: &str) -> (BTreeMap<String, String>, &str) {
     }
     (ctes, rest)
 }
+
+#[cfg(test)]
+mod tests;
