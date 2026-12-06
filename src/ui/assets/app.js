@@ -1299,7 +1299,7 @@ function since(ms) {
   const hours = minutes / 60;
   if (hours < 24) return tr(`${Math.round(hours)} h ago`, `il y a ${Math.round(hours)} h`);
   const days = Math.round(hours / 24);
-  return days === 1 ? "hier" : tr(`${days} days ago`, `il y a ${days} jours`);
+  return days === 1 ? tr("yesterday", "hier") : tr(`${days} days ago`, `il y a ${days} jours`);
 }
 
 // buildability answers why a build may or may not be started, in the same terms

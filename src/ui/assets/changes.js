@@ -154,7 +154,7 @@ function pressDays() {
 }
 
 function period() {
-  return days === 1 ? "24 h" : `${days} jours`;
+  return days === 1 ? "24 h" : tr(`${days} days`, `${days} jours`);
 }
 
 function render() {

@@ -312,7 +312,7 @@ impl Changes {
             let (mut cx, mut cy) = (x, y);
             for person in &c.changes.contributors {
                 let mine = person.login == c.me;
-                let name = if mine { "Vous".to_string() } else { who(&person.login) };
+                let name = if mine { tr("You", "Vous").to_string() } else { who(&person.login) };
                 let count = person.count.to_string();
                 let nw = painter.layout_no_wrap(name.clone(), sans(12.0, 400), p.text).size().x;
                 let ccw = painter.layout_no_wrap(count.clone(), sans(12.0, 400), p.text).size().x;
