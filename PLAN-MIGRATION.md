@@ -61,10 +61,13 @@ window (see 4.2). What is left, in the order to take it:
    and a real drag and drop of cards onto a zone.
 3. **French by eye** on every screen (`language: "fr"`): home page, landing,
    scenario seat and map, changes, durations, documentation, composer, columns and
-   storage compared on 2026-12-06, nothing left in English on either side. Still to
-   do: zone, history, project comparison, tour, settings, console, palette. To get there,
+   storage, zone, recipe history, project comparison, palette, settings and console
+   compared on 2026-12-06, nothing left in English on either side (only the tour is
+   not captured in French). To get there,
    after `fresh.sh`, add `"language":"fr"` to `$W/rscfg/config.json` and start
-   `legato serve` again (the window reads the same file).
+   `legato serve` again once the old one has freed port 7800 (the window reads the
+   same file). After moving the repository, `cargo clean -p legato`: a debug build
+   reads `src/ui/assets` at the path it was compiled at.
 4. **The gaps listed in each line of 4.2** (`[~]`), the notable ones: lane header
    double-click (`editLane`), several zones selected, `prefers-reduced-motion`, the
    builds' BEAM light, hover on zones of the map, a reload not coming back to its place.
