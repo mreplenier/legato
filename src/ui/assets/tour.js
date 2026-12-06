@@ -222,7 +222,7 @@ function show() {
 
   // The opening step is before the count: until a project is chosen, the tour
   // does not know how many steps that project has.
-  el.count.textContent = at < 0 ? tr("To begin", "Pour commencer") : `${at + 1} sur ${counted.length}`;
+  el.count.textContent = at < 0 ? tr("To begin", "Pour commencer") : tr(`${at + 1} of ${counted.length}`, `${at + 1} sur ${counted.length}`);
   el.bar.hidden = at < 0;
   el.bar.innerHTML = counted.map((x, k) =>
     `<li class="${k < at ? "past" : k === at ? "now" : ""}${x.missing ? " missing" : ""}"></li>`).join("");
