@@ -338,7 +338,7 @@ function toast(message, isError = false) {
 }
 
 holdSession(() => {
-  toast(tr("The local server stopped: start Legato again to go on.", "Le serveur local s'est arrêté : relancez Legato pour continuer."), true);
+  toast(tr("The local server stopped: start legato again to go on.", "Le serveur local s'est arrêté : relancez legato pour continuer."), true);
   clearTimeout(toastTimer);
   serverGone = true;
 });
@@ -534,7 +534,7 @@ async function loadFlow(projectKey, { refresh = false, keep = null } = {}) {
   // The window title already names the project, but a native window without a
   // visible title bar — or several windows side by side — makes it unreadable:
   // the label in the bar answers "which project is this" where the eye already is.
-  document.title = `${projectKey} — Legato`;
+  document.title = `${projectKey} — legato`;
   el.projectLabel.textContent = projectKey;
   el.projectLabel.title = projectKey;
   el.projectLabel.hidden = false;
@@ -3613,7 +3613,7 @@ function paletteEntries({ kind, q }) {
       add(tr("Rename…", "Renommer…"), "F2", () => renameSelected(), node.name);
     }
     if (!node.foreign) {
-      add(tr("Copy the Legato link", "Copier le lien Legato"), "", () => copyText(linkTo(node)), tr("the command that opens this object", "la commande qui ouvre cet objet"));
+      add(tr("Copy the legato link", "Copier le lien legato"), "", () => copyText(linkTo(node)), tr("the command that opens this object", "la commande qui ouvre cet objet"));
       add(tr("Change zone…", "Changer de zone…"), "", () => focusZone(), node.name);
       add(tr("Delete…", "Supprimer…"), tr("Del", "Suppr"), () => deleteSelected(), node.name);
     }
@@ -4812,7 +4812,7 @@ async function switchInstance() {
     closeStoragePanel();
     closeInspector();
     view.setData({ nodes: [], edges: [], width: 0, height: 0 });
-    document.title = "Legato";
+    document.title = "legato";
     el.stats.textContent = "";
     renderPill();
     goHome();

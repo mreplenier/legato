@@ -1,4 +1,4 @@
-//! Legato: seamless data flows, backed by Git. Today it reads and writes
+//! legato: seamless data flows, backed by Git. Today it reads and writes
 //! DSS projects through their public API.
 //!
 //! Everything that needs data or logic is computed here, in Rust, and reaches

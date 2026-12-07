@@ -6,13 +6,21 @@
 #   icon.icns  macOS bundle; a header plus one PNG chunk per size
 #   icon.png   Linux, for the .desktop entry
 #   icon.ico   Windows, PNG entries (Vista and later)
-#   ../cmd/dku{,-demo}/rsrc_windows_*.syso  the .ico as a resource the Go linker picks up
 set -euo pipefail
 cd "$(dirname "$0")"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+# ImageMagick when there is one, headless Chrome otherwise (the comparison
+# tools need it anyway): the SVG at each size, on a transparent ground.
+chrome=${CHROME:-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"}
 for s in 16 24 32 48 64 128 256 512 1024; do
-  magick -background none icon.svg -resize "${s}x${s}" "$tmp/$s.png"
+  if command -v magick > /dev/null; then
+    magick -background none icon.svg -resize "${s}x${s}" "$tmp/$s.png"
+  else
+    printf '<style>*{margin:0}</style><img src="%s" width="%s" height="%s">' "file://$PWD/icon.svg" "$s" "$s" > "$tmp/$s.html"
+    "$chrome" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \
+      --default-background-color=00000000 --window-size="$s,$s" --screenshot="$tmp/$s.png" "file://$tmp/$s.html" 2> /dev/null
+  fi
 done
 cp "$tmp/512.png" icon.png
 python3 - "$tmp" <<'PY'
@@ -38,7 +46,3 @@ for s in sizes:
     offset += len(data)
 open("icon.ico", "wb").write(head + entries + blobs)
 PY
-for arch in amd64 arm64; do
-  go run github.com/akavel/rsrc@v0.10.2 -ico icon.ico -arch "$arch" -o "../cmd/dku/rsrc_windows_$arch.syso"
-  cp "../cmd/dku/rsrc_windows_$arch.syso" "../cmd/dku-demo/"
-done

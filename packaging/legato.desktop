@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Legato
+Name=legato
 Comment=Seamless data flows, backed by Git
 Exec=legato
 Icon=legato

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Legato</title>
+<title>legato</title>
 <!-- The theme is stamped before the stylesheet paints. Doing it here rather than
      in app.js, which is a module and therefore deferred, is what keeps a window
      set to the dark theme from flashing light on every open. -->
@@ -30,6 +30,27 @@
 {{end}}</head>
 <body>
 
+<!-- legato's mark, packaging/icon.svg's tile: the bar's way home and the home
+     page's name use it. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="lg-night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262734"/><stop offset="1" stop-color="#101117"/></linearGradient>
+    <linearGradient id="lg-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="lg-link" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b3a9ff"/><stop offset="1" stop-color="#6e5ff0"/></linearGradient>
+  </defs>
+  <symbol id="legato-mark" viewBox="100 100 824 824">
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#lg-night)"/>
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#lg-sheen)"/>
+    <rect x="113" y="113" width="798" height="798" rx="172" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="26"/>
+    <g fill="none" stroke="url(#lg-link)" stroke-width="34" stroke-linecap="round">
+      <path d="M404 372 C 504 372, 504 512, 614 512"/><path d="M404 652 C 504 652, 504 512, 614 512"/>
+    </g>
+    <rect x="224" y="302" width="190" height="140" rx="40" fill="#b3a9ff"/>
+    <rect x="224" y="582" width="190" height="140" rx="40" fill="#8f83f6"/>
+    <rect x="606" y="442" width="190" height="140" rx="40" fill="#6e5ff0"/>
+  </symbol>
+</svg>
+
 <!-- The session token is injected here rather than fetched, so the very first
      API call is already authenticated and the page never renders an empty
      state it would immediately have to replace. LEGATO_HOLD says whether the
@@ -44,14 +65,10 @@
          the instance, the project. -->
     <div class="island island-where">
     <button id="home-btn" class="brand" type="button" title="Home" aria-label="Home">
-      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <rect x="1.5" y="2.5" width="4" height="4" rx="1.2" fill="currentColor"/>
-        <rect x="1.5" y="9.5" width="4" height="4" rx="1.2" fill="currentColor" opacity=".7"/>
-        <rect x="10.5" y="6" width="4" height="4" rx="1.2" fill="currentColor" opacity=".85"/>
-        <path d="M5.5 4.5h2.2c.9 0 1.3.5 1.3 1.4v.6M5.5 11.5h2.2c.9 0 1.3-.5 1.3-1.4v-.6"
-              stroke="currentColor" stroke-width="1.2" opacity=".7" stroke-linecap="round"/>
-      </svg>
+      <svg width="25" height="25" aria-hidden="true"><use href="#legato-mark"/></svg>
     </button>
+    <!-- The app's name, on the home page only (body:has(#home:not([hidden]))). -->
+    <span class="brand-name">legato</span>
     <div class="select-wrap" title="DSS instance">
       <select id="instance" class="select" aria-label="Instance"></select>
     </div>
@@ -534,6 +551,7 @@
       <header class="home-hero">
         <!-- A flow building itself, drawn by home.js (mark()). -->
         <svg id="home-mark" class="home-mark" aria-hidden="true"></svg>
+        <p class="home-brand"><svg width="14" height="14" aria-hidden="true"><use href="#legato-mark"/></svg>legato</p>
         <h1 id="home-title" class="home-title">Projects</h1>
         <p id="home-sub" class="home-sub"></p>
       </header>

@@ -1,21 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- legato's mark: two cards flowing into one, on a night tile. The bar
+       draws the same tile with viewBox "100 100 824 824" (kit.rs, index.html). -->
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#26272d"/>
-      <stop offset="1" stop-color="#0e0f11"/>
+    <linearGradient id="lg-night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#262734"/>
+      <stop offset="1" stop-color="#101117"/>
     </linearGradient>
-    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#8476ee"/>
-      <stop offset="1" stop-color="#5d4dd6"/>
+    <linearGradient id="lg-sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".14"/>
+      <stop offset=".5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="lg-link" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b3a9ff"/>
+      <stop offset="1" stop-color="#6e5ff0"/>
     </linearGradient>
   </defs>
-  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
-  <rect x="101" y="101" width="822" height="822" rx="184" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="2"/>
-  <g fill="none" stroke="#7262e6" stroke-width="30" stroke-linecap="round">
-    <path d="M400 512 C 520 512, 520 372, 640 372"/>
-    <path d="M400 512 C 520 512, 520 652, 640 652"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#lg-night)"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#lg-sheen)"/>
+  <rect x="113" y="113" width="798" height="798" rx="172" fill="none" stroke="#ffffff" stroke-opacity=".1" stroke-width="26"/>
+  <g fill="none" stroke="url(#lg-link)" stroke-width="34" stroke-linecap="round">
+    <path d="M404 372 C 504 372, 504 512, 614 512"/>
+    <path d="M404 652 C 504 652, 504 512, 614 512"/>
   </g>
-  <rect x="228" y="442" width="190" height="140" rx="38" fill="url(#acc)"/>
-  <rect x="610" y="302" width="190" height="140" rx="38" fill="#e9e9ee"/>
-  <rect x="610" y="582" width="190" height="140" rx="38" fill="#7b7b85"/>
+  <rect x="224" y="302" width="190" height="140" rx="40" fill="#b3a9ff"/>
+  <rect x="224" y="582" width="190" height="140" rx="40" fill="#8f83f6"/>
+  <rect x="606" y="442" width="190" height="140" rx="40" fill="#6e5ff0"/>
 </svg>

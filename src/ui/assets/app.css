@@ -513,6 +513,7 @@ body {
    It is drawn as an app's mark is — a tile of the accent — so that the window
    has an identity before anything in it is read; a grey glyph the size of the
    icons beside it was one more icon. */
+/* The mark is its own tile (packaging/icon.svg); the pointer lightens it. */
 .brand {
   display: grid;
   place-items: center;
@@ -521,13 +522,24 @@ body {
   padding: 0;
   border: 0;
   border-radius: 7px;
-  background: var(--accent);
-  color: var(--accent-fg);
+  background: none;
   cursor: pointer;
   flex: 0 0 auto;
-  transition: background var(--dur) var(--ease);
+  transition: box-shadow var(--dur) var(--ease);
 }
-.brand:hover { background: var(--accent-hover); }
+.brand svg { display: block; }
+.brand:hover { box-shadow: inset 0 0 0 13px rgb(255 255 255 / 0.08); }
+/* The app's name beside its mark, on the home page only. */
+.brand-name {
+  display: none;
+  margin: 0 6px 0 2px;
+  padding-right: 10px;
+  border-right: 1px solid var(--border);
+  font-size: var(--fs-md);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+body:has(#home:not([hidden])) .brand-name { display: inline; }
 
 /* ---------- controls ---------- */
 
@@ -1091,6 +1103,21 @@ body {
 @media (max-width: 720px) {
   .home-mark, .home-hero::before { display: none; }
 }
+
+/* The app's name over the greeting: its mark, then the word, always in
+   lowercase. */
+.home-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16.5px;
+  letter-spacing: -0.01em;
+  color: var(--text-dim);
+}
+.home-brand svg { border-radius: 4px; }
 
 .home-title {
   margin: 0;

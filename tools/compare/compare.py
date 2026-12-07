@@ -6,10 +6,10 @@ import json, os, re, sys, urllib.request
 GO = "http://127.0.0.1:" + (os.environ.get("GO_PORT") or "7799")
 RS = "http://127.0.0.1:" + (os.environ.get("RS_PORT") or "7800")
 IGNORED = {"fetchMs", "layoutMs", "fetchedAt", "readMs", "elapsedMs", "cached", "savedAt"}
-# The Go client was called dku: its name and the Rust one's (Legato, LEGATO_*
+# The Go client was called dku: its name and the Rust one's (legato, LEGATO_*
 # variables, app_ SQL aliases) read the same. DKU_DST_/DKU_SRC_ are DSS's.
 ALIAS = re.compile(r"\b(?:dku|app)_(apercu|lignes)\b", re.I)
-NAME = re.compile(r"\b(?:dku|legato|Legato)\b|\b(?:dku|legato)(?=-doc-theme)|\b(?:DKU|LEGATO)_(?!DST_|SRC_)(?=[A-Z<])")
+NAME = re.compile(r"\b(?:dku|legato|legato)\b|\b(?:dku|legato)(?=-doc-theme)|\b(?:DKU|LEGATO)_(?!DST_|SRC_)(?=[A-Z<])")
 
 
 def token(base):

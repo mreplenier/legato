@@ -16,7 +16,7 @@ pub(crate) fn golden(name: &str) -> String {
     let mut out = String::new();
     flate2::read::GzDecoder::new(std::fs::File::open(&path).expect(&path)).read_to_string(&mut out).unwrap();
     // Recorded when the app was called dku: what it writes under its own name
-    // reads as Legato, and its SQL aliases are app_ (as long, so the columns
+    // reads as legato, and its SQL aliases are app_ (as long, so the columns
     // recorded still fall right). The demo's data (schema dku, dku-datalake)
     // stays.
     [
@@ -25,10 +25,10 @@ pub(crate) fn golden(name: &str) -> String {
         ("dku_lignes", "app_lignes"),
         ("DKU_LIGNES", "APP_LIGNES"),
         ("dku-doc-theme", "legato-doc-theme"),
-        ("que dku ajoute", "que Legato ajoute"),
-        ("Écrit par dku", "Écrit par Legato"),
-        ("Écrit par \\u003cb\\u003edku", "Écrit par \\u003cb\\u003eLegato"),
-        ("content=\\\"dku\\\"", "content=\\\"Legato\\\""),
+        ("que dku ajoute", "que legato ajoute"),
+        ("Écrit par dku", "Écrit par legato"),
+        ("Écrit par \\u003cb\\u003edku", "Écrit par \\u003cb\\u003elegato"),
+        ("content=\\\"dku\\\"", "content=\\\"legato\\\""),
     ]
     .iter()
     .fold(out, |out, (old, new)| out.replace(old, new))

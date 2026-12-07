@@ -2208,7 +2208,7 @@ impl FlowView {
                 add(tr("Rename…", "Renommer…"), "F2", Act::Rename, &n.name);
             }
             if n.foreign.is_empty() {
-                add(tr("Copy the Legato link", "Copier le lien Legato"), "", Act::CopyLink, tr("the command that opens this object", "la commande qui ouvre cet objet"));
+                add(tr("Copy the legato link", "Copier le lien legato"), "", Act::CopyLink, tr("the command that opens this object", "la commande qui ouvre cet objet"));
                 add(tr("Change zone…", "Changer de zone…"), "", Act::Zone, &n.name);
                 add(tr("Delete…", "Supprimer…"), tr("Del", "Suppr"), Act::Remove, &n.name);
             }

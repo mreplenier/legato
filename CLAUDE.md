@@ -1,10 +1,10 @@
 # Working on this repository
 
-Legato (`legato`; called `dku` until December 2026) is a replacement client for
+legato (`legato`; called `dku` until December 2026) is a replacement client for
 the Dataiku DSS web interface, ported from the Go client (frozen at this
 repository's local `go` tag, where it is still `dku`; the port lives on
 `main`). The product never names Dataiku: its name, window, docs and pitch say
-Legato, and DSS appears only where the app says what the server does or
+legato, and DSS appears only where the app says what the server does or
 where it opens it (« Open in DSS »).
 
 The goal is a **fully native Rust** app: better control of memory, more

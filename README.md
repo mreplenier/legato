@@ -1,6 +1,6 @@
 <div align="center">
 
-# Legato
+# legato
 
 **Seamless data flows, backed by Git.**
 
@@ -26,14 +26,14 @@ In a web interface, the everyday questions take many clicks and many pages:
 > *Where does this column come from? Who changed this recipe? What will this
 > build rebuild? Is prod the same as dev?*
 
-Legato answers them in one window.
+legato answers them in one window.
 
 - **Fast on big projects.** The flow is laid out in Rust and drawn on the GPU.
 - **Reads and writes.** Edit recipes, create datasets, move objects between
   zones, run builds and scenarios.
-- **Honest.** When the server sends incomplete data, Legato tells you where it stopped
+- **Honest.** When the server sends incomplete data, legato tells you where it stopped
   reading, rather than showing an empty panel you would take for "nothing there".
-- **Safe saves.** Fields Legato does not know about are sent back to the
+- **Safe saves.** Fields legato does not know about are sent back to the
   server untouched.
 
 ## A quick tour
@@ -102,14 +102,14 @@ legato                      # open the window
 legato native SINISTRES     # open straight on a project (or PROJECT/object)
 ```
 
-Legato works today with Dataiku DSS instances (design and automation),
+legato works today with Dataiku DSS instances (design and automation),
 through their public API.
 
 The first launch opens **Settings**:
 
 1. Add your instances: a short name, the base URL, and the `design` or
    `automation` role.
-2. Paste one **API key per instance**. A personal key is best: Legato then has
+2. Paste one **API key per instance**. A personal key is best: legato then has
    your rights, and the server's logs show your name. Keys are kept outside
    `config.json` (encrypted with DPAPI on Windows).
 3. Click `Test` to check them.
@@ -133,7 +133,7 @@ Environment variables override everything: `LEGATO_<INSTANCE>_API_KEY`,
 
 ## Roadmap
 
-Legato began as a faster window onto an existing data platform. Where it is
+legato began as a faster window onto an existing data platform. Where it is
 heading: the same flow, lineage and editor, running on **your own git
 repository and your own warehouse**.
 
@@ -168,7 +168,7 @@ Progress, decisions and known gaps are tracked in
 
 ## Under the hood
 
-Legato is a **fully native Rust application**: no web stack, tighter control
+legato is a **fully native Rust application**: no web stack, tighter control
 over memory and rendering.
 
 ```

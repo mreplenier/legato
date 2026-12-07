@@ -345,9 +345,10 @@ impl Icon {
     /// The SVG and the size the page draws it at.
     fn svg(self) -> (&'static str, f32) {
         match self {
+            // legato's mark, packaging/icon.svg's tile: drawn as it is, not tinted.
             Icon::Brand => (
-                r#"<svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="1.5" y="2.5" width="4" height="4" rx="1.2" fill="currentColor"/><rect x="1.5" y="9.5" width="4" height="4" rx="1.2" fill="currentColor" opacity=".7"/><rect x="10.5" y="6" width="4" height="4" rx="1.2" fill="currentColor" opacity=".85"/><path d="M5.5 4.5h2.2c.9 0 1.3.5 1.3 1.4v.6M5.5 11.5h2.2c.9 0 1.3-.5 1.3-1.4v-.6" stroke="currentColor" stroke-width="1.2" opacity=".7" stroke-linecap="round"/></svg>"#,
-                14.0,
+                r##"<svg width="25" height="25" viewBox="100 100 824 824" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262734"/><stop offset="1" stop-color="#101117"/></linearGradient><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b3a9ff"/><stop offset="1" stop-color="#6e5ff0"/></linearGradient></defs><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#n)"/><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#s)"/><rect x="113" y="113" width="798" height="798" rx="172" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="26"/><g fill="none" stroke="url(#l)" stroke-width="34" stroke-linecap="round"><path d="M404 372 C 504 372, 504 512, 614 512"/><path d="M404 652 C 504 652, 504 512, 614 512"/></g><rect x="224" y="302" width="190" height="140" rx="40" fill="#b3a9ff"/><rect x="224" y="582" width="190" height="140" rx="40" fill="#8f83f6"/><rect x="606" y="442" width="190" height="140" rx="40" fill="#6e5ff0"/></svg>"##,
+                25.0,
             ),
             Icon::Compare => (
                 r#"<svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2.5 5.5h10M10 3l2.5 2.5L10 8M13.5 10.5h-10M6 8l-2.5 2.5L6 13" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>"#,
@@ -450,6 +451,12 @@ impl Icon {
     }
 
     /// Paints the icon centred on `at`, in `color`.
+    /// Drawn as it is into `rect`, whatever its usual size: the mark over the
+    /// home page's greeting.
+    pub fn paint_sized(self, ui: &Ui, rect: Rect) {
+        egui::Image::new(self.uri()).fit_to_exact_size(rect.size()).paint_at(ui, rect);
+    }
+
     pub fn paint(self, ui: &Ui, at: Pos2, color: Color32) {
         let s = self.size();
         let rect = Rect::from_center_size(at, Vec2::splat(s));
@@ -509,8 +516,9 @@ pub fn surface(painter: &egui::Painter, rect: Rect, radius: f32, p: &Palette) {
 /// set against the right edge of the window.
 #[derive(Clone)]
 pub enum Item<'a> {
-    /// `.brand`, the way home.
-    Brand,
+    /// `.brand`, the way home, and on the home page the app's name beside
+    /// it (`.brand-name`).
+    Brand(Option<&'a str>),
     /// `.select`, with its value, as wide as its widest option — which is
     /// how a `<select>` is sized.
     Select(&'a str, f32),
@@ -530,7 +538,8 @@ impl Item<'_> {
     pub fn width(&self, ui: &Ui) -> f32 {
         let w = |t: &str, font: egui::FontId| ui.painter().layout_no_wrap(t.to_string(), font, Color32::WHITE).size().x;
         match self {
-            Item::Brand => 29.0,
+            Item::Brand(None) => 29.0,
+            Item::Brand(Some(t)) => 29.0 + 2.0 + w(t, sans(14.0, 650)) + 10.0 + 1.0 + 6.0,
             Item::Select(_, widest) => 1.0 + 9.0 + widest + 22.0 + 1.0,
             Item::Project(t) => 4.0 + w("/", sans(13.0, 400)) + 8.0 + w(t, sans(13.0, 550)).min(220.0 - 4.0 - 9.0 - 16.0) + 9.0,
             // A 1 px border, transparent, on each side of every `.btn`.
@@ -600,11 +609,18 @@ pub fn island_busy(ui: &mut Ui, p: &Palette, left: Pos2, items: &[Item], busy: O
 fn draw(ui: &mut Ui, p: &Palette, item: &Item, r: Rect, n: usize) -> Response {
     let id = ui.scope_id().with(("item", r.left() as i32, n));
     match item {
-        Item::Brand => {
-            let resp = ui.interact(r, id, Sense::click());
+        Item::Brand(name) => {
             let square = Rect::from_min_size(pos2(r.left(), r.center().y - 12.5), vec2(25.0, 25.0));
-            ui.painter().rect_filled(square, 7.0, mix(p.accent, accent_hover(p), hover(ui, &resp)));
+            let resp = ui.interact(square, id, Sense::click());
             Icon::Brand.paint(ui, square.center(), Color32::WHITE);
+            ui.painter().rect_filled(square, 7.0, Color32::from_white_alpha(20).gamma_multiply(hover(ui, &resp)));
+            if let Some(t) = name {
+                let x = square.right() + 4.0 + 2.0;
+                let g = ui.painter().layout_no_wrap(t.to_string(), sans(14.0, 650), p.text);
+                let right = x + g.size().x + 10.0;
+                ui.painter().galley(pos2(x, r.center().y - g.size().y / 2.0), g, p.text);
+                ui.painter().vline(right + 0.5, (r.center().y - 8.0)..=(r.center().y + 8.0), Stroke::new(1.0, p.border));
+            }
             resp.on_hover_cursor(egui::CursorIcon::PointingHand)
         }
         Item::Select(t, _) => {

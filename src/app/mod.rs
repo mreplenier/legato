@@ -182,7 +182,7 @@ pub fn run(server: Server, start: Start) -> anyhow::Result<()> {
     slot::load(&server);
     #[allow(unused_mut)]
     let mut opts = eframe::NativeOptions {
-        viewport: corners::viewport(egui::ViewportBuilder::default().with_title("Legato").with_app_id("legato").with_inner_size(snapshot::size()).with_min_inner_size([640.0, 400.0])),
+        viewport: corners::viewport(egui::ViewportBuilder::default().with_title("legato").with_app_id("legato").with_inner_size(snapshot::size()).with_min_inner_size([640.0, 400.0])),
         ..Default::default()
     };
     // Intel's Vulkan driver on Windows crashes in vkCreateDescriptorPool when
@@ -195,7 +195,7 @@ pub fn run(server: Server, start: Start) -> anyhow::Result<()> {
         new.instance_descriptor.backends = eframe::wgpu::Backends::DX12;
     }
     eframe::run_native(
-        "Legato",
+        "legato",
         opts,
         Box::new(move |cc| {
             theme::fonts(&cc.egui_ctx);
@@ -866,7 +866,8 @@ impl App {
             .iter()
             .map(|i| ui.painter().layout_no_wrap(i.name.clone(), theme::sans(13.0, 400), p.text).size().x)
             .fold(0.0, f32::max);
-        let mut where_ = vec![Item::Brand, Item::Select(&instance, widest)];
+        // The app's name beside its mark on the home page, as `.brand-name`.
+        let mut where_ = vec![Item::Brand(project.is_none().then_some("legato")), Item::Select(&instance, widest)];
         if let Some(pr) = &project {
             where_.push(Item::Project(pr));
         }

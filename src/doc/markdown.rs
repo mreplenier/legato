@@ -64,7 +64,7 @@ impl Document {
             write_section(&mut b, s, 2, &mut files);
         }
         let (instance, date) = (md_text(&self.instance), md_text(&read_date(self.read_at)));
-        let _ = writeln!(b, "---\n\n*{}*", tr(format!("Written by Legato from {instance}, on {date}."), format!("Écrit par Legato à partir de {instance}, le {date}.")));
+        let _ = writeln!(b, "---\n\n*{}*", tr(format!("Written by legato from {instance}, on {date}."), format!("Écrit par legato à partir de {instance}, le {date}.")));
         files.insert("README.md".into(), b.into_bytes());
         files
     }

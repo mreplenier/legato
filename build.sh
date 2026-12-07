@@ -161,8 +161,8 @@ for t in "${built[@]}"; do
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Legato</string>
-  <key>CFBundleDisplayName</key><string>Legato</string>
+  <key>CFBundleName</key><string>legato</string>
+  <key>CFBundleDisplayName</key><string>legato</string>
   <key>CFBundleIdentifier</key><string>io.github.$app</string>
   <key>CFBundleExecutable</key><string>$app</string>
   <key>CFBundleIconFile</key><string>$app</string>

@@ -1,4 +1,4 @@
-//! Legato: seamless data flows, backed by Git, in a native window. It
+//! legato: seamless data flows, backed by Git, in a native window. It
 //! talks to DSS instances through their public API.
 //!
 //! By default it opens its native window, which calls DSS in process. `legato
@@ -100,7 +100,7 @@ fn usage() {
     eprint!(
         "{}",
         tr(
-            "Legato — seamless data flows, backed by Git
+            "legato — seamless data flows, backed by Git
 
 Usage:
   legato                Opens the native window (as a double-click does)
@@ -125,7 +125,7 @@ everything else:
   LEGATO_GITLAB_TOKEN         GitLab token
   LEGATO_CONFIG_DIR           Other configuration directory
 ",
-            "Legato — des flux de données fluides, adossés à Git
+            "legato — des flux de données fluides, adossés à Git
 
 Usage:
   legato                Ouvre la fenêtre native (comme un double-clic)
@@ -287,7 +287,7 @@ fn new_server(cfg: Config) -> Result<ui::Server> {
     }
     srv.keep_prefs_in(config::dir().join("ui.json"));
     if let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) {
-        srv.export_to(PathBuf::from(home).join("Documents").join("Legato"));
+        srv.export_to(PathBuf::from(home).join("Documents").join("legato"));
     }
     srv.open_with(ui::open_in_browser);
     Ok(srv)
@@ -337,7 +337,7 @@ async fn cmd_serve(args: &[String]) -> Result<()> {
 }
 
 /// A browser tab, unlike a window, does not end the process when it closes,
-/// and Legato started from its icon has no terminal to Ctrl+C: the server stops
+/// and legato started from its icon has no terminal to Ctrl+C: the server stops
 /// by itself once no page holds it. The first wait covers a browser starting
 /// cold; the grace after the last page leaves covers a reload.
 const FIRST_PAGE_WAIT: Duration = Duration::from_secs(120);
@@ -347,7 +347,7 @@ async fn cmd_flow(args: &[String]) -> Result<()> {
     let flags = Flags::parse("flow", args, &["port", "instance"], &["browser", "chromium", "window", "settings"])?;
     // A project named on the command line opens straight onto its flow, which
     // is what a desktop shortcut per project needs. PROJET/objet lands on one
-    // of its objects: what "Copy the Legato link" puts in the clipboard.
+    // of its objects: what "Copy the legato link" puts in the clipboard.
     let target = flags.args.first().map(|s| s.trim()).unwrap_or("");
     let (project, object) = target.split_once('/').unwrap_or((target, ""));
 
