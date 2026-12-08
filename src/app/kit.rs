@@ -516,8 +516,8 @@ pub fn surface(painter: &egui::Painter, rect: Rect, radius: f32, p: &Palette) {
 /// set against the right edge of the window.
 #[derive(Clone)]
 pub enum Item<'a> {
-    /// `.brand`, the way home, and on the home page the app's name beside
-    /// it (`.brand-name`).
+    /// `.brand`, the way home, and the app's name beside it, the root of
+    /// the path the bar reads as (`.brand-name`, then « / »).
     Brand(Option<&'a str>),
     /// `.select`, with its value, as wide as its widest option — which is
     /// how a `<select>` is sized.
@@ -539,7 +539,7 @@ impl Item<'_> {
         let w = |t: &str, font: egui::FontId| ui.painter().layout_no_wrap(t.to_string(), font, Color32::WHITE).size().x;
         match self {
             Item::Brand(None) => 29.0,
-            Item::Brand(Some(t)) => 29.0 + 2.0 + w(t, sans(14.0, 650)) + 10.0 + 1.0 + 6.0,
+            Item::Brand(Some(t)) => 29.0 + 2.0 + w(t, sans(15.0, 650)) - 15.0 * 0.02 * t.chars().count() as f32 + 8.0 + w("/", sans(13.0, 400)),
             Item::Select(_, widest) => 1.0 + 9.0 + widest + 22.0 + 1.0,
             Item::Project(t) => 4.0 + w("/", sans(13.0, 400)) + 8.0 + w(t, sans(13.0, 550)).min(220.0 - 4.0 - 9.0 - 16.0) + 9.0,
             // A 1 px border, transparent, on each side of every `.btn`.
@@ -616,10 +616,12 @@ fn draw(ui: &mut Ui, p: &Palette, item: &Item, r: Rect, n: usize) -> Response {
             ui.painter().rect_filled(square, 7.0, Color32::from_white_alpha(20).gamma_multiply(hover(ui, &resp)));
             if let Some(t) = name {
                 let x = square.right() + 4.0 + 2.0;
-                let g = ui.painter().layout_no_wrap(t.to_string(), sans(14.0, 650), p.text);
-                let right = x + g.size().x + 10.0;
+                let mut job = egui::text::LayoutJob::default();
+                job.append(t, 0.0, egui::TextFormat { font_id: sans(15.0, 650), color: p.text, extra_letter_spacing: -15.0 * 0.02, ..Default::default() });
+                let g = ui.painter().layout_job(job);
+                let slash_x = x + g.size().x + 8.0;
                 ui.painter().galley(pos2(x, r.center().y - g.size().y / 2.0), g, p.text);
-                ui.painter().vline(right + 0.5, (r.center().y - 8.0)..=(r.center().y + 8.0), Stroke::new(1.0, p.border));
+                ui.painter().text(pos2(slash_x, r.center().y), egui::Align2::LEFT_CENTER, "/", sans(13.0, 400), p.text_faint);
             }
             resp.on_hover_cursor(egui::CursorIcon::PointingHand)
         }

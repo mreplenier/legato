@@ -866,8 +866,8 @@ impl App {
             .iter()
             .map(|i| ui.painter().layout_no_wrap(i.name.clone(), theme::sans(13.0, 400), p.text).size().x)
             .fold(0.0, f32::max);
-        // The app's name beside its mark on the home page, as `.brand-name`.
-        let mut where_ = vec![Item::Brand(project.is_none().then_some("legato")), Item::Select(&instance, widest)];
+        // The bar reads as a path: legato / instance / project.
+        let mut where_ = vec![Item::Brand(Some("legato")), Item::Select(&instance, widest)];
         if let Some(pr) = &project {
             where_.push(Item::Project(pr));
         }

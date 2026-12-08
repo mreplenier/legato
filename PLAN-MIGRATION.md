@@ -8,7 +8,7 @@ from Go); HTTP server = Go vs Rust JSON diff on the demo DSS; native
 front end = page / window captures compared (method and tools:
 `tools/compare/README.md`).
 Updated: 2026-12-04. Tick as we go.
-Renamed from dku to legato on 2026-12-06 (the name always in lowercase, the user's wish, 2026-12-07; its mark, two cards flowing into one on a night tile, packaging/icon.svg, in the bar and over the home page's greeting, with the name beside it on the home page): binary `legato`, `LEGATO_*` variables,
+Renamed from dku to legato on 2026-12-06 (the name always in lowercase, the user's wish, 2026-12-07; its mark, two cards flowing into one on a night tile, packaging/icon.svg, the bar reading as a path on every page, « [mark] legato / dev ▾ / PROJECT », 2026-12-08, nothing over the greeting): binary `legato`, `LEGATO_*` variables,
 configuration in `~/.config/legato` (the `dku` one is moved over on first launch),
 `legato.*` preferences (the `dku.*` ones carried over), SQL aliases `app_apercu` /
 `app_lignes` (as long as `dku_…`, so the goldens' columns hold; `golden()` and

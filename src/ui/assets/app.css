@@ -529,17 +529,23 @@ body {
 }
 .brand svg { display: block; }
 .brand:hover { box-shadow: inset 0 0 0 13px rgb(255 255 255 / 0.08); }
-/* The app's name beside its mark, on the home page only. */
+/* The app's name beside its mark, the root of the path the bar reads as:
+   legato / instance / project. */
 .brand-name {
-  display: none;
-  margin: 0 6px 0 2px;
-  padding-right: 10px;
-  border-right: 1px solid var(--border);
-  font-size: var(--fs-md);
+  flex: 0 0 auto;
+  margin-left: 2px;
+  font-size: 15px;
   font-weight: 650;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
-body:has(#home:not([hidden])) .brand-name { display: inline; }
+.brand-name::after {
+  content: "/";
+  margin-left: 8px;
+  color: var(--text-faint);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
 
 /* ---------- controls ---------- */
 
