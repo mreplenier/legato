@@ -231,7 +231,7 @@ rest of the Go tests.
 </td>
 <td width="50%" valign="top">
 
-**⚪ Later — on its own, and from DSS to git**<br>
+**⚪ Later — on its own**<br>
 <sub>after dbt</sub>
 
 - **The project in git**: SQL and Python scripts, versioned and reviewed like
@@ -245,9 +245,6 @@ rest of the Go tests.
 </td>
 </tr>
 </table>
-
-Progress, decisions and known gaps are tracked in
-[`PLAN-MIGRATION.md`](PLAN-MIGRATION.md).
 
 ## Under the hood
 
