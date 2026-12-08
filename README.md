@@ -184,20 +184,21 @@ Environment variables override everything: `LEGATO_<INSTANCE>_API_KEY`,
 
 ## Roadmap
 
-legato began as a faster window onto an existing data platform. Where it is
-heading: the same flow, lineage and editor, running on **your own git
-repository and your own warehouse**.
+Today legato runs **on top of DSS**, a faster window onto an existing instance.
+Next it runs **on top of dbt**; later it stands **on its own**, with your SQL
+and Python scripts in a git repository, run on any warehouse. The same flow,
+lineage and editor in all three.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/roadmap-dark.svg">
-  <img alt="Roadmap: Go + WebView (done, Sep → Nov 2026), native Rust (now, since Nov 2026), a proof of concept on a git repository and DuckDB (next), an open stack (later)" src="docs/roadmap-light.svg">
+  <img alt="Roadmap: legato on top of DSS today (now), on top of dbt next, on its own later (SQL and Python scripts in git, run on DuckDB, Snowflake or another warehouse); all three through one shared core into one window, the Rust version in development since Nov 2026, after a Go + WebView prototype (Sep → Nov 2026)" src="docs/roadmap-light.svg">
 </picture>
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-**✅ Done — Go + web**<br>
+**✅ Done — the Go + WebView prototype**<br>
 <sub>Sep → Nov 2026</sub>
 
 A Go server and a JavaScript front end in a WebView, with DSS as the only
@@ -207,35 +208,39 @@ against.
 </td>
 <td width="50%" valign="top">
 
-**🔵 Now — fully native Rust**<br>
-<sub>since Nov 2026</sub>
+**🟣 Now — the Rust version, on top of DSS**<br>
+<sub>in development since Nov 2026</sub>
 
-One binary, painted on the GPU, the native window by default; every screen of
-the web page now lives in it. Still to do: the dark-theme films, the window's
-finish on Windows and macOS, and the rest of the Go tests.
+A single native binary; every screen of the prototype now lives in it. Still
+to do: the dark-theme films, the window's finish on Windows and macOS, and the
+rest of the Go tests.
 
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 
-**○ Next — the app, a repository and DuckDB**<br>
-<sub>proof of concept</sub>
+**🔵 Next — on top of dbt**<br>
+<sub>the second source</sub>
 
-- **The project in git**: recipes and settings as plain files, versioned and
-  reviewed like code.
-- **Run locally on DuckDB**: build and query the data with no server.
-- **Flow and column lineage read from the code**, in the same window.
+- **One core for every version**: the flow, its lineage and the SQL tools
+  move out of the DSS client.
+- **A dbt project opened as a flow**, models linked by their `ref()`.
+- **Column lineage from the compiled SQL**; dbt still runs the models.
 
 </td>
 <td width="50%" valign="top">
 
-**○ Later — an open stack**<br>
-<sub>after the proof of concept</sub>
+**⚪ Later — on its own, and from DSS to git**<br>
+<sub>after dbt</sub>
 
-- **dbt**: open a dbt project as a flow — models as recipes, linked by their
-  `ref()`, column lineage from the compiled SQL.
-- **Other warehouses**: Snowflake and others, beside DuckDB.
+- **The project in git**: SQL and Python scripts, versioned and reviewed like
+  code.
+- **Run on any warehouse**: DuckDB first, locally with no server, then
+  Snowflake and others.
+- **Flow and column lineage read from the code**, in the same window.
+- **From DSS to git**: the SQL and Python recipes of a DSS project written out
+  as scripts in a repository.
 
 </td>
 </tr>

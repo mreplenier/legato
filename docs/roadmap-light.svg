@@ -1,72 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="300" viewBox="0 0 1000 300" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="392" viewBox="0 0 1000 392" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
 <defs>
 <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(0,0,0,0.10)"/></pattern>
 <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="#000" flood-opacity="0.08"/><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity="0.05"/></filter>
 </defs>
-<rect width="1000" height="300" rx="12" fill="#fafafa"/>
-<rect width="1000" height="300" rx="12" fill="url(#dots)"/>
-<path d="M224,150.0 C246.0,150.0 246.0,182.0 268,182.0" fill="none" stroke="#5c49c9" stroke-width="2"/>
-<path d="M478,182.0 C500.0,182.0 500.0,150.0 522,150.0" fill="none" stroke="rgba(0,0,0,0.16)" stroke-width="1.5" stroke-dasharray="4 4"><animate attributeName="stroke-dashoffset" from="8" to="0" dur="0.8s" repeatCount="indefinite"/></path>
-<path d="M732,150.0 C754.0,150.0 754.0,182.0 776,182.0" fill="none" stroke="rgba(0,0,0,0.16)" stroke-width="1.5" stroke-dasharray="4 4"><animate attributeName="stroke-dashoffset" from="8" to="0" dur="0.8s" repeatCount="indefinite"/></path>
-<circle cx="19" cy="39" r="3" fill="#6b7078"/>
-<text x="28" y="43" font-size="12" font-weight="600" fill="#16181d">Go + WebView</text>
-<rect x="14" y="52" width="210" height="196" rx="10" fill="#ffffff" stroke="rgba(0,0,0,0.10)" filter="url(#sh)"/>
-<rect x="28" y="66" width="38" height="20" rx="5" fill="rgba(21,117,96,0.12)" stroke="rgba(21,117,96,0.34)"/>
-<text x="47.2" y="80" text-anchor="middle" font-size="11" font-weight="600" fill="#157560">Done</text>
-<text x="28" y="108" font-size="12" fill="#70757e" font-family="'JetBrains Mono', 'SF Mono', Consolas, monospace">Sep → Nov 2026</text>
-<rect x="28" y="124" width="182" height="28" rx="7" fill="#f0f1f4" stroke="rgba(0,0,0,0.10)"/>
-<circle cx="41" cy="138" r="3" fill="#6b7078"/>
-<text x="52" y="142.5" font-size="12.5" fill="#16181d">Go server</text>
-<rect x="28" y="162" width="182" height="28" rx="7" fill="#f0f1f4" stroke="rgba(0,0,0,0.10)"/>
-<circle cx="41" cy="176" r="3" fill="#6b7078"/>
-<text x="52" y="180.5" font-size="12.5" fill="#16181d">JavaScript front end</text>
-<rect x="28" y="200" width="182" height="28" rx="7" fill="#f0f1f4" stroke="rgba(0,0,0,0.10)"/>
-<circle cx="41" cy="214" r="3" fill="#6b7078"/>
-<text x="52" y="218.5" font-size="12.5" fill="#16181d">DSS as the only source</text>
-<circle cx="273" cy="71" r="3" fill="#5c49c9"/>
-<circle cx="273" cy="71" r="3" fill="none" stroke="#5c49c9"><animate attributeName="r" values="3;9" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.8;0" dur="1.6s" repeatCount="indefinite"/></circle>
-<text x="282" y="75" font-size="12" font-weight="600" fill="#16181d">Native Rust</text>
-<rect x="268" y="84" width="210" height="196" rx="10" fill="#ffffff" stroke="#5c49c9" stroke-width="1.5" filter="url(#sh)"/>
-<rect x="282" y="98" width="32" height="20" rx="5" fill="#5c49c9" stroke="none"/>
-<text x="297.9" y="112" text-anchor="middle" font-size="11" font-weight="600" fill="#ffffff">Now</text>
-<text x="282" y="140" font-size="12" fill="#70757e" font-family="'JetBrains Mono', 'SF Mono', Consolas, monospace">since Nov 2026</text>
-<rect x="282" y="156" width="182" height="28" rx="7" fill="#f0f1f4" stroke="rgba(0,0,0,0.10)"/>
-<circle cx="295" cy="170" r="3" fill="#5c49c9"/>
-<text x="306" y="174.5" font-size="12.5" fill="#16181d">One binary</text>
-<rect x="282" y="194" width="182" height="28" rx="7" fill="#f0f1f4" stroke="rgba(0,0,0,0.10)"/>
-<circle cx="295" cy="208" r="3" fill="#5c49c9"/>
-<text x="306" y="212.5" font-size="12.5" fill="#16181d">Painted on the GPU</text>
-<rect x="282" y="232" width="182" height="28" rx="7" fill="#f0f1f4" stroke="rgba(0,0,0,0.10)"/>
-<circle cx="295" cy="246" r="3" fill="#5c49c9"/>
-<text x="306" y="250.5" font-size="12.5" fill="#16181d">Native window</text>
-<circle cx="527" cy="39" r="3" fill="#2563c9"/>
-<text x="536" y="43" font-size="12" font-weight="600" fill="#16181d">Repo + DuckDB</text>
-<rect x="522" y="52" width="210" height="196" rx="10" fill="#ffffff" stroke="rgba(0,0,0,0.10)" filter="url(#sh)"/>
-<rect x="536" y="66" width="38" height="20" rx="5" fill="none" stroke="rgba(0,0,0,0.16)" stroke-dasharray="3 2"/>
-<text x="555.2" y="80" text-anchor="middle" font-size="11" font-weight="600" fill="#5f636b">Next</text>
-<text x="536" y="108" font-size="12" fill="#70757e" font-family="'JetBrains Mono', 'SF Mono', Consolas, monospace">proof of concept</text>
-<rect x="536" y="124" width="182" height="28" rx="7" fill="none" stroke="rgba(0,0,0,0.10)" stroke-dasharray="3 2"/>
-<circle cx="549" cy="138" r="3" fill="#2563c9" fill-opacity="0.5"/>
-<text x="560" y="142.5" font-size="12.5" fill="#5f636b">Project as files in git</text>
-<rect x="536" y="162" width="182" height="28" rx="7" fill="none" stroke="rgba(0,0,0,0.10)" stroke-dasharray="3 2"/>
-<circle cx="549" cy="176" r="3" fill="#2563c9" fill-opacity="0.5"/>
-<text x="560" y="180.5" font-size="12.5" fill="#5f636b">Run locally on DuckDB</text>
-<rect x="536" y="200" width="182" height="28" rx="7" fill="none" stroke="rgba(0,0,0,0.10)" stroke-dasharray="3 2"/>
-<circle cx="549" cy="214" r="3" fill="#2563c9" fill-opacity="0.5"/>
-<text x="560" y="218.5" font-size="12.5" fill="#5f636b">Lineage from the code</text>
-<circle cx="781" cy="71" r="3" fill="#6f48c4"/>
-<text x="790" y="75" font-size="12" font-weight="600" fill="#16181d">Open stack</text>
-<rect x="776" y="84" width="210" height="196" rx="10" fill="#ffffff" stroke="rgba(0,0,0,0.10)" filter="url(#sh)"/>
-<rect x="790" y="98" width="45" height="20" rx="5" fill="none" stroke="rgba(0,0,0,0.16)" stroke-dasharray="3 2"/>
-<text x="812.5" y="112" text-anchor="middle" font-size="11" font-weight="600" fill="#5f636b">Later</text>
-<text x="790" y="140" font-size="12" fill="#70757e" font-family="'JetBrains Mono', 'SF Mono', Consolas, monospace">after the PoC</text>
-<rect x="790" y="156" width="182" height="28" rx="7" fill="none" stroke="rgba(0,0,0,0.10)" stroke-dasharray="3 2"/>
-<circle cx="803" cy="170" r="3" fill="#6f48c4" fill-opacity="0.5"/>
-<text x="814" y="174.5" font-size="12.5" fill="#5f636b">dbt project as a flow</text>
-<rect x="790" y="194" width="182" height="28" rx="7" fill="none" stroke="rgba(0,0,0,0.10)" stroke-dasharray="3 2"/>
-<circle cx="803" cy="208" r="3" fill="#6f48c4" fill-opacity="0.5"/>
-<text x="814" y="212.5" font-size="12.5" fill="#5f636b">Models linked by ref()</text>
-<rect x="790" y="232" width="182" height="28" rx="7" fill="none" stroke="rgba(0,0,0,0.10)" stroke-dasharray="3 2"/>
-<circle cx="803" cy="246" r="3" fill="#6f48c4" fill-opacity="0.5"/>
-<text x="814" y="250.5" font-size="12.5" fill="#5f636b">Snowflake and others</text>
+<rect width="1000" height="392" rx="12" fill="#fafafa"/>
+<rect width="1000" height="392" rx="12" fill="url(#dots)"/>
+<path d="M266,80.0 C305.0,80.0 305.0,150 344,150" fill="none" stroke="#5c49c9" stroke-width="2"/>
+<path d="M266,200.0 C305.0,200.0 305.0,196 344,196" fill="none" stroke="rgba(37,99,201,0.55)" stroke-width="1.5" stroke-dasharray="4 4"><animate attributeName="stroke-dashoffset" from="8" to="0" dur="0.8s" repeatCount="indefinite"/></path>
+<path d="M266,314.0 C305.0,314.0 305.0,242 344,242" fill="none" stroke="rgba(0,0,0,0.16)" stroke-width="1.5" stroke-dasharray="4 4"><animate attributeName="stroke-dashoffset" from="8" to="0" dur="0.8s" repeatCount="indefinite"/></path>
+<path d="M636,183.0 C675.0,183.0 675.0,184.0 714,184.0" fill="none" stroke="#5c49c9" stroke-width="2"/>
+<text x="16" y="30" font-size="11" font-weight="600" letter-spacing="0.6" fill="#70757e">TODAY</text>
+<text x="16" y="150" font-size="11" font-weight="600" letter-spacing="0.6" fill="#70757e">TOMORROW</text>
+<rect x="14" y="40" width="252" height="80" rx="10" fill="#ffffff" stroke="#5c49c9" stroke-width="1.5" filter="url(#sh)"/>
+<circle cx="33" cy="64" r="3.5" fill="#5c49c9"/>
+<circle cx="33" cy="64" r="3" fill="none" stroke="#5c49c9"><animate attributeName="r" values="3;9" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.8;0" dur="1.6s" repeatCount="indefinite"/></circle>
+<text x="45" y="68.5" font-size="13" font-weight="600" fill="#16181d">On top of DSS</text>
+<rect x="220.2" y="54" width="32" height="20" rx="5" fill="#5c49c9" stroke="none"/><text x="236.1" y="68" text-anchor="middle" font-size="11" font-weight="600" fill="#ffffff">Now</text>
+<text x="28" y="96" font-size="12" fill="#5f636b">a DSS instance, through its API</text>
+<rect x="14" y="160" width="252" height="80" rx="10" fill="none" stroke="rgba(37,99,201,0.34)" stroke-dasharray="4 3"/>
+<circle cx="33" cy="184" r="3.5" fill="#2563c9"/>
+<text x="45" y="188.5" font-size="13" font-weight="600" fill="#16181d">On top of dbt</text>
+<rect x="213.6" y="174" width="38" height="20" rx="5" fill="rgba(37,99,201,0.12)" stroke="rgba(37,99,201,0.34)" stroke-dasharray="3 2"/><text x="232.8" y="188" text-anchor="middle" font-size="11" font-weight="600" fill="#2563c9">Next</text>
+<text x="28" y="216" font-size="12" fill="#5f636b">a dbt project, models linked</text>
+<text x="28" y="233" font-size="12" fill="#5f636b">by their ref()</text>
+<rect x="14" y="252" width="252" height="124" rx="10" fill="none" stroke="rgba(0,0,0,0.16)" stroke-dasharray="4 3"/>
+<circle cx="33" cy="276" r="3.5" fill="#6b7078"/>
+<text x="45" y="280.5" font-size="13" font-weight="600" fill="#16181d">On its own</text>
+<rect x="207.0" y="266" width="45" height="20" rx="5" fill="none" stroke="rgba(0,0,0,0.16)" stroke-dasharray="3 2"/><text x="229.5" y="280" text-anchor="middle" font-size="11" font-weight="600" fill="#5f636b">Later</text>
+<text x="28" y="308" font-size="12" fill="#5f636b">SQL and Python scripts in git,</text>
+<text x="28" y="325" font-size="12" fill="#5f636b">run on any warehouse</text>
+<rect x="28" y="338" width="58" height="22" rx="6" fill="#f0f1f4" stroke="rgba(0,0,0,0.10)"/><text x="57.0" y="353" text-anchor="middle" font-size="11.5" fill="#16181d" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">DuckDB</text>
+<rect x="92.0" y="338" width="79" height="22" rx="6" fill="#f0f1f4" stroke="rgba(0,0,0,0.10)"/><text x="131.5" y="353" text-anchor="middle" font-size="11.5" fill="#16181d" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Snowflake</text>
+<rect x="177.0" y="338" width="23" height="22" rx="6" fill="#f0f1f4" stroke="rgba(0,0,0,0.10)"/><text x="188.5" y="353" text-anchor="middle" font-size="11.5" fill="#16181d" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">…</text>
+<text x="346" y="62" font-size="11" font-weight="600" letter-spacing="0.6" fill="#70757e">ONE CORE</text>
+<rect x="344" y="74" width="292" height="230" rx="12" fill="#ffffff" stroke="rgba(0,0,0,0.10)" filter="url(#sh)"/>
+<text x="360" y="104" font-size="14" font-weight="600" fill="#16181d">Shared core</text>
+<rect x="581.6" y="89" width="38" height="20" rx="5" fill="rgba(37,99,201,0.12)" stroke="rgba(37,99,201,0.34)" stroke-dasharray="3 2"/><text x="600.8" y="103" text-anchor="middle" font-size="11" font-weight="600" fill="#2563c9">Next</text>
+<rect x="358" y="122" width="264" height="28" rx="7" fill="#f0f1f4" stroke="rgba(0,0,0,0.10)"/><circle cx="371" cy="136" r="3" fill="#5c49c9"/><text x="382" y="140.5" font-size="12" fill="#16181d">Flow and its layout</text>
+<rect x="358" y="158" width="264" height="28" rx="7" fill="#f0f1f4" stroke="rgba(0,0,0,0.10)"/><circle cx="371" cy="172" r="3" fill="#5c49c9"/><text x="382" y="176.5" font-size="12" fill="#16181d">Column lineage from the SQL</text>
+<rect x="358" y="194" width="264" height="28" rx="7" fill="#f0f1f4" stroke="rgba(0,0,0,0.10)"/><circle cx="371" cy="208" r="3" fill="#5c49c9"/><text x="382" y="212.5" font-size="12" fill="#16181d">SQL: complete, lint, format</text>
+<rect x="358" y="230" width="264" height="28" rx="7" fill="#f0f1f4" stroke="rgba(0,0,0,0.10)"/><circle cx="371" cy="244" r="3" fill="#5c49c9"/><text x="382" y="248.5" font-size="12" fill="#16181d">Diffs of flows and code</text>
+<text x="360" y="284" font-size="11.5" fill="#70757e">written once, for every source</text>
+<text x="716" y="74" font-size="11" font-weight="600" letter-spacing="0.6" fill="#70757e">ONE WINDOW</text>
+<rect x="714" y="86" width="272" height="196" rx="12" fill="#ffffff" stroke="#5c49c9" stroke-width="1.5" filter="url(#sh)"/>
+<path d="M714,120 H986" stroke="rgba(0,0,0,0.10)"/>
+<text x="730" y="108" font-size="12.5" font-weight="600" fill="#16181d">legato</text>
+<text x="778" y="108" font-size="12" fill="#70757e">/ every version</text>
+<rect x="938.2" y="93" width="32" height="20" rx="5" fill="#5c49c9" stroke="none"/><text x="954.1" y="107" text-anchor="middle" font-size="11" font-weight="600" fill="#ffffff">Now</text>
+<path d="M792,149 C807.0,149 807.0,171 822,171" fill="none" stroke="rgba(0,0,0,0.16)" stroke-width="1.5"/>
+<path d="M792,193 C807.0,193 807.0,171 822,171" fill="none" stroke="rgba(0,0,0,0.16)" stroke-width="1.5"/>
+<path d="M878,171 C893.0,171 893.0,171 908,171" fill="none" stroke="rgba(0,0,0,0.16)" stroke-width="1.5"/>
+<path d="M792,193 C807.0,193 807.0,229 822,229" fill="none" stroke="rgba(0,0,0,0.16)" stroke-width="1.5"/>
+<rect x="736" y="136" width="56" height="26" rx="6" fill="#f0f1f4" stroke="rgba(0,0,0,0.10)"/><rect x="744" y="146" width="6" height="6" rx="1.5" fill="#2563c9"/><rect x="755" y="147" width="28" height="4" rx="2" fill="rgba(0,0,0,0.10)"/>
+<rect x="736" y="180" width="56" height="26" rx="6" fill="#f0f1f4" stroke="rgba(0,0,0,0.10)"/><rect x="744" y="190" width="6" height="6" rx="1.5" fill="#2563c9"/><rect x="755" y="191" width="28" height="4" rx="2" fill="rgba(0,0,0,0.10)"/>
+<rect x="822" y="158" width="56" height="26" rx="6" fill="#f0f1f4" stroke="rgba(0,0,0,0.10)"/><rect x="830" y="168" width="6" height="6" rx="1.5" fill="#5c49c9"/><rect x="841" y="169" width="28" height="4" rx="2" fill="rgba(0,0,0,0.10)"/>
+<rect x="908" y="158" width="56" height="26" rx="6" fill="#f0f1f4" stroke="rgba(0,0,0,0.10)"/><rect x="916" y="168" width="6" height="6" rx="1.5" fill="#2563c9"/><rect x="927" y="169" width="28" height="4" rx="2" fill="rgba(0,0,0,0.10)"/>
+<rect x="822" y="216" width="56" height="26" rx="6" fill="#f0f1f4" stroke="rgba(0,0,0,0.10)"/><rect x="830" y="226" width="6" height="6" rx="1.5" fill="#5c49c9"/><rect x="841" y="227" width="28" height="4" rx="2" fill="rgba(0,0,0,0.10)"/>
+<text x="730" y="266" font-size="11.5" fill="#70757e">The Rust version, in development</text>
+<rect x="714" y="304" width="38" height="20" rx="5" fill="rgba(21,117,96,0.12)" stroke="rgba(21,117,96,0.34)"/><text x="733.2" y="318" text-anchor="middle" font-size="11" font-weight="600" fill="#157560">Done</text>
+<text x="766" y="318" font-size="12" fill="#5f636b">The Go + WebView prototype</text>
+<text x="766" y="336" font-size="11.5" fill="#70757e" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Sep → Nov 2026</text>
 </svg>
