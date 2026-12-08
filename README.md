@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="packaging/icon.svg" width="112" height="112" alt="">
+
 # legato
 
 **Seamless data flows, backed by Git.**
