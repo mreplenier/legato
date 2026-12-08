@@ -6,55 +6,85 @@
 
 **Seamless data flows, backed by Git.**
 
-Explore, search, edit and build your data flows in a native window, every
-change versioned. One binary, smooth even on flows with thousands of objects.
+Explore, search, edit and build your data flows in a native window,<br>
+every change versioned. One binary, smooth even on flows with thousands of objects.
 
 ![Rust](https://img.shields.io/badge/Rust-2024-dea584?logo=rust&logoColor=white)
 ![egui + wgpu](https://img.shields.io/badge/UI-egui%20%2B%20wgpu-5b4fdb)
 ![Platforms](https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f855a)
 
+[**Tour**](#a-quick-tour) · [**Get started**](#getting-started) · [**Keys**](#keys-worth-knowing) · [**Roadmap**](#roadmap) · [**Under the hood**](#under-the-hood)
+
+<br>
+
 ![The column lineage of contrats_enrichis: each card grows into its table, the links arrive layer by layer, then a copied column and an aggregate are hovered](docs/columns.gif)
 
-*Where does this column come from? Press `Shift`+`L` and watch.*
+*Where does this column come from? Press <kbd>Shift</kbd> <kbd>L</kbd> and watch.*
 
 </div>
 
----
+<br>
 
 ## Why
 
 In a web interface, the everyday questions take many clicks and many pages:
 
-> *Where does this column come from? Who changed this recipe? What will this
-> build rebuild? Is prod the same as dev?*
+> *Where does this column come from? Who changed this recipe?*<br>
+> *What will this build rebuild? Is prod the same as dev?*
 
 legato answers them in one window.
 
-- **Fast on big projects.** The flow is laid out in Rust and drawn on the GPU.
-- **Reads and writes.** Edit recipes, create datasets, move objects between
-  zones, run builds and scenarios.
-- **Honest.** When the server sends incomplete data, legato tells you where it stopped
-  reading, rather than showing an empty panel you would take for "nothing there".
-- **Safe saves.** Fields legato does not know about are sent back to the
-  server untouched.
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**⚡ Fast on big projects**<br>
+The flow is laid out in Rust and drawn on the GPU.
+
+</td>
+<td width="50%" valign="top">
+
+**✏️ Reads and writes**<br>
+Edit recipes, create datasets, move objects between zones, run builds and
+scenarios.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**🧭 Honest**<br>
+When the server sends incomplete data, legato tells you where it stopped
+reading, rather than showing an empty panel you would take for "nothing there".
+
+</td>
+<td width="50%" valign="top">
+
+**🛟 Safe saves**<br>
+Fields legato does not know about are sent back to the server untouched.
+
+</td>
+</tr>
+</table>
 
 ## A quick tour
 
-### The whole project on one map
+### 🗺️ The whole project on one map
 
 Zoom out to see every zone, zoom in until each one opens. Click a dataset to
 light what feeds it and what it feeds, then keep only that path.
 
 ![The SINISTRES demo project: the map zoomed into until its zones open, a dataset's lineage lit in waves, then isolated](docs/flow.gif)
 
-### Find anything in a keystroke
+### ⌨️ Find anything in a keystroke
 
-`Ctrl`+`K` finds any dataset, recipe, column or scenario and flies you to it.
-Start with `$` to search the code of every recipe on the instance.
+<kbd>Ctrl</kbd> <kbd>K</kbd> finds any dataset, recipe, column or scenario and
+flies you to it. Start with <kbd>$</kbd> to search the code of every recipe on
+the instance.
 
 ![The command palette: a dataset found and flown to, then COUNT(DISTINCT searched in the code](docs/palette.gif)
 
-### An editor that knows your project
+### 📝 An editor that knows your project
 
 Completion offers the columns of the tables you read and the project's
 variables, a linter checks as you type, a formatter tidies on demand. Then
@@ -62,14 +92,17 @@ compare what you wrote with the same recipe in prod, before saving anything.
 
 ![The compute_contrats_enrichis recipe edited: a column, then a project variable completed, then the recipe compared with prod's](docs/editor.gif)
 
-### Snowflake, straight from the flow
+### ❄️ Snowflake, straight from the flow
 
-`Shift`+`Q` on a dataset opens the SQL console on its table; `Ctrl`+`Enter`
-runs it on Snowflake with your own token, each column profiled at a glance.
+<kbd>Shift</kbd> <kbd>Q</kbd> on a dataset opens the SQL console on its table;
+<kbd>Ctrl</kbd> <kbd>Enter</kbd> runs it on Snowflake with your own token, each
+column profiled at a glance.
 
 ![The SQL console opened on contrats_enrichis's Snowflake table and run, its columns profiled](docs/console.gif)
 
-### Light or dark
+### 🌗 Light or dark
+
+<kbd>T</kbd> switches the theme, from anywhere on the flow.
 
 ![The theme switched to dark and back, the wipe spreading from its button](docs/theme.gif)
 
@@ -80,22 +113,25 @@ runs it on Snowflake with your own token, each column profiled at a glance.
 - 🕒 **History**: who changed what over the last day, week or month, build
   times on the flow, and a badge when a colleague edits the project you are
   looking at.
+- 🏗️ **Builds from the flow**: <kbd>B</kbd> builds the selected object,
+  <kbd>Shift</kbd> <kbd>B</kbd> whatever is missing upstream.
 
 ## Getting started
 
 ### Install
 
-Build it with a recent stable Rust toolchain — no Node, no bundler, no web runtime:
+Build it with a recent stable Rust toolchain — no Node, no bundler, no web
+runtime:
 
 ```sh
 cargo build --release        # target/release/legato
 ./build.sh                   # macOS, Windows, Linux (x86_64 + arm64) into dist/
 ```
 
-On macOS `build.sh` also produces a signed, double-clickable `.app`
-([`packaging/macos-signing.md`](packaging/macos-signing.md)); on Linux the
-tarball ships `install-linux.sh`, which installs the binary, icon and launcher
-entry under `~/.local`.
+- **macOS**: `build.sh` also produces a signed, double-clickable `.app`
+  ([`packaging/macos-signing.md`](packaging/macos-signing.md)).
+- **Linux**: the tarball ships `install-linux.sh`, which installs the binary,
+  icon and launcher entry under `~/.local`.
 
 ### First launch
 
@@ -104,26 +140,23 @@ legato                      # open the window
 legato native SINISTRES     # open straight on a project (or PROJECT/object)
 ```
 
-legato works today with Dataiku DSS instances (design and automation),
-through their public API.
+legato works today with Dataiku DSS instances (design and automation), through
+their public API. The first launch opens **Settings**:
 
-The first launch opens **Settings**:
-
-1. Add your instances: a short name, the base URL, and the `design` or
+1. **Add your instances**: a short name, the base URL, and the `design` or
    `automation` role.
-2. Paste one **API key per instance**. A personal key is best: legato then has
+2. **Paste one API key per instance.** A personal key is best: legato then has
    your rights, and the server's logs show your name. Keys are kept outside
    `config.json` (encrypted with DPAPI on Windows).
-3. Click `Test` to check them.
-
-The interface is in English, or in French if you choose it in the settings.
+3. **Click `Test`** to check them.
 
 A two-minute **guided tour** then shows you the flow, the lineage, the columns,
-the code and the palette on one of your projects.
+the code and the palette on one of your projects. The interface is in English,
+or in French if you choose it in the settings.
 
 ### Command line
 
-| Command | |
+| Command | What it does |
 |---|---|
 | `legato instances` | Configured instances and the state of their keys |
 | `legato projects` | Projects visible with the current key |
@@ -132,6 +165,24 @@ the code and the palette on one of your projects.
 
 Environment variables override everything: `LEGATO_<INSTANCE>_API_KEY`,
 `LEGATO_GITLAB_TOKEN`, `LEGATO_CONFIG_DIR`.
+
+## Keys worth knowing
+
+| Keys | What they do |
+|---|---|
+| <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd> | Search everything, run any command |
+| <kbd>F</kbd> | Fit the flow to the screen |
+| <kbd>L</kbd> · <kbd>I</kbd> | Frame the object's lineage · isolate it |
+| <kbd>Shift</kbd> <kbd>L</kbd> | Column lineage of the selected dataset |
+| <kbd>E</kbd> | Edit the recipe's code |
+| <kbd>Q</kbd> · <kbd>Shift</kbd> <kbd>Q</kbd> | SQL console · on the dataset's Snowflake table |
+| <kbd>B</kbd> · <kbd>Shift</kbd> <kbd>B</kbd> | Build this object · what is missing upstream |
+| <kbd>H</kbd> | Recent changes |
+| <kbd>Alt</kbd> <kbd>←</kbd> · <kbd>Alt</kbd> <kbd>→</kbd> | Back · forward to the previous place |
+| <kbd>Esc</kbd> | Close the last panel opened |
+
+<kbd>Ctrl</kbd> is <kbd>⌘</kbd> on macOS. <kbd>Ctrl</kbd> <kbd>Shift</kbd>
+<kbd>?</kbd> lists every shortcut in the app.
 
 ## Roadmap
 
@@ -144,26 +195,53 @@ repository and your own warehouse**.
   <img alt="Roadmap: Go + WebView (done, Sep → Nov 2026), native Rust (now, since Nov 2026), a proof of concept on a git repository and DuckDB (next), an open stack (later)" src="docs/roadmap-light.svg">
 </picture>
 
-**✅ Where it comes from — Go + web** · *Sep → Nov 2026*\
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**✅ Done — Go + web**<br>
+<sub>Sep → Nov 2026</sub>
+
 A Go server and a JavaScript front end in a WebView, with DSS as the only
 source. Frozen at the local `go` tag, and still the oracle the port is checked
 against.
 
-**🔵 Where it is — fully native Rust** · *since Nov 2026*\
-One binary, painted on the GPU, the native window by default. Still to do: a
-few screens (recipe history, renaming), the Windows packaging, the Go tests
-still to port.
+</td>
+<td width="50%" valign="top">
 
-**○ Next — a proof of concept: the app, a repository and DuckDB**
-- **The project in git**: recipes and settings as plain files in a
-  repository, versioned and reviewed like code.
+**🔵 Now — fully native Rust**<br>
+<sub>since Nov 2026</sub>
+
+One binary, painted on the GPU, the native window by default; every screen of
+the web page now lives in it. Still to do: the dark-theme films, the window's
+finish on Windows and macOS, and the rest of the Go tests.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**○ Next — the app, a repository and DuckDB**<br>
+<sub>proof of concept</sub>
+
+- **The project in git**: recipes and settings as plain files, versioned and
+  reviewed like code.
 - **Run locally on DuckDB**: build and query the data with no server.
 - **Flow and column lineage read from the code**, in the same window.
 
-**○ Later — an open stack**
+</td>
+<td width="50%" valign="top">
+
+**○ Later — an open stack**<br>
+<sub>after the proof of concept</sub>
+
 - **dbt**: open a dbt project as a flow — models as recipes, linked by their
   `ref()`, column lineage from the compiled SQL.
 - **Other warehouses**: Snowflake and others, beside DuckDB.
+
+</td>
+</tr>
+</table>
 
 Progress, decisions and known gaps are tracked in
 [`PLAN-MIGRATION.md`](PLAN-MIGRATION.md).
@@ -174,6 +252,7 @@ legato is a **fully native Rust application**: no web stack, tighter control
 over memory and rendering.
 
 ```
+legato/
 ├── src/
 │   ├── bin/legato/     the command line and the window's entry point
 │   ├── dss/            DSS API client and pure logic: flow, SQL, column tracing, diffs…
@@ -194,10 +273,12 @@ over memory and rendering.
 <details>
 <summary><b>Engineering choices</b></summary>
 
+<br>
+
 - **Toolkit chosen by measurement.** egui and iced were prototyped on the same
   real flow and on synthetic flows of up to 9,344 nodes. egui won on frame
-  rate, peak memory (105 MB vs 139 MB) and binary size (18.6 MB vs 26.2 MB), and
-  on code that reads without knowing the framework.
+  rate, peak memory (105 MB vs 139 MB) and binary size (18.6 MB vs 26.2 MB),
+  and on code that reads without knowing the framework.
 - **In-process, no serialisation.** The UI calls the DSS client and the layout
   engine directly on tokio tasks; there is no HTTP or JSON between computing
   and painting.
@@ -214,6 +295,8 @@ over memory and rendering.
 <details>
 <summary><b>How the port is verified</b></summary>
 
+<br>
+
 A rewrite is only useful if nothing regresses. Three safety nets:
 
 1. **Golden files** recorded from the Go implementation for the pure logic
@@ -227,7 +310,11 @@ A rewrite is only useful if nothing regresses. Three safety nets:
 
 </details>
 
-## License
+---
 
-© 2026 Mathieu Eplenier. All rights reserved — see [LICENSE](LICENSE).
+<div align="center">
+<sub>
+© 2026 Mathieu Eplenier. All rights reserved — see <a href="LICENSE">LICENSE</a>.<br>
 Not affiliated with Dataiku. Screenshots show a synthetic demo instance.
+</sub>
+</div>
