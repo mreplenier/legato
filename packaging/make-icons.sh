@@ -6,6 +6,7 @@
 #   icon.icns  macOS bundle; a header plus one PNG chunk per size
 #   icon.png   Linux, for the .desktop entry
 #   icon.ico   Windows, PNG entries (Vista and later)
+#   ../docs/logo.svg  the README's logo
 set -euo pipefail
 cd "$(dirname "$0")"
 tmp=$(mktemp -d)
@@ -46,3 +47,9 @@ for s in sizes:
     offset += len(data)
 open("icon.ico", "wb").write(head + entries + blobs)
 PY
+
+# The README's logo: the same SVG cropped to its tile, a little room left under
+# it, so the name sits close to it rather than past the icon grid's margin.
+sed -e 's/width="1024" height="1024" viewBox="0 0 1024 1024"/width="824" height="900" viewBox="100 100 824 900"/' \
+    -e "s/legato's app icon/legato's app icon cropped to its tile, for the README (make-icons.sh)/" \
+    icon.svg > ../docs/logo.svg

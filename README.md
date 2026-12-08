@@ -1,8 +1,6 @@
 <div align="center">
 
-<img src="packaging/icon.svg" width="112" height="112" alt="">
-
-# legato
+<h1><img src="docs/logo.svg" width="90" height="98" alt=""><br>legato</h1>
 
 **Seamless data flows, backed by Git.**
 
