@@ -235,10 +235,7 @@ impl Home {
         let scale = mark_w / MARK_W;
         let mark_h = MARK_H * scale;
         let mark = Rect::from_min_size(pos2(cx - mark_w / 2.0, y + 9.0), vec2(mark_w, mark_h));
-        // `.home-brand`: the app's name over the greeting, its mark then the
-        // word in lowercase, 16.5 px high and the hero's gap.
-        let brand_y = mark.bottom() + 9.0 + 10.0;
-        let title_y = brand_y + 16.5 + 10.0;
+        let title_y = mark.bottom() + 9.0 + 10.0;
         let sub_y = title_y + 39.0 + 10.0;
         // `.home-hero::before`: dots every 24 px, fading out from the middle.
         let ground = Rect::from_min_max(pos2(cx - (window_w - 32.0).min(1600.0) / 2.0, y - (y - ui.max_rect().top())), pos2(cx + (window_w - 32.0).min(1600.0) / 2.0, sub_y + 20.0 + 24.0));
@@ -246,16 +243,6 @@ impl Home {
         self.mark(ui, p, mark, scale);
         self.mark_at = (mark, scale, ground);
 
-        {
-            let mut job = egui::text::LayoutJob::default();
-            job.append("legato", 0.0, egui::TextFormat { font_id: sans(13.0, 600), color: p.text_dim, extra_letter_spacing: -13.0 * 0.01, ..Default::default() });
-            let g = painter.layout_job(job);
-            let w = 14.0 + 7.0 + g.size().x;
-            let x = cx - w / 2.0;
-            let mid = brand_y + 16.5 / 2.0;
-            kit::Icon::Brand.paint_sized(ui, Rect::from_center_size(pos2(x + 7.0, mid), vec2(14.0, 14.0)));
-            painter.galley(pos2(x + 21.0, mid - g.size().y / 2.0), g, p.text_dim);
-        }
         let title = self.title();
         let mut faded = painter.clone();
         faded.multiply_opacity(fill);

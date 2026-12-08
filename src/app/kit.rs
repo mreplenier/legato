@@ -451,12 +451,6 @@ impl Icon {
     }
 
     /// Paints the icon centred on `at`, in `color`.
-    /// Drawn as it is into `rect`, whatever its usual size: the mark over the
-    /// home page's greeting.
-    pub fn paint_sized(self, ui: &Ui, rect: Rect) {
-        egui::Image::new(self.uri()).fit_to_exact_size(rect.size()).paint_at(ui, rect);
-    }
-
     pub fn paint(self, ui: &Ui, at: Pos2, color: Color32) {
         let s = self.size();
         let rect = Rect::from_center_size(at, Vec2::splat(s));
