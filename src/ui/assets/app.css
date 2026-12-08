@@ -88,6 +88,12 @@
   --accent-hover:  #8476ee;
   --accent-fg:     #ffffff;
   --accent-soft:   rgba(114, 98, 230, 0.16);
+  /* legato's mark (#legato-mark in index.html): its two cards, the one they
+     flow into, the links. Lighter than the accent, to read on the dark panel. */
+  --mark-a:        #c3bbff;
+  --mark-b:        #a397fa;
+  --mark-c:        #8677f2;
+  --mark-link:     #8f83f6;
 
   --danger:        #e5484d;
   --warn:          #ecb24f;
@@ -230,6 +236,10 @@
   --accent:        #5c49c9;
   --accent-hover:  #4e3cb4;
   --accent-fg:     #ffffff;
+  --mark-a:        #8b7cf0;
+  --mark-b:        #6f5fe3;
+  --mark-c:        #5340c4;
+  --mark-link:     #9d92f2;
   --accent-soft:   rgba(92, 73, 201, 0.10);
 
   --danger:        #c62b30;
@@ -510,10 +520,11 @@ body {
 
 /* The mark doubles as the way back to the landing page, which is where a logo
    leads in every other tool, so it is a real button rather than a decoration.
-   It is drawn as an app's mark is — a tile of the accent — so that the window
-   has an identity before anything in it is read; a grey glyph the size of the
-   icons beside it was one more icon. */
-/* The mark is its own tile (packaging/icon.svg); the pointer lightens it. */
+   It is drawn in the accent's tones and larger than the icons beside it, so
+   that the window has an identity before anything in it is read; a grey glyph
+   the size of the icons was one more icon. It has no tile of its own
+   (#legato-mark in index.html): the pointer gives it the hover ground of the
+   bar's other buttons. */
 .brand {
   display: grid;
   place-items: center;
@@ -525,10 +536,10 @@ body {
   background: none;
   cursor: pointer;
   flex: 0 0 auto;
-  transition: box-shadow var(--dur) var(--ease);
+  transition: background-color var(--dur) var(--ease);
 }
 .brand svg { display: block; }
-.brand:hover { box-shadow: inset 0 0 0 13px rgb(255 255 255 / 0.08); }
+.brand:hover { background: var(--bg-hover); }
 /* The app's name beside its mark, the root of the path the bar reads as:
    legato / instance / project. */
 .brand-name {

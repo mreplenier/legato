@@ -289,6 +289,7 @@ impl Head {
 #[derive(Clone, Copy, PartialEq)]
 pub enum Icon {
     Brand,
+    BrandLight,
     Compare,
     Timing,
     Changes,
@@ -316,8 +317,9 @@ pub enum Icon {
 }
 
 impl Icon {
-    const ALL: [Icon; 23] = [
+    const ALL: [Icon; 24] = [
         Icon::Brand,
+        Icon::BrandLight,
         Icon::Compare,
         Icon::Timing,
         Icon::Changes,
@@ -345,9 +347,15 @@ impl Icon {
     /// The SVG and the size the page draws it at.
     fn svg(self) -> (&'static str, f32) {
         match self {
-            // legato's mark, packaging/icon.svg's tile: drawn as it is, not tinted.
+            // legato's mark, index.html's #legato-mark in the dark theme's
+            // tones and then in the light one's (app.css's --mark-*): drawn as
+            // it is, not tinted.
             Icon::Brand => (
-                r##"<svg width="25" height="25" viewBox="100 100 824 824" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262734"/><stop offset="1" stop-color="#101117"/></linearGradient><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b3a9ff"/><stop offset="1" stop-color="#6e5ff0"/></linearGradient></defs><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#n)"/><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#s)"/><rect x="113" y="113" width="798" height="798" rx="172" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="26"/><g fill="none" stroke="url(#l)" stroke-width="34" stroke-linecap="round"><path d="M404 372 C 504 372, 504 512, 614 512"/><path d="M404 652 C 504 652, 504 512, 614 512"/></g><rect x="224" y="302" width="190" height="140" rx="40" fill="#b3a9ff"/><rect x="224" y="582" width="190" height="140" rx="40" fill="#8f83f6"/><rect x="606" y="442" width="190" height="140" rx="40" fill="#6e5ff0"/></svg>"##,
+                r##"<svg width="25" height="25" viewBox="1 1 22 22" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#8f83f6" stroke-width="1.4" stroke-linecap="round"><path d="M9 6.8C12 6.8 12 12 15 12"/><path d="M9 17.2C12 17.2 12 12 15 12"/></g><rect x="3" y="4.6" width="6" height="4.4" rx="1.5" fill="#c3bbff"/><rect x="3" y="15" width="6" height="4.4" rx="1.5" fill="#a397fa"/><rect x="15" y="9.8" width="6" height="4.4" rx="1.5" fill="#8677f2"/></svg>"##,
+                25.0,
+            ),
+            Icon::BrandLight => (
+                r##"<svg width="25" height="25" viewBox="1 1 22 22" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#9d92f2" stroke-width="1.4" stroke-linecap="round"><path d="M9 6.8C12 6.8 12 12 15 12"/><path d="M9 17.2C12 17.2 12 12 15 12"/></g><rect x="3" y="4.6" width="6" height="4.4" rx="1.5" fill="#8b7cf0"/><rect x="3" y="15" width="6" height="4.4" rx="1.5" fill="#6f5fe3"/><rect x="15" y="9.8" width="6" height="4.4" rx="1.5" fill="#5340c4"/></svg>"##,
                 25.0,
             ),
             Icon::Compare => (
@@ -606,8 +614,9 @@ fn draw(ui: &mut Ui, p: &Palette, item: &Item, r: Rect, n: usize) -> Response {
         Item::Brand(name) => {
             let square = Rect::from_min_size(pos2(r.left(), r.center().y - 12.5), vec2(25.0, 25.0));
             let resp = ui.interact(square, id, Sense::click());
-            Icon::Brand.paint(ui, square.center(), Color32::WHITE);
-            ui.painter().rect_filled(square, 7.0, Color32::from_white_alpha(20).gamma_multiply(hover(ui, &resp)));
+            ui.painter().rect_filled(square, 7.0, p.bg_hover.gamma_multiply(hover(ui, &resp)));
+            let mark = if p.dark { Icon::Brand } else { Icon::BrandLight };
+            mark.paint(ui, square.center(), Color32::WHITE);
             if let Some(t) = name {
                 let x = square.right() + 4.0 + 2.0;
                 let mut job = egui::text::LayoutJob::default();
