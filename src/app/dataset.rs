@@ -301,7 +301,7 @@ impl Dataset {
             Ok(r) => {
                 self.fill(r);
                 self.status = (State::Saved, tr("Renamed", "Renommé").into());
-                self.note = (tr(format!("{was} is now {}. The recipes that read it followed.", self.name), format!("{was} est désormais {}. Les recipes qui le lisent ont suivi.", self.name)), false);
+                self.note = (tr(format!("{was} is now {}. The scripts that read it followed.", self.name), format!("{was} est désormais {}. Les scripts qui le lisent ont suivi.", self.name)), false);
                 Some(Ask::Renamed { was, now: self.name.clone() })
             }
             Err(e) => {
@@ -657,7 +657,7 @@ impl Dataset {
         y += LINE + 5.0;
         let (bottom, rename) = form::name_row(ui, painter, p, x, y, w, &mut self.field_name, editable, "ds-name");
         y = bottom + 5.0 + 6.0;
-        y += form::hint(painter, p, x, y, w, tr("Renaming also rewrites the recipes that read or write this dataset.", "Renommer réécrit aussi les recipes qui lisent ou écrivent ce dataset."), false) + 13.0;
+        y += form::hint(painter, p, x, y, w, tr("Renaming also rewrites the scripts that read or write this dataset.", "Renommer réécrit aussi les scripts qui lisent ou écrivent ce dataset."), false) + 13.0;
         rule(y);
         y += 1.0;
 
@@ -754,7 +754,7 @@ impl Dataset {
         let hint = match (!s.managed && s.reads_table, self.refresh.is_some()) {
             (true, true) => tr("Replacing writes the table's columns, in its order; those the schema already declared keep their comment.", "Remplacer écrit les colonnes de la table, dans son ordre ; celles que le schéma déclarait déjà gardent leur commentaire."),
             (true, false) => tr("This dataset reads a table nothing in the flow writes: its schema is read again from the table.", "Ce dataset lit une table que rien dans le flow n'écrit : son schéma se relit depuis la table."),
-            _ => tr("The schema is written by the recipe that produces this dataset.", "Le schéma est écrit par la recipe qui produit ce dataset."),
+            _ => tr("The schema is written by the script that produces this dataset.", "Le schéma est écrit par le script qui produit ce dataset."),
         };
         y += form::hint(painter, p, x, y, w, hint, false);
         let mut infer = false;

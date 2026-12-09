@@ -608,8 +608,8 @@ pub(crate) async fn restore_version(client: &Client, project: &str, name: &str, 
     let (files, _) = object_files("recipe", name, recipe_type);
     let [settings_file, code_file] = files.as_slice() else {
         return unprocessable(tr(
-            format!("The code file of a {recipe_type} recipe is not known here: its version cannot be looked for in the repository."),
-            format!("Le fichier de code d'une recipe {recipe_type} n'est pas connu ici : sa version ne peut pas être cherchée dans le dépôt."),
+            format!("The code file of a {recipe_type} script is not known here: its version cannot be looked for in the repository."),
+            format!("Le fichier de code d'un script {recipe_type} n'est pas connu ici : sa version ne peut pas être cherchée dans le dépôt."),
         ));
     };
     match within(30, client.git_status(project)).await {

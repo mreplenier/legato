@@ -37,9 +37,9 @@ export function renderRun(box, result, { stale = "", onStatement, openMenu, noti
     box.innerHTML = stale +
       tr(`<div class="ed-note warn">This text holds ${list.length} statements. ${escapeHTML(result.why || "")}
        Only one runs here, and the others are not started: if one depends on a statement that creates or sets something,
-       its result will not be the recipe's. Pick which one to read.</div>`, `<div class="ed-note warn">Ce texte contient ${list.length} instructions. ${escapeHTML(result.why || "")}
+       its result will not be the script's. Pick which one to read.</div>`, `<div class="ed-note warn">Ce texte contient ${list.length} instructions. ${escapeHTML(result.why || "")}
        Une seule s'exécute ici, et les autres ne sont pas lancées : si l'une dépend d'une instruction qui crée ou règle quelque chose,
-       son résultat ne sera pas celui de la recipe. Choisissez laquelle lire.</div>`) +
+       son résultat ne sera pas celui du script. Choisissez laquelle lire.</div>`) +
       `<div class="ed-stmts">` + list.map((st) =>
         `<button class="btn" data-stmt="${st.index}"${st.read ? "" : " disabled"}>` +
         `<b>${st.index}${st.index === list.length ? tr(" · last", " · dernière") : ""}</b> ` +

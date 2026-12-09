@@ -492,7 +492,7 @@ pub(crate) fn hold_parts(z: &ZoneBox) -> Vec<String> {
         parts.push(plural(z.datasets, "dataset"));
     }
     if z.recipes > 0 {
-        parts.push(plural(z.recipes, "recipe"));
+        parts.push(plural(z.recipes, "script"));
     }
     if z.others > 0 {
         parts.push(plural(z.others, tr("object", "objet")));

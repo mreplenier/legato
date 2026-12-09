@@ -77,7 +77,7 @@ impl Settings {
         y += 13.0;
         form::legend(&painter, p, x, y, "Description", "");
         y += LINE + 9.0;
-        form::describe(ui, &painter, p, x, y, w, &mut self.desc, &mut self.desc_h, &mut self.tags, self.editable, tr("What is this recipe for?", "À quoi sert cette recipe ?"), "rs");
+        form::describe(ui, &painter, p, x, y, w, &mut self.desc, &mut self.desc_h, &mut self.tags, self.editable, tr("What is this script for?", "À quoi sert ce script ?"), "rs");
         asked
     }
 }

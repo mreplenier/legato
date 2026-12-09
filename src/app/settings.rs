@@ -710,7 +710,7 @@ impl Settings {
             2 => {
                 h3(painter, p, x, y, "Snowflake direct");
                 y += LINE_SM + 4.0;
-                y += note(painter, p, x, y, w, tr("Read the datasets of the DSS connections named here directly in Snowflake, with your token, rather than through DSS: preview, filters, sorts, counts and recipe runs. Read-only; the rights are the token's.", "Lire les datasets des connexions DSS nommées ici directement dans Snowflake, avec votre jeton, plutôt qu'à travers DSS : aperçu, filtres, tris, comptages et exécution des recipes. Lecture seule ; les droits sont ceux du jeton."));
+                y += note(painter, p, x, y, w, tr("Read the datasets of the DSS connections named here directly in Snowflake, with your token, rather than through DSS: preview, filters, sorts, counts and script runs. Read-only; the rights are the token's.", "Lire les datasets des connexions DSS nommées ici directement dans Snowflake, avec votre jeton, plutôt qu'à travers DSS : aperçu, filtres, tris, comptages et exécution des scripts. Lecture seule ; les droits sont ceux du jeton."));
                 let half = (w - 11.0) / 2.0;
                 // `.field-group`: 18 px above, its title, 11 px between.
                 y += 18.0;
@@ -1260,7 +1260,7 @@ fn check_row(ui: &mut Ui, painter: &egui::Painter, p: &Palette, x: f32, y: f32, 
 fn rule_row(ui: &mut Ui, painter: &egui::Painter, p: &Palette, x: f32, y: f32, w: f32, r: &mut Rule, key: (&str, usize), live: bool) -> (f32, bool) {
     let tx = x + 13.0 + 9.0;
     let tw = w - 13.0 - 9.0;
-    let detail = format!("{}{}", r.detail, if r.recipe { tr(" Recipes only, not in the console.", " Recettes seulement, pas dans la console.") } else { "" });
+    let detail = format!("{}{}", r.detail, if r.recipe { tr(" Scripts only, not in the console.", " Scripts seulement, pas dans la console.") } else { "" });
     let g = para(painter, &[(detail.as_str(), sans(12.0, 400), p.text_faint)], tw, 18.0);
     let h = 6.0 + LINE + 2.0 + g.size().y + 6.0;
     let row = Rect::from_min_size(pos2(x - 7.0, y), vec2(w + 14.0, h));

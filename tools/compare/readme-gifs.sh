@@ -52,7 +52,7 @@ a = [(8.0 + 0.09 * k, c) for k, c in enumerate('par_agence')] + [(12.0 + 0.09 * 
 print(';'.join(f'{t:.2f}:{c}' for t, c in a))")
 film palette "" 2 LEGATO_SNAPSHOT_WHEEL=7:1000,600:0,0 "LEGATO_SNAPSHOT_KEYS=7.4:Ctrl+K;9.6:Enter;11.4:Ctrl+K" "LEGATO_SNAPSHOT_TYPE=$TYPE"
 $PY tools/compare/gif.py "$W/gif/palette/f.png" docs/palette.gif 7 \
-  --keys "7.4:Ctrl + K;9.6:Enter · fly to it;11.4:Ctrl + K · \$ searches the code of every recipe"
+  --keys "7.4:Ctrl + K;9.6:Enter · fly to it;11.4:Ctrl + K · \$ searches the code of every script"
 
 # The theme: dark and back, the wipe spreading from the button.
 P="7:560,420;7.8:560,420;8.6:1229,27;9.4:1229,27;10:900,600;11.4:900,600;12:1229,27;12.8:1229,27;13.4:900,600"
@@ -60,7 +60,7 @@ film theme contrats_enrichis 1.4 "LEGATO_SNAPSHOT_WHEEL=$(wheel 7.0 560,420 12);
 $PY tools/compare/gif.py "$W/gif/theme/f.png" docs/theme.gif 7 --path "$P"
 
 # The editor: a condition typed with the completion (a column, then a
-# project variable), then the recipe compared with prod's.
+# project variable), then the script compared with prod's.
 P="7.4:1300,700;8:1150,564;13.2:1150,564;13.8:960,114;16.5:960,114"
 TYPE=$(python3 -c "
 a = [(8.9 + 0.09 * k, c) for k, c in enumerate('AND     t.mon')] + [(11.6 + 0.09 * k, c) for k, c in enumerate(' >= seuil')]
@@ -68,7 +68,7 @@ print(';'.join(f'{t:.2f}:{c}' for t, c in a))")
 film editor compute_contrats_enrichis 2.5 "LEGATO_SNAPSHOT_WHEEL=$(glide "$P")" "LEGATO_SNAPSHOT_KEYS=7:E;8.6:Enter;10.9:Enter;13:Enter" \
   "LEGATO_SNAPSHOT_CLICKS=8.2:1150,564;14:960,114" "LEGATO_SNAPSHOT_TYPE=$TYPE"
 $PY tools/compare/gif.py "$W/gif/editor/f.png" docs/editor.gif 7 --path "$P" \
-  --keys "7:E · edit the recipe;10.9:Enter · complete;13:Enter · a project variable;14:Compare · against prod"
+  --keys "7:E · edit the script;10.9:Enter · complete;13:Enter · a project variable;14:Compare · against prod"
 
 # The console: a Snowflake dataset's table queried and run.
 film console contrats_enrichis 3 "LEGATO_SNAPSHOT_KEYS=7:Shift+Q;8.6:Ctrl+Enter"

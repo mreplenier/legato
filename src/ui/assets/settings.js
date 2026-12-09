@@ -262,7 +262,7 @@ function ruleRow(r) {
   const badge = !r.level ? "" : r.level === "warn"
     ? tr(`<span class="badge" style="--badge-color: var(--warn)">likely error</span>`, `<span class="badge" style="--badge-color: var(--warn)">erreur probable</span>`)
     : tr(`<span class="badge badge-quiet">to weigh</span>`, `<span class="badge badge-quiet">à peser</span>`);
-  const where = r.recipe ? tr(" Recipes only, not in the console.", " Recettes seulement, pas dans la console.") : "";
+  const where = r.recipe ? tr(" Scripts only, not in the console.", " Scripts seulement, pas dans la console.") : "";
   return `<label class="rule">
   <input type="checkbox" data-id="${escapeHTML(r.id)}"${r.on ? " checked" : ""}>
   <span class="rule-text">

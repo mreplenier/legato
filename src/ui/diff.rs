@@ -130,8 +130,8 @@ impl Server {
                 resp.partial = true;
                 let (note, instance, why) = (&resp.note, &snap.instance, &snap.types_unread);
                 resp.note = tr(
-                    format!("{note} The recipe list of {instance} could not be read ({why}): their types are not known, and their code is not compared."),
-                    format!("{note} La liste des recipes de {instance} n'a pas pu être lue ({why}) : leurs types ne sont pas connus, et leur code n'est pas comparé."),
+                    format!("{note} The script list of {instance} could not be read ({why}): their types are not known, and their code is not compared."),
+                    format!("{note} La liste des scripts de {instance} n'a pas pu être lue ({why}) : leurs types ne sont pas connus, et leur code n'est pas comparé."),
                 )
                 .trim()
                 .to_string();

@@ -861,7 +861,7 @@ impl Editor {
         // Unchanged is about what DSS holds: the field may have been edited
         // since, and then the version is still worth putting back.
         if r.unchanged && self.field.as_ref().is_some_and(|f| f.text == r.code) {
-            self.note = (tr("This recipe's code is already this version's: nothing to restore.", "Le code de cette recipe est déjà celui de cette version : rien à restaurer.").into(), false);
+            self.note = (tr("This script's code is already this version's: nothing to restore.", "Le code de ce script est déjà celui de cette version : rien à restaurer.").into(), false);
             return;
         }
         self.show_code(now);
@@ -871,7 +871,7 @@ impl Editor {
         }
         self.unsaved_status();
         let then = if self.dirty() { tr("not saved yet: Ctrl+S saves it, Ctrl+Z goes back.", "pas encore enregistrée : Ctrl+S l'enregistre, Ctrl+Z revient.") } else { tr("it is the code saved in DSS.", "c'est le code enregistré dans DSS.") };
-        let settings = if r.settings_changed { tr(" The recipe's settings (inputs, outputs, parameters) have also changed since: they are not restored.", " Les réglages de la recipe (entrées, sorties, paramètres) ont aussi changé depuis : ils ne sont pas restaurés.") } else { "" };
+        let settings = if r.settings_changed { tr(" The script's settings (inputs, outputs, parameters) have also changed since: they are not restored.", " Les réglages du script (entrées, sorties, paramètres) ont aussi changé depuis : ils ne sont pas restaurés.") } else { "" };
         self.note = (tr(format!("Version of {label} put back in the editor, {then}{settings}"), format!("Version du {label} remise dans l'éditeur, {then}{settings}")), r.settings_changed);
     }
 

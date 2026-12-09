@@ -91,7 +91,7 @@ fn diff_says_what_differs() {
         assert!(joined.contains(want), "{want:?} missing from the reasons: {joined}");
     }
     let r = got["compute_kpi"].reasons.join(" | ");
-    assert!(r.contains("type sql_query ici, python sur prod"), "recipe type = {r:?}");
+    assert!(r.contains("type sql_query ici, python sur prod"), "script type = {r:?}");
 }
 
 /// A dataset never built on one side declares no columns, and reporting that
@@ -111,7 +111,7 @@ fn diff_stops_at_a_different_kind() {
     let there = snap("prod", vec![ObjectState { sub_type: "python".into(), ..obj("x", "recipe") }]);
     let got = &verdicts(&diff_snapshots(&here, &there, DiffOptions::default()))["x"];
     assert!(got.status == DIFF_CHANGED && got.reasons.len() == 1, "x = {got:?}");
-    assert!(got.reasons[0].contains("dataset ici, recipe là-bas"), "reason = {:?}", got.reasons[0]);
+    assert!(got.reasons[0].contains("dataset ici, script là-bas"), "reason = {:?}", got.reasons[0]);
 }
 
 /// The snapshot reads what a comparison can see: the kind, the recipe type,
@@ -222,10 +222,10 @@ async fn compare_code_finds_what_the_listings_cannot_see() {
     .await;
     let v = compare_code(&here, &there, "P", &cols(&["edite", "pareil", "illisible"])).await;
     let e = &v["edite"];
-    assert!(e.differs && e.added == 1 && e.removed == 0, "edited recipe = {e:?}, expected one more line here");
-    assert!(!v["pareil"].differs && v["pareil"].note.is_empty(), "identical recipe = {:?}", v["pareil"]);
+    assert!(e.differs && e.added == 1 && e.removed == 0, "edited script = {e:?}, expected one more line here");
+    assert!(!v["pareil"].differs && v["pareil"].note.is_empty(), "identical script = {:?}", v["pareil"]);
     // Never silently identical: a code that could not be read is said so.
-    assert!(!v["illisible"].differs && v["illisible"].note.contains("non lu"), "unreadable recipe = {:?}", v["illisible"]);
+    assert!(!v["illisible"].differs && v["illisible"].note.contains("non lu"), "unreadable script = {:?}", v["illisible"]);
 }
 
 /// Folding the bulk pass into a comparison already made: a match becomes a
@@ -330,5 +330,5 @@ async fn snapshot_types_recipes_from_the_listing() {
     let s = serve(StatusCode::OK).await.snapshot_flow("P").await.unwrap();
     assert!(s.objects["compute_scores"].sub_type == "python" && s.types_unread.is_empty(), "type = {:?}, unread = {:?}", s.objects["compute_scores"].sub_type, s.types_unread);
     let s = serve(StatusCode::FORBIDDEN).await.snapshot_flow("P").await.unwrap();
-    assert!(!s.types_unread.is_empty(), "an unreadable recipe listing was not said");
+    assert!(!s.types_unread.is_empty(), "an unreadable script listing was not said");
 }

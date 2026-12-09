@@ -4393,7 +4393,7 @@ function zoneHoldParts(z, short = false) {
   if (z.empty) return [tr("empty zone", "zone vide")];
   const parts = [];
   if (z.datasets) parts.push(`${z.datasets} ${short ? "ds" : plural(z.datasets, "dataset")}`);
-  if (z.recipes) parts.push(`${z.recipes} ${short ? "rec" : plural(z.recipes, "recipe")}`);
+  if (z.recipes) parts.push(`${z.recipes} ${short ? "scr" : plural(z.recipes, "script")}`);
   if (z.others) parts.push(`${z.others} ${short ? "obj" : plural(z.others, "objet")}`);
   return parts;
 }

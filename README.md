@@ -27,7 +27,7 @@ every change versioned. One binary, smooth even on flows with thousands of objec
 
 In a web interface, the everyday questions take many clicks and many pages:
 
-> *Where does this column come from? Who changed this recipe?*<br>
+> *Where does this column come from? Who changed this script?*<br>
 > *What will this build rebuild? Is prod the same as dev?*
 
 legato answers them in one window.
@@ -43,7 +43,7 @@ The flow is laid out in Rust and drawn on the GPU.
 <td width="50%" valign="top">
 
 **✏️ Reads and writes**<br>
-Edit recipes, create datasets, move objects between zones, run builds and
+Edit scripts, create datasets, move objects between zones, run builds and
 scenarios.
 
 </td>
@@ -52,7 +52,7 @@ scenarios.
 <td width="50%" valign="top">
 
 **🔀 Dev and prod side by side**<br>
-See what differs between two instances, from a single recipe to a whole
+See what differs between two instances, from a single script to a whole
 project.
 
 </td>
@@ -76,8 +76,8 @@ light what feeds it and what it feeds, then keep only that path.
 
 ### ⌨️ Find anything in a keystroke
 
-<kbd>Ctrl</kbd> <kbd>K</kbd> finds any dataset, recipe, column or scenario and
-flies you to it. Start with <kbd>$</kbd> to search the code of every recipe on
+<kbd>Ctrl</kbd> <kbd>K</kbd> finds any dataset, script, column or scenario and
+flies you to it. Start with <kbd>$</kbd> to search the code of every script on
 the instance.
 
 ![The command palette: a dataset found and flown to, then COUNT(DISTINCT searched in the code](docs/palette.gif)
@@ -86,9 +86,9 @@ the instance.
 
 Completion offers the columns of the tables you read and the project's
 variables, a linter checks as you type, a formatter tidies on demand. Then
-compare what you wrote with the same recipe in prod, before saving anything.
+compare what you wrote with the same script in prod, before saving anything.
 
-![The compute_contrats_enrichis recipe edited: a column, then a project variable completed, then the recipe compared with prod's](docs/editor.gif)
+![The compute_contrats_enrichis script edited: a column, then a project variable completed, then the script compared with prod's](docs/editor.gif)
 
 ### ❄️ Snowflake, straight from the flow
 
@@ -172,7 +172,7 @@ Environment variables override everything: `LEGATO_<INSTANCE>_API_KEY`,
 | <kbd>F</kbd> | Fit the flow to the screen |
 | <kbd>L</kbd> · <kbd>I</kbd> | Frame the object's lineage · isolate it |
 | <kbd>Shift</kbd> <kbd>L</kbd> | Column lineage of the selected dataset |
-| <kbd>E</kbd> | Edit the recipe's code |
+| <kbd>E</kbd> | Edit the script's code |
 | <kbd>Q</kbd> · <kbd>Shift</kbd> <kbd>Q</kbd> | SQL console · on the dataset's Snowflake table |
 | <kbd>B</kbd> · <kbd>Shift</kbd> <kbd>B</kbd> | Build this object · what is missing upstream |
 | <kbd>H</kbd> | Recent changes |

@@ -48,7 +48,7 @@ const WORDS = {
 // being filed under a category this window made up.
 const KINDS = {
   dataset: "Datasets",
-  recipe: "Recipes",
+  recipe: "Scripts",
   managed_folder: "Dossiers",
   saved_model: tr("Models", "Modèles"),
   streaming_endpoint: "Flux",
@@ -176,7 +176,7 @@ function render() {
   const rows = current.objects.filter((o) => o.status !== "same");
   renderKinds(rows);
   if (!rows.length) {
-    el.list.innerHTML = tr(`<li class="diff-empty">Both instances hold the same project, recipe code included.</li>`, `<li class="diff-empty">Les deux instances portent le même projet, code des recipes compris.</li>`);
+    el.list.innerHTML = tr(`<li class="diff-empty">Both instances hold the same project, script code included.</li>`, `<li class="diff-empty">Les deux instances portent le même projet, code des scripts compris.</li>`);
     return;
   }
   const shown = rows.filter((o) => kind === "all" || o.kind === kind);
@@ -192,7 +192,7 @@ function render() {
 // safe to deploy on.
 function codeNote() {
   if (!current.codeRead && !current.codeUnread && !current.codeSkipped) return "";
-  const out = [tr(`Code compared on ${current.codeRead} recipe${current.codeRead > 1 ? "s" : ""}.`, `Code comparé sur ${current.codeRead} recipe${current.codeRead > 1 ? "s" : ""}.`)];
+  const out = [tr(`Code compared on ${current.codeRead} script${current.codeRead > 1 ? "s" : ""}.`, `Code comparé sur ${current.codeRead} script${current.codeRead > 1 ? "s" : ""}.`)];
   if (current.codeUnread) {
     out.push(tr(`${current.codeUnread} whose code could not be read on both sides — it is said on the object's line.`, `${current.codeUnread} dont le code n'a pas pu être lu des deux côtés — c'est dit sur la ligne de l'objet.`));
   }

@@ -96,7 +96,7 @@ impl ZoneGroup {
             return tr("empty zone", "zone vide").into();
         }
         let (d, r, o) = self.counts();
-        [(d, "dataset"), (r, "recipe"), (o, tr("object", "objet"))]
+        [(d, "dataset"), (r, "script"), (o, tr("object", "objet"))]
             .iter()
             .filter(|(n, _)| *n > 0)
             .map(|(n, w)| format!("{n} {w}{}", if *n > 1 { "s" } else { "" }))

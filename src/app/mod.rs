@@ -553,7 +553,7 @@ impl App {
         let command = |label: &str, hint: &'static str, action| Entry { kind: "command", label: label.into(), sub: String::new(), hint, weight: 1.15, pinned: false, action };
         // Not gated on a project: the code search covers the instance.
         out.push(Entry {
-            sub: tr("in the recipes of the whole instance", "dans les recipes de toute l'instance").into(),
+            sub: tr("in the scripts of the whole instance", "dans les scripts de toute l'instance").into(),
             ..command(tr("Search in the code…", "Chercher dans le code…"), "$", PaletteAct::Prefill("$"))
         });
         out.push(command(tr("Light / dark theme", "Thème clair / sombre"), "T", PaletteAct::Theme));
@@ -588,7 +588,7 @@ impl App {
             let light = PaletteAct::Flow(flow::Act::LightCode(res.query.clone(), found, res.matched));
             if res.matched > n {
                 out.push(row(
-                    tr(format!("{} recipes contain « {q} »", res.matched), format!("{} recipes contiennent « {q} »", res.matched)),
+                    tr(format!("{} scripts contain « {q} »", res.matched), format!("{} scripts contiennent « {q} »", res.matched)),
                     tr(format!("the first {n} are listed"), format!("les {n} premières sont listées")),
                     0.5,
                     false,
@@ -597,9 +597,9 @@ impl App {
             }
             if n > 1 {
                 let p = res.progress;
-                let sub = if p.done { String::new() } else { tr(format!("incomplete index: {} of {} recipes", p.read, p.total), format!("index incomplet : {} recipes sur {}", p.read, p.total)) };
+                let sub = if p.done { String::new() } else { tr(format!("incomplete index: {} of {} scripts", p.read, p.total), format!("index incomplet : {} scripts sur {}", p.read, p.total)) };
                 out.push(row(
-                    tr(format!("Light on the flow the {} recipes that contain « {q} »", res.matched), format!("Allumer sur le flow les {} recipes qui contiennent « {q} »", res.matched)),
+                    tr(format!("Light on the flow the {} scripts that contain « {q} »", res.matched), format!("Allumer sur le flow les {} scripts qui contiennent « {q} »", res.matched)),
                     sub,
                     1.0,
                     true,

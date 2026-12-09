@@ -130,7 +130,7 @@ fn summary(message: &str) -> String {
     // Which object was renamed is said: a recipe's file changes when the dataset
     // it writes is renamed, and its list shows that commit too.
     if let Some(m) = RENAMED.captures(message) {
-        let word = if &m[1] == "recipe" { tr("recipe renamed", "recipe renommée") } else { tr("dataset renamed", "dataset renommé") };
+        let word = if &m[1] == "recipe" { tr("script renamed", "script renommé") } else { tr("dataset renamed", "dataset renommé") };
         return format!("{word}{} {} → {}", tr(":", " :"), &m[2], &m[3]);
     }
     message.trim().into()
@@ -413,8 +413,8 @@ pub fn object_files(kind: &str, name: &str, recipe_type: &str) -> (Vec<String>, 
                 return (
                     files,
                     tr(
-                        format!("the code extension of a {recipe_type} recipe is not known here: only its settings are followed"),
-                        format!("l'extension du code d'une recipe {recipe_type} n'est pas connue ici : seuls ses réglages sont suivis"),
+                        format!("the code extension of a {recipe_type} script is not known here: only its settings are followed"),
+                        format!("l'extension du code d'un script {recipe_type} n'est pas connue ici : seuls ses réglages sont suivis"),
                     ),
                 );
             }

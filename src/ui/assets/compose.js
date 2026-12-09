@@ -210,21 +210,21 @@ function renderOutputState() {
   if (found.writtenBy) {
     el.outState.className = "ds-hint warn";
     el.outState.textContent =
-      tr(`${name} already exists and is written by ${found.writtenBy} — DSS accepts only one recipe per dataset. `, `${name} existe déjà et est écrit par ${found.writtenBy} — DSS n'accepte qu'une recipe par dataset. `) +
+      tr(`${name} already exists and is written by ${found.writtenBy} — DSS accepts only one script per dataset. `, `${name} existe déjà et est écrit par ${found.writtenBy} — DSS n'accepte qu'un script par dataset. `) +
       tr(`Delete ${found.writtenBy} first, or pick another name.`, `Supprimez ${found.writtenBy} d'abord, ou choisissez un autre nom.`);
     return;
   }
   el.outState.className = "ds-hint";
   el.outState.textContent =
-    tr(`${name} already exists: this recipe will write it, and its address is not touched.`, `${name} existe déjà : cette recipe l'écrira, et son adresse n'est pas touchée.`);
+    tr(`${name} already exists: this script will write it, and its address is not touched.`, `${name} existe déjà : ce script l'écrira, et son adresse n'est pas touchée.`);
 }
 
 function renderKind() {
   const recipe = state.kind === "recipe";
-  el.title.textContent = recipe ? tr("New recipe", "Nouvelle recipe") : tr("New dataset", "Nouveau dataset");
+  el.title.textContent = recipe ? tr("New script", "Nouveau script") : tr("New dataset", "Nouveau dataset");
   el.inputsSec.hidden = !recipe;
   el.codeSec.hidden = !recipe;
-  el.create.textContent = recipe ? tr("Create the recipe", "Créer la recipe") : tr("Create the dataset", "Créer le dataset");
+  el.create.textContent = recipe ? tr("Create the script", "Créer le script") : tr("Create the dataset", "Créer le dataset");
   for (const btn of el.kind.querySelectorAll(".seg-btn")) {
     btn.setAttribute("aria-pressed", String(btn.dataset.kind === state.kind));
   }
@@ -489,7 +489,7 @@ async function create() {
     return;
   }
   if (state.kind === "recipe" && !state.inputs.length) {
-    setNote(tr("A recipe is created from what it reads: add at least one input.", "Une recipe se crée à partir de ce qu'elle lit : ajoutez au moins une entrée."), "error");
+    setNote(tr("A script is created from what it reads: add at least one input.", "Un script se crée à partir de ce qu'il lit : ajoutez au moins une entrée."), "error");
     return;
   }
 

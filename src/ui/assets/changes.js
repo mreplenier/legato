@@ -31,7 +31,7 @@ const el = {
 
 const KIND_WORDS = { created: tr("created", "créé"), changed: tr("changed", "modifié"), deleted: tr("deleted", "supprimé") };
 const TYPE_WORDS = {
-  DATASET: "dataset", RECIPE: "recipe", SCENARIO: tr("scenario", "scénario"), PROJECT: tr("project", "projet"),
+  DATASET: "dataset", RECIPE: "script", SCENARIO: tr("scenario", "scénario"), PROJECT: tr("project", "projet"),
   MANAGED_FOLDER: "dossier", SAVED_MODEL: tr("model", "modèle"), JUPYTER_NOTEBOOK: "notebook",
 };
 

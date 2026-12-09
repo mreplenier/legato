@@ -274,7 +274,7 @@ function renderSchemaActions() {
     ? refresh
       ? tr("Replacing writes the table's columns, in its order; those the schema already declared keep their comment.", "Remplacer écrit les colonnes de la table, dans son ordre ; celles que le schéma déclarait déjà gardent leur commentaire.")
       : tr("This dataset reads a table nothing in the flow writes: its schema is read again from the table.", "Ce dataset lit une table que rien dans le flow n'écrit : son schéma se relit depuis la table.")
-    : tr("The schema is written by the recipe that produces this dataset.", "Le schéma est écrit par la recipe qui produit ce dataset.");
+    : tr("The schema is written by the script that produces this dataset.", "Le schéma est écrit par le script qui produit ce dataset.");
   el.infer.hidden = !s.editable || !fromTable;
   el.infer.disabled = false;
   el.infer.classList.toggle("armed", !!refresh);
@@ -526,7 +526,7 @@ async function renameDataset(newName) {
     fill(res);
     if (compare) compare = { ...compare, stale: true };
     setStatus("saved", tr("Renamed", "Renommé"));
-    setNote(tr(`${oldName} is now ${newName}. The recipes that read it followed.`, `${oldName} est désormais ${newName}. Les recipes qui le lisent ont suivi.`), "");
+    setNote(tr(`${oldName} is now ${newName}. The scripts that read it followed.`, `${oldName} est désormais ${newName}. Les scripts qui le lisent ont suivi.`), "");
     // Every id in the flow that named this dataset has just changed, so the
     // view is reloaded rather than patched: a graph half-renamed is worse than
     // one second of reloading.

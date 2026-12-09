@@ -157,7 +157,7 @@ impl Compose {
     }
 
     fn title(&self) -> &'static str {
-        if self.kind == "recipe" { tr("New recipe", "Nouvelle recipe") } else { tr("New dataset", "Nouveau dataset") }
+        if self.kind == "recipe" { tr("New script", "Nouveau script") } else { tr("New dataset", "Nouveau dataset") }
     }
 
     /// The badge and the title, cut short of the state and the cross.
@@ -309,7 +309,7 @@ impl Compose {
             return;
         }
         if self.kind == "recipe" && self.inputs.is_empty() {
-            self.note = (tr("A recipe is created from what it reads: add at least one input.", "Une recipe se crée à partir de ce qu'elle lit : ajoutez au moins une entrée.").into(), false);
+            self.note = (tr("A script is created from what it reads: add at least one input.", "Un script se crée à partir de ce qu'il lit : ajoutez au moins une entrée.").into(), false);
             return;
         }
         if let Some((_, by)) = self.found().filter(|f| !f.1.is_empty()) {
@@ -410,14 +410,14 @@ impl Compose {
         let modes = Rect::from_min_max(pos2(head.left(), head.bottom() + 1.0), pos2(head.right(), head.bottom() + 1.0 + 10.0 + 30.0 + 10.0));
         painter.hline(panel.x_range(), modes.bottom(), Stroke::new(1.0, p.border));
         let pressed = if self.kind == "recipe" { 0 } else { 1 };
-        if let Some(k) = form::seg(ui, &painter, p, pos2(modes.left() + 12.0, modes.top() + 10.0), ui.make_persistent_id("cp-kind"), &["Recipe", "Dataset"], pressed, None)
+        if let Some(k) = form::seg(ui, &painter, p, pos2(modes.left() + 12.0, modes.top() + 10.0), ui.make_persistent_id("cp-kind"), &["Script", "Dataset"], pressed, None)
             && k != pressed
         {
             self.switch(server, ui.ctx(), instance, if k == 0 { "recipe" } else { "dataset" });
         }
 
         // `.editor-foot`: the note and Create.
-        let label = if self.kind == "recipe" { tr("Create the recipe", "Créer la recipe") } else { tr("Create the dataset", "Créer le dataset") };
+        let label = if self.kind == "recipe" { tr("Create the script", "Créer le script") } else { tr("Create the dataset", "Créer le dataset") };
         let bw = painter.layout_no_wrap(label.into(), sans(13.0, 500), p.text).size().x + 20.0;
         let inner = panel.width() - 2.0 - 20.0;
         let note_color = if self.note.1 { p.warn } else { p.text_faint };
@@ -546,8 +546,8 @@ impl Compose {
         let name = self.name.trim();
         // `renderOutputState`.
         let state = match &found {
-            Some((_, by)) if !by.is_empty() => Some((tr(format!("{name} already exists and is written by {by} — DSS accepts only one recipe per dataset. Delete {by} first, or pick another name."), format!("{name} existe déjà et est écrit par {by} — DSS n'accepte qu'une recipe par dataset. Supprimez {by} d'abord, ou choisissez un autre nom.")), true)),
-            Some(_) => Some((tr(format!("{name} already exists: this recipe will write it, and its address is not touched."), format!("{name} existe déjà : cette recipe l'écrira, et son adresse n'est pas touchée.")), false)),
+            Some((_, by)) if !by.is_empty() => Some((tr(format!("{name} already exists and is written by {by} — DSS accepts only one script per dataset. Delete {by} first, or pick another name."), format!("{name} existe déjà et est écrit par {by} — DSS n'accepte qu'un script par dataset. Supprimez {by} d'abord, ou choisissez un autre nom.")), true)),
+            Some(_) => Some((tr(format!("{name} already exists: this script will write it, and its address is not touched."), format!("{name} existe déjà : ce script l'écrira, et son adresse n'est pas touchée.")), false)),
             None if recipe && !name.is_empty() => {
                 let ins: Vec<&FlowNode> = self.inputs.iter().filter_map(|id| flow.nodes.iter().find(|n| n.id == *id)).collect();
                 Some((

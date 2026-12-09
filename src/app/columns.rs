@@ -635,7 +635,7 @@ impl Columns {
             parts.push((8.0, LayoutJob::single_section(format!("{side}, {recipe} : {}", e.end.reason), fmt(sans(11.0, 400), p.text_faint)), None));
         }
         if source && !ends.iter().any(|e| e.side == "up") {
-            parts.push((6.0, LayoutJob::single_section(tr("No recipe of the project writes it: it is a source.", "Aucune recipe du projet ne l'écrit : c'est une source.").into(), fmt(sans(11.0, 400), p.text_faint)), None));
+            parts.push((6.0, LayoutJob::single_section(tr("No script of the project writes it: it is a source.", "Aucun script du projet ne l'écrit : c'est une source.").into(), fmt(sans(11.0, 400), p.text_faint)), None));
         }
         let hint = if outs > 0 { let s = if outs > 1 { "s" } else { "" }; tr(format!("Feeds {outs} column{s} downstream · "), format!("Alimente {outs} colonne{s} en aval · ")) } else { String::new() };
         parts.push((6.0, LayoutJob::single_section(format!("{hint}{}", tr("click to keep the trace lit", "clic pour garder la trace allumée")), fmt(sans(11.0, 400), p.text_faint)), None));

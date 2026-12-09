@@ -19,7 +19,7 @@ pub(crate) fn golden(name: &str) -> String {
     // reads as legato, and its SQL aliases are app_ (as long, so the columns
     // recorded still fall right). The demo's data (schema dku, dku-datalake)
     // stays.
-    [
+    let out = [
         ("dku_apercu", "app_apercu"),
         ("DKU_APERCU", "APP_APERCU"),
         ("dku_lignes", "app_lignes"),
@@ -31,7 +31,27 @@ pub(crate) fn golden(name: &str) -> String {
         ("content=\\\"dku\\\"", "content=\\\"legato\\\""),
     ]
     .iter()
-    .fold(out, |out, (old, new)| out.replace(old, new))
+    .fold(out, |out, (old, new)| out.replace(old, new));
+    // The interface has called DSS's recipes scripts since December 2026: the
+    // word changes in what this port writes, never in the inputs recorded.
+    let words: &[(&str, &str)] = match name {
+        "doc" => &[
+            (r"(\d+ datasets? · \d+ )recipe(s?)\b", "${1}script$2"),
+            (r"(\d+ datasets? · \d+ )rec…", "${1}scr…"),
+            (r#"(\\u003e|\\u003cth\\u003e|## |\[|\| |\\")Recipe(s?)\b"#, "${1}Script$2"),
+            (r"(\\u003e|\| )recipes( \||\\u003c)", "${1}scripts$2"),
+            ("colonne, recipe…", "colonne, script…"),
+        ],
+        "scope" => &[(r#"(« [^»%"\\]+ » n'est ni une entrée )de la recipe"#, "${1}du script")],
+        "traces" => &[
+            (r"recipe (\w+) : ", "script $1 : "),
+            ("cette recipe", "ce script"),
+            ("à moins de quatre recipes", "à moins de quatre scripts"),
+            ("recipe illisible", "script illisible"),
+        ],
+        _ => &[],
+    };
+    words.iter().fold(out, |out, (old, new)| regex::Regex::new(old).unwrap().replace_all(&out, *new).into_owned())
 }
 
 fn records(raw: &str) -> Vec<Value> {

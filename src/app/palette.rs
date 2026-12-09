@@ -16,11 +16,11 @@ use super::theme::{Palette as Colors, mono, sans};
 pub const KINDS: [(&str, &str, [&str; 2], [&str; 2]); 7] = [
     ("command", ">", ["Commands", "Commandes"], ["No command matches", "Aucune commande ne correspond"]),
     ("dataset", "@", ["Datasets", "Datasets"], ["No dataset matches", "Aucun dataset ne correspond"]),
-    ("recipe", "!", ["Recipes", "Recipes"], ["No recipe matches", "Aucune recipe ne correspond"]),
+    ("recipe", "!", ["Scripts", "Scripts"], ["No script matches", "Aucun script ne correspond"]),
     ("column", ":", ["Columns", "Colonnes"], ["No column matches", "Aucune colonne ne correspond"]),
     ("project", "#", ["Projects", "Projets"], ["No project matches", "Aucun projet ne correspond"]),
     ("scenario", "*", ["Scenarios", "Scénarios"], ["No scenario matches", "Aucun scénario ne correspond"]),
-    ("code", "$", ["Code", "Code"], ["No recipe contains that", "Aucune recipe ne contient ça"]),
+    ("code", "$", ["Code", "Code"], ["No script contains that", "Aucun script ne contient ça"]),
 ];
 
 /// One of the `KINDS` pairs in the interface language.
@@ -346,7 +346,7 @@ impl PaletteState {
             .frame(egui::Frame::NONE)
             .font(sans(14.0, 400))
             .text_color(p.text)
-            .hint_text(egui::RichText::new(tr("A dataset, a recipe, a column, a project, a scenario, a command…", "Un dataset, une recipe, une colonne, un projet, un scénario, une commande…")).font(sans(14.0, 400)).color(p.text_faint))
+            .hint_text(egui::RichText::new(tr("A dataset, a script, a column, a project, a scenario, a command…", "Un dataset, un script, une colonne, un projet, un scénario, une commande…")).font(sans(14.0, 400)).color(p.text_faint))
             .align(egui::Align2::LEFT_CENTER)
             .desired_width(field.width() - 28.0);
         let mut resp = child.put(field.shrink2(vec2(14.0, 0.0)), edit);

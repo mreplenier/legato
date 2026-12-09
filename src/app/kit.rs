@@ -348,15 +348,15 @@ impl Icon {
     fn svg(self) -> (&'static str, f32) {
         match self {
             // legato's mark, index.html's #legato-mark in the dark theme's
-            // tones and then in the light one's (app.css's --mark-*): drawn as
-            // it is, not tinted.
+            // tones and then in the light one's (app.css's --mark-*), 22 px in
+            // its 25 px button: drawn as it is, not tinted.
             Icon::Brand => (
-                r##"<svg width="25" height="25" viewBox="1 1 22 22" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#8f83f6" stroke-width="1.4" stroke-linecap="round"><path d="M9 6.8C12 6.8 12 12 15 12"/><path d="M9 17.2C12 17.2 12 12 15 12"/></g><rect x="3" y="4.6" width="6" height="4.4" rx="1.5" fill="#c3bbff"/><rect x="3" y="15" width="6" height="4.4" rx="1.5" fill="#a397fa"/><rect x="15" y="9.8" width="6" height="4.4" rx="1.5" fill="#8677f2"/></svg>"##,
-                25.0,
+                r##"<svg width="22" height="22" viewBox="1 1 22 22" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#8f83f6" stroke-width="1.4" stroke-linecap="round"><path d="M9 6.8C12 6.8 12 12 15 12"/><path d="M9 17.2C12 17.2 12 12 15 12"/></g><rect x="3" y="4.6" width="6" height="4.4" rx="1.5" fill="#c3bbff"/><rect x="3" y="15" width="6" height="4.4" rx="1.5" fill="#a397fa"/><rect x="15" y="9.8" width="6" height="4.4" rx="1.5" fill="#8677f2"/></svg>"##,
+                22.0,
             ),
             Icon::BrandLight => (
-                r##"<svg width="25" height="25" viewBox="1 1 22 22" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#9d92f2" stroke-width="1.4" stroke-linecap="round"><path d="M9 6.8C12 6.8 12 12 15 12"/><path d="M9 17.2C12 17.2 12 12 15 12"/></g><rect x="3" y="4.6" width="6" height="4.4" rx="1.5" fill="#8b7cf0"/><rect x="3" y="15" width="6" height="4.4" rx="1.5" fill="#6f5fe3"/><rect x="15" y="9.8" width="6" height="4.4" rx="1.5" fill="#5340c4"/></svg>"##,
-                25.0,
+                r##"<svg width="22" height="22" viewBox="1 1 22 22" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#9d92f2" stroke-width="1.4" stroke-linecap="round"><path d="M9 6.8C12 6.8 12 12 15 12"/><path d="M9 17.2C12 17.2 12 12 15 12"/></g><rect x="3" y="4.6" width="6" height="4.4" rx="1.5" fill="#8b7cf0"/><rect x="3" y="15" width="6" height="4.4" rx="1.5" fill="#6f5fe3"/><rect x="15" y="9.8" width="6" height="4.4" rx="1.5" fill="#5340c4"/></svg>"##,
+                22.0,
             ),
             Icon::Compare => (
                 r#"<svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2.5 5.5h10M10 3l2.5 2.5L10 8M13.5 10.5h-10M6 8l-2.5 2.5L6 13" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>"#,

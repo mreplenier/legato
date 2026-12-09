@@ -125,8 +125,8 @@ fn plan_tour(g: &Graph, schemas: Result<&[DatasetSchema], String>) -> Vec<TourSt
         id: "canvas",
         title: tr("The project's flow", "Le flow du projet"),
         body: tr(
-            "It reads from left to right, in the order everything is computed. From afar, these are its zones; the wheel zooms down to datasets and recipes, a drag moves. Press [F] to put everything back on screen.",
-            "Il se lit de gauche à droite, dans l'ordre où tout se calcule. De loin, ce sont ses zones ; la molette zoome jusqu'aux datasets et aux recipes, un glisser déplace. Appuyez sur [F] pour tout remettre à l'écran.",
+            "It reads from left to right, in the order everything is computed. From afar, these are its zones; the wheel zooms down to datasets and scripts, a drag moves. Press [F] to put everything back on screen.",
+            "Il se lit de gauche à droite, dans l'ordre où tout se calcule. De loin, ce sont ses zones ; la molette zoome jusqu'aux datasets et aux scripts, un glisser déplace. Appuyez sur [F] pour tout remettre à l'écran.",
         )
         .into(),
         r#await: "fit",
@@ -181,14 +181,14 @@ fn plan_tour(g: &Graph, schemas: Result<&[DatasetSchema], String>) -> Vec<TourSt
     let mut col = TourStep { id: "columns", title: tr("Follow the columns", "Suivre les colonnes"), r#await: "shown:#columns", ..Default::default() };
     match &columns {
         Err(why) => {
-            col.body = tr("[Shift+L] opens a dataset's column lineage: where each comes from, through which recipe.", "[Maj+L] ouvre le lineage des colonnes d'un dataset : d'où vient chacune, par quelle recipe.").into();
+            col.body = tr("[Shift+L] opens a dataset's column lineage: where each comes from, through which script.", "[Maj+L] ouvre le lineage des colonnes d'un dataset : d'où vient chacune, par quel script.").into();
             col.missing = why.clone();
         }
         Ok(id) => {
             let name = name_mark(g, id);
             col.body = tr(
-                format!("Select {name} and press [Shift+L]: each of its columns, where it comes from and through which recipe. What reading the SQL could not settle is said, not guessed."),
-                format!("Sélectionnez {name} et appuyez sur [Maj+L] : chacune de ses colonnes, d'où elle vient et par quelle recipe. Ce que la lecture du SQL n'a pas pu trancher est dit, pas deviné."),
+                format!("Select {name} and press [Shift+L]: each of its columns, where it comes from and through which script. What reading the SQL could not settle is said, not guessed."),
+                format!("Sélectionnez {name} et appuyez sur [Maj+L] : chacune de ses colonnes, d'où elle vient et par quel script. Ce que la lecture du SQL n'a pas pu trancher est dit, pas deviné."),
             );
             col.node = id.clone();
         }
@@ -208,8 +208,8 @@ fn plan_tour(g: &Graph, schemas: Result<&[DatasetSchema], String>) -> Vec<TourSt
     let mut edit = TourStep { id: "edit", title: tr("Open the code", "Ouvrir le code"), r#await: "shown:#editor", ..Default::default() };
     match &recipe {
         None => {
-            edit.body = tr("[E] opens the selected recipe's code.", "[E] ouvre le code de la recipe sélectionnée.").into();
-            edit.missing = tr("This project has no code recipe: the editor has nothing to show there.", "Ce projet n'a aucune recipe de code : l'éditeur n'a rien à y montrer.").into();
+            edit.body = tr("[E] opens the selected script's code.", "[E] ouvre le code du script sélectionné.").into();
+            edit.missing = tr("This project has no script with code: the editor has nothing to show there.", "Ce projet n'a aucun script avec du code : l'éditeur n'a rien à y montrer.").into();
         }
         Some(id) => {
             let name = name_mark(g, id);
@@ -444,8 +444,8 @@ fn columns_example(g: &Graph, r: &Reach, schemas: Result<&[DatasetSchema], Strin
     }
     best.map(|(i, ..)| g.nodes[i].id.clone()).ok_or_else(|| {
         tr(
-            "No dataset of this project has a schema on both sides of a recipe: the column lineage has nothing to link.",
-            "Aucun dataset de ce projet n'a de schéma de part et d'autre d'une recipe : le lineage des colonnes n'a rien à relier.",
+            "No dataset of this project has a schema on both sides of a script: the column lineage has nothing to link.",
+            "Aucun dataset de ce projet n'a de schéma de part et d'autre d'un script : le lineage des colonnes n'a rien à relier.",
         )
         .into()
     })
@@ -530,7 +530,7 @@ mod tests {
     fn a_project_without_code_says_so_at_the_edit_step() {
         let steps = plan_tour(&tour_graph(&["a>r_1_join", "r_1_join>b"]), Ok(&[]));
         let edit = step(&steps, "edit");
-        assert!(edit.node.is_empty() && edit.missing.contains("aucune recipe de code"));
+        assert!(edit.node.is_empty() && edit.missing.contains("aucun script avec du code"));
         assert!(!has(&steps, "editor"));
     }
 

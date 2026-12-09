@@ -231,7 +231,7 @@ impl Client {
         // A recipe declares a managed dataset's schema on every build, and would
         // put back over whatever was read here.
         if bool_of(&def, "managed") {
-            bail!("{}", tr(format!("{name} is managed: its schema is the one the recipe writing it computes"), format!("{name} est managé : son schéma est celui que calcule la recipe qui l'écrit")));
+            bail!("{}", tr(format!("{name} is managed: its schema is the one the script writing it computes"), format!("{name} est managé : son schéma est celui que calcule le script qui l'écrit")));
         }
         let mut plan = plan_table(&def, src).map_err(|why| anyhow!(why))?;
         let table = self.table_columns(project_key, &mut plan).await?;
@@ -473,7 +473,7 @@ impl DatasetDiff {
 pub fn edit_recipe_inputs(recipe: &mut Obj, add: &[String], remove: &[String]) -> Result<bool> {
     let outputs = recipe_outputs(recipe);
     if let Some(a) = add.iter().find(|a| outputs.contains(a)) {
-        bail!("{}", tr(format!("{a} is an output of this recipe: it cannot also read it"), format!("{a} est une sortie de cette recipe : elle ne peut pas aussi le lire")));
+        bail!("{}", tr(format!("{a} is an output of this script: it cannot also read it"), format!("{a} est une sortie de ce script : il ne peut pas aussi le lire")));
     }
     let drop: std::collections::HashSet<&str> = remove.iter().map(|r| r.trim()).collect();
     let mut blocks = obj_of(recipe, "inputs").cloned().unwrap_or_default();
@@ -530,7 +530,7 @@ pub fn edit_recipe_inputs(recipe: &mut Obj, add: &[String], remove: &[String]) -
         changed = true;
     }
     if remaining == 0 {
-        bail!("{}", tr("a recipe keeps at least one input: it is defined by what it reads", "une recipe garde au moins une entrée : elle se définit par ce qu'elle lit"));
+        bail!("{}", tr("a script keeps at least one input: it is defined by what it reads", "un script garde au moins une entrée : il se définit par ce qu'il lit"));
     }
     recipe.insert("inputs".into(), Value::Object(blocks));
     Ok(changed)

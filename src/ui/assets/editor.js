@@ -322,7 +322,7 @@ const titleRename = wireInlineRename(el.name, {
   allowed: () => !!current?.settingsEditable,
   name: () => current?.name || "",
   commit: (next) => renameRecipe(next),
-  label: tr("New name of the recipe", "Nouveau nom de la recipe"),
+  label: tr("New name of the script", "Nouveau nom du script"),
 });
 
 async function renameRecipe(newName) {
@@ -710,7 +710,7 @@ async function askLeave(cancellable) {
 function promptLeave(cancellable) {
   return new Promise((resolve) => {
     const { root, note, stay, discard, save: saveBtn } = leave;
-    note.textContent = tr(`The code of ${current?.name || "this recipe"} is not saved in DSS. `, `Le code de ${current?.name || "cette recipe"} n'est pas enregistré dans DSS. `) +
+    note.textContent = tr(`The code of ${current?.name || "this script"} is not saved in DSS. `, `Le code de ${current?.name || "ce script"} n'est pas enregistré dans DSS. `) +
       tr("Saving creates a version in the project's history.", "Enregistrer crée une version dans l'historique du projet.");
     stay.hidden = !cancellable;
     root.hidden = false;
@@ -1427,7 +1427,7 @@ async function restoreVersion(version, label) {
     // Unchanged is about what DSS holds: the field may have been edited since,
     // and then the version is still worth putting back.
     if (res.unchanged && el.code.value === res.code) {
-      setDiffNote(tr("This recipe's code is already this version's: nothing to restore.", "Le code de cette recipe est déjà celui de cette version : rien à restaurer."), "");
+      setDiffNote(tr("This script's code is already this version's: nothing to restore.", "Le code de ce script est déjà celui de cette version : rien à restaurer."), "");
       return;
     }
     morph(() => {
@@ -1437,7 +1437,7 @@ async function restoreVersion(version, label) {
       setDiffNote(
         tr(`Version of ${label} put back in the editor, `, `Version du ${label} remise dans l'éditeur, `) +
         (dirty ? tr("not saved yet: Ctrl+S saves it, Ctrl+Z goes back.", "pas encore enregistrée : Ctrl+S l'enregistre, Ctrl+Z revient.") : tr("it is the code saved in DSS.", "c'est le code enregistré dans DSS.")) +
-        (res.settingsChanged ? tr(" The recipe's settings (inputs, outputs, parameters) have also changed since: they are not restored.", " Les réglages de la recipe (entrées, sorties, paramètres) ont aussi changé depuis : ils ne sont pas restaurés.") : ""),
+        (res.settingsChanged ? tr(" The script's settings (inputs, outputs, parameters) have also changed since: they are not restored.", " Les réglages du script (entrées, sorties, paramètres) ont aussi changé depuis : ils ne sont pas restaurés.") : ""),
         res.settingsChanged ? "warn" : "",
       );
     }, { inPlace: true });

@@ -604,7 +604,7 @@ pub fn recipe_outputs(recipe: &Obj) -> Vec<String> {
 pub fn query_target_of(inputs: &[String], outputs: &[String], defs: &HashMap<String, Obj>) -> Result<QueryTarget> {
     let names = if inputs.is_empty() { outputs } else { inputs };
     if names.is_empty() {
-        bail!("{}", tr("the recipe declares neither input nor output: no connection to run it on", "la recipe ne déclare ni entrée ni sortie : aucune connexion où l'exécuter"));
+        bail!("{}", tr("the script declares neither input nor output: no connection to run it on", "le script ne déclare ni entrée ni sortie : aucune connexion où l'exécuter"));
     }
     let mut target: Option<(String, QueryTarget)> = None;
     let empty = Obj::new();

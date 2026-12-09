@@ -262,7 +262,7 @@ impl Builder<'_> {
             }
         }
         let stat = |v: usize, word: &str, r: &str| Stat { value: v.to_string(), label: noun(v, word), r#ref: r.into(), ..Default::default() };
-        let mut out = vec![stat(datasets, "dataset", DICTIONARY_ID), stat(recipes, "recipe", RECIPES_ID)];
+        let mut out = vec![stat(datasets, "dataset", DICTIONARY_ID), stat(recipes, "script", RECIPES_ID)];
         let z = named_zones(self.res);
         if z > 0 {
             out.push(stat(z, "zone", ZONES_ID));
@@ -391,12 +391,12 @@ impl Builder<'_> {
     /// Every recipe with what it reads and what it writes: the flow's edges, as
     /// a list that can be searched and printed.
     fn recipes(&self) -> Section {
-        let mut s = Section { id: RECIPES_ID.into(), title: "Recipes".into(), ..Default::default() };
+        let mut s = Section { id: RECIPES_ID.into(), title: "Scripts".into(), ..Default::default() };
         let zoned = named_zones(self.res) > 0;
         let mut t = if zoned {
-            table(&["Recipe", tr("Operation", "Opération"), tr("Reads", "Lit"), tr("Writes", "Écrit"), "Zone"], &["name", "op", "name", "name", "text"])
+            table(&["Script", tr("Operation", "Opération"), tr("Reads", "Lit"), tr("Writes", "Écrit"), "Zone"], &["name", "op", "name", "name", "text"])
         } else {
-            table(&["Recipe", tr("Operation", "Opération"), tr("Reads", "Lit"), tr("Writes", "Écrit")], &["name", "op", "name", "name"])
+            table(&["Script", tr("Operation", "Opération"), tr("Reads", "Lit"), tr("Writes", "Écrit")], &["name", "op", "name", "name"])
         };
         for n in self.sorted_nodes(|n| n.kind == NodeKind::Recipe) {
             let mut row = vec![
@@ -412,7 +412,7 @@ impl Builder<'_> {
         }
         s.count = t.rows.len();
         if t.rows.is_empty() {
-            s.blocks.push(Block::Quiet(plain(tr("The project has no recipe.", "Le projet n'a pas de recipe."))));
+            s.blocks.push(Block::Quiet(plain(tr("The project has no script.", "Le projet n'a pas de script."))));
             return s;
         }
         s.blocks.push(Block::Table(t));

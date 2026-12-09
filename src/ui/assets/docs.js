@@ -37,7 +37,7 @@ const FORMATS = {
     contents: [
       [tr("Overview", "Vue d'ensemble"), tr("what the project holds, the map of zones and the whole flow", "ce que le projet contient, la carte des zones et le flow complet")],
       ["Zones", tr("one per zone: its flow, what it receives, what it feeds", "une par zone : son flow, ce qu'elle reçoit, ce qu'elle alimente")],
-      ["Recipes", tr("each with what it reads and what it writes", "chacune avec ce qu'elle lit et ce qu'elle écrit")],
+      ["Scripts", tr("each with what it reads and what it writes", "chacun avec ce qu'il lit et ce qu'il écrit")],
       [tr("Data dictionary", "Dictionnaire de données"), tr("every dataset: storage, description, columns and their comments", "chaque dataset : stockage, description, colonnes et leurs commentaires")],
     ],
   },

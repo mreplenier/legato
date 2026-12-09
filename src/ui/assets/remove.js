@@ -225,8 +225,8 @@ function render(resp) {
   el.go.disabled = false;
   setNote(breaks.length
     ? breaks.length > 1
-      ? tr(`${breaks.length} recipes will keep reading what goes.`, `${breaks.length} recipes continueront de lire ce qui part.`)
-      : tr("1 recipe will keep reading what goes.", "1 recipe continuera de lire ce qui part.")
+      ? tr(`${breaks.length} scripts will keep reading what goes.`, `${breaks.length} scripts continueront de lire ce qui part.`)
+      : tr("1 script will keep reading what goes.", "1 script continuera de lire ce qui part.")
     : "", breaks.length ? "warn" : "");
 }
 

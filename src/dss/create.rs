@@ -213,14 +213,14 @@ impl Client {
     pub async fn create_recipe(&self, project_key: &str, input: &NewRecipe) -> Result<String> {
         let mut name = input.name.trim().to_string();
         if name.is_empty() {
-            bail!("{}", tr("empty recipe name", "nom de recipe vide"));
+            bail!("{}", tr("empty script name", "nom de script vide"));
         }
         valid_name(&name)?;
         if input.r#type.is_empty() {
-            bail!("type de recipe vide");
+            bail!("type de script vide");
         }
         if input.inputs.is_empty() || input.outputs.is_empty() {
-            bail!("{}", tr("a recipe needs at least one input and one output", "une recipe a besoin d'au moins une entrée et une sortie"));
+            bail!("{}", tr("a script needs at least one input and one output", "un script a besoin d'au moins une entrée et une sortie"));
         }
         let body = json!({
             "recipePrototype": {
@@ -245,11 +245,11 @@ impl Client {
         let mut rp: RecipeAndPayload = self
             .recipe(project_key, &name)
             .await
-            .map_err(|e| anyhow!("{}", tr(format!("recipe {name} created, but reading it back failed: {e:#}"), format!("recipe {name} créée, mais sa relecture a échoué: {e:#}"))))?;
+            .map_err(|e| anyhow!("{}", tr(format!("script {name} created, but reading it back failed: {e:#}"), format!("script {name} créé, mais sa relecture a échoué: {e:#}"))))?;
         rp.payload = input.payload.clone();
         self.save_recipe(project_key, &name, &rp)
             .await
-            .map_err(|e| anyhow!("{}", tr(format!("recipe {name} created, but its code was not written: {e:#}"), format!("recipe {name} créée, mais son code n'a pas été écrit: {e:#}"))))?;
+            .map_err(|e| anyhow!("{}", tr(format!("script {name} created, but its code was not written: {e:#}"), format!("script {name} créé, mais son code n'a pas été écrit: {e:#}"))))?;
         Ok(name)
     }
 
@@ -261,7 +261,7 @@ impl Client {
     /// nothing about the dataset is touched — not even its address.
     pub async fn create_derivation(&self, project_key: &str, input: &NewDerivation) -> (String, String, Result<()>) {
         if input.inputs.is_empty() {
-            return (String::new(), String::new(), Err(anyhow!("{}", tr("no input: a recipe is created from what it reads", "aucune entrée : une recipe se crée à partir de ce qu'elle lit"))));
+            return (String::new(), String::new(), Err(anyhow!("{}", tr("no input: a script is created from what it reads", "aucune entrée : un script se crée à partir de ce qu'il lit"))));
         }
         let settings = if input.reuse_output {
             match self.dataset_settings(project_key, input.output.name.trim()).await {

@@ -631,7 +631,7 @@ pub(crate) fn build_targets(g: &Graph, project: &str, r: &str) -> Result<Vec<Bui
         let successors = g.successors();
         refs = g.index(r).map(|i| successors[i].iter().map(|&j| &g.nodes[j]).collect()).unwrap_or_default();
         if refs.is_empty() {
-            return Err(anyhow!("{}", tr(format!("recipe {} writes nothing in this flow", node.name), format!("la recipe {} n'écrit rien dans ce flow", node.name))));
+            return Err(anyhow!("{}", tr(format!("script {} writes nothing in this flow", node.name), format!("le script {} n'écrit rien dans ce flow", node.name))));
         }
     }
     let mut targets = Vec::new();

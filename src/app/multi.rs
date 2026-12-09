@@ -389,7 +389,7 @@ impl Multi {
             y += 14.0;
             section(&painter, p, x, w, y, tr("Create", "Créer"));
             y += 1.0 + 13.0 + LINE + 6.0 + 6.0 + 8.0;
-            let word = if datasets > 1 { tr(format!("New recipe on these {datasets} datasets…"), format!("Nouvelle recipe sur ces {datasets} datasets…")) } else { tr("New recipe on this dataset…", "Nouvelle recipe sur ce dataset…").into() };
+            let word = if datasets > 1 { tr(format!("New script on these {datasets} datasets…"), format!("Nouveau script sur ces {datasets} datasets…")) } else { tr("New script on this dataset…", "Nouveau script sur ce dataset…").into() };
             if quiet_button(ui, &painter, p, Rect::from_min_size(pos2(x, y.round()), vec2(w, 26.0)), "multi-compose", &word, can) {
                 asked = Some(Ask::Compose);
             }

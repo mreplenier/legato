@@ -181,7 +181,7 @@ async fn trace_says_when_a_recipe_is_not_a_query() {
     .await;
     let g = c.flow_graph("P").await.unwrap();
     let tr = trace(&c, &g, "a", "cid").await;
-    assert!(!tr.lost.is_empty(), "a python recipe did not visibly stop the trail");
+    assert!(!tr.lost.is_empty(), "a python script did not visibly stop the trail");
     assert!(tr.lost[0].reason.contains("python"), "reason = {:?}", tr.lost[0].reason);
 }
 
@@ -295,7 +295,7 @@ async fn trace_reads_the_recipes_together() {
     let g = c.flow_graph("P").await.unwrap();
     trace(&c, &g, "mid", "client_id").await;
     let peak = flight.lock().unwrap().1;
-    assert!(peak >= 2, "{peak} recipe read(s) at once: the neighbourhood's recipes must leave together");
+    assert!(peak >= 2, "{peak} script read(s) at once: the neighbourhood's scripts must leave together");
 }
 
 /// `email` is declared by clients alone, so a bare `email` over a join of the
@@ -336,7 +336,7 @@ async fn trace_down_stops_on_an_ambiguous_bare_column() {
     let (c, g) = join_client(r#"SELECT email FROM "DKU"."CLIENTS" c JOIN "DKU"."CONTRATS" k ON c.client_id = k.client_id"#, false).await;
     let tr = trace(&c, &g, "clients", "email").await;
     assert!(tr.steps.is_empty(), "a step was invented: {:?}", tr.steps);
-    assert!(!tr.lost.is_empty(), "the recipe reading the column was passed over");
+    assert!(!tr.lost.is_empty(), "the script reading the column was passed over");
 }
 
 /// A column born in a query is where its trail ends for a good reason, and it
@@ -449,7 +449,7 @@ async fn a_second_trail_does_not_read_the_recipes_again() {
     let (c, g, reads) = counting().await;
     trace(&c, &g, "b", "nb_clients").await;
     let first = reads.load(Ordering::SeqCst);
-    assert!(first > 0, "no recipe read");
+    assert!(first > 0, "no script read");
     let tr = trace(&c, &g, "clients", "client_id").await;
     assert_eq!(reads.load(Ordering::SeqCst), first, "more reads for a second trail");
     // Kept with their sites, not only their queries.
@@ -463,7 +463,7 @@ async fn a_write_to_the_project_makes_the_next_trail_read_again() {
     let first = reads.load(Ordering::SeqCst);
     c.save_recipe("P", "compute_a", &RecipeAndPayload::default()).await.expect("save");
     trace(&c, &g, "b", "nb_clients").await;
-    assert_ne!(reads.load(Ordering::SeqCst), first, "the trail answered with a recipe read before the write");
+    assert_ne!(reads.load(Ordering::SeqCst), first, "the trail answered with a script read before the write");
 }
 
 #[tokio::test]
@@ -473,7 +473,7 @@ async fn a_reload_makes_the_next_trail_read_again() {
     let first = reads.load(Ordering::SeqCst);
     let _ = crate::dss::fresh(c.list_datasets("P")).await;
     trace(&c, &g, "b", "nb_clients").await;
-    assert_ne!(reads.load(Ordering::SeqCst), first, "a reload did not forget the recipes read");
+    assert_ne!(reads.load(Ordering::SeqCst), first, "a reload did not forget the scripts read");
 }
 
 /// A recipe that cannot be read is crossed by name when a column of the same
@@ -500,7 +500,7 @@ async fn an_unread_recipe_with_no_name_to_match_stays_an_impasse() {
     assert!(tr.steps.is_empty(), "cid has no namesake and was linked:\n{}", steps(&tr));
     assert_eq!(tr.lost.len(), 2, "expected a dead end on each side: {:?}", tr.lost);
     for l in &tr.lost {
-        assert!(l.reason.contains("aucun dataset à moins de quatre recipes"), "the dead end does not say the name was looked for: {:?}", l.reason);
+        assert!(l.reason.contains("aucun dataset à moins de quatre scripts"), "the dead end does not say the name was looked for: {:?}", l.reason);
     }
 }
 

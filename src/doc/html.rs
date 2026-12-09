@@ -28,7 +28,7 @@ const THEME_BUTTON: &str = include_str!("theme.html");
 /// words in French.
 const SNIPPETS_FR: [(&str, &str); 13] = [
     (r#"{g:"Columns","#, r#"{g:"Colonnes","#),
-    (r#"["Recipes","Columns"]"#, r#"["Recipes","Colonnes"]"#),
+    (r#"["Scripts","Columns"]"#, r#"["Scripts","Colonnes"]"#),
     (r#""and "+(l.length-LIMIT)+" more: narrow the search.""#, r#""et "+(l.length-LIMIT)+" autres : précisez la recherche.""#),
     (r#""<span>Full screen</span>";b.title="Open the picture full screen""#, r#""<span>Plein écran</span>";b.title="Ouvrir l'image en plein écran""#),
     (r#""Copy « "+t+" »""#, r#""Copier « "+t+" »""#),
@@ -122,7 +122,7 @@ impl Document {
         let _ = write!(
             b,
             r#"<input id="toc-q" type="search" placeholder="{}" autocomplete="off" spellcheck="false" aria-label="{}"><kbd>/</kbd></label>"#,
-            tr("Dataset, column, recipe…", "Dataset, colonne, recipe…"),
+            tr("Dataset, column, script…", "Dataset, colonne, script…"),
             tr("Search the documentation", "Rechercher dans la documentation")
         );
         b.push_str(r#"<ol class="toc-list">"#);

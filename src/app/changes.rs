@@ -80,7 +80,7 @@ fn kind_word(k: &str) -> &str {
 fn type_word(t: &str) -> String {
     match t {
         "DATASET" => "dataset".into(),
-        "RECIPE" => "recipe".into(),
+        "RECIPE" => "script".into(),
         "SCENARIO" => tr("scenario", "scénario").into(),
         "PROJECT" => tr("project", "projet").into(),
         "MANAGED_FOLDER" => tr("folder", "dossier").into(),

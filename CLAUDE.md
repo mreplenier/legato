@@ -33,6 +33,10 @@ is a chance to optimise with what Rust allows.
   carries both, `tr("Delete", "Supprimer")` (`src/i18n.rs`, `i18n.js` for the
   web page). Tests run in French, the language the golden files were recorded
   in.
+- The interface says « script » (« un script », masculine) for what DSS calls
+  a recipe, in both languages; the code, the API and DSS's own messages keep
+  `recipe`. The golden files keep Go's word: `golden()` in
+  `src/dss/golden.rs` maps it on reading.
 - Commits on `main`, the only branch, messages prefixed `feat:` / `fix:`; the
   Go stays readable at the `go` tag.
 - Pure logic checked by golden files (`testdata/golden`, recorded from Go);

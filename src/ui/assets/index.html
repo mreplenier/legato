@@ -58,7 +58,7 @@
          the instance, the project. -->
     <div class="island island-where">
     <button id="home-btn" class="brand" type="button" title="Home" aria-label="Home">
-      <svg width="25" height="25" aria-hidden="true"><use href="#legato-mark"/></svg>
+      <svg width="22" height="22" aria-hidden="true"><use href="#legato-mark"/></svg>
     </button>
     <!-- The app's name, the root of the path: legato / instance / project. -->
     <span class="brand-name">legato</span>
@@ -802,7 +802,7 @@
       <div id="multi-compose-box" class="build">
         <span class="lineage-label">Create</span>
         <button id="multi-compose" class="btn multi-go" type="button"
-                title="A recipe that reads the selected datasets (N)"></button>
+                title="A script that reads the selected datasets (N)"></button>
       </div>
 
       <div id="multi-storage-box" class="build">
@@ -855,15 +855,15 @@
            aria-label="Compare this code with another instance" hidden>
         <button id="editor-mode-code" class="seg-btn" type="button" aria-pressed="true">Code</button>
         <button id="editor-mode-settings" class="seg-btn" type="button" aria-pressed="false"
-                title="The recipe&#x27;s name, description and tags (S)">Settings</button>
+                title="The script&#x27;s name, description and tags (S)">Settings</button>
         <button id="editor-mode-result" class="seg-btn" type="button" aria-pressed="false" hidden>Result</button>
         <button id="editor-mode-history" class="seg-btn" type="button" aria-pressed="false"
-                title="This recipe&#x27;s saves, who made them, and what each one changed">History</button>
+                title="This script&#x27;s saves, who made them, and what each one changed">History</button>
         <button id="editor-mode-diff" class="seg-btn" type="button" aria-pressed="false">Compare</button>
       </div>
       <span id="editor-status" class="save-state"></span>
-      <button id="editor-aside" class="btn-icon" type="button" hidden aria-label="Keep this recipe beside"
-              title="Keep this recipe beside, read-only, to open another in the editor (Shift+E)">
+      <button id="editor-aside" class="btn-icon" type="button" hidden aria-label="Keep this script beside"
+              title="Keep this script beside, read-only, to open another in the editor (Shift+E)">
         <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">
           <rect x="1.6" y="2.2" width="4.2" height="8.6" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/>
           <rect x="7.2" y="2.2" width="4.2" height="8.6" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/>
@@ -896,7 +896,7 @@
           <div id="editor-gutter" class="editor-gutter" aria-hidden="true"><div></div></div>
           <pre id="editor-highlight" class="editor-code editor-highlight" aria-hidden="true"><code></code></pre>
           <textarea id="editor-code" class="editor-code" spellcheck="false" autocomplete="off"
-                    autocapitalize="off" wrap="off" aria-label="The recipe&#x27;s code"></textarea>
+                    autocapitalize="off" wrap="off" aria-label="The script&#x27;s code"></textarea>
           <!-- The comparison takes the code's place rather than opening beside it:
                the aside is 420 px, two columns would fall to 200 and the SQL would
                wrap everywhere. The syntax colours are kept, and the backgrounds carry
@@ -925,7 +925,7 @@
               <h4 class="ds-legend">Description</h4>
               <div class="field">
                 <textarea id="rs-desc" class="input ds-textarea" rows="2" spellcheck="false"
-                          placeholder="What is this recipe for?"></textarea>
+                          placeholder="What is this script for?"></textarea>
               </div>
               <div class="field">
                 <label class="field-label" for="rs-tags">Tags</label>
@@ -1015,7 +1015,7 @@
         <button id="editor-format" class="btn btn-quiet" type="button" hidden
                 title="Keyword case and trailing spaces, as the settings say (Ctrl+Shift+F)">Format</button>
         <button id="editor-columns" class="btn btn-quiet" type="button" hidden
-                title="The column lineage of what this recipe writes, beside the code (Shift+L outside the field)">Columns</button>
+                title="The column lineage of what this script writes, beside the code (Shift+L outside the field)">Columns</button>
         <button id="editor-run" class="btn" type="button" hidden
                 title="Run the query and see its first rows (Ctrl+Enter)">Run</button>
         <a id="editor-open" class="btn btn-quiet" target="_blank" rel="noopener">Open in DSS</a>
@@ -1028,21 +1028,21 @@
        it. Not a second editor: its code cannot be changed, and it stays in
        place when the editor changes recipe or closes. Stuck to the left edge
        of what holds the right-hand slot (reference.js). -->
-  <aside id="reference" class="reference" hidden aria-label="Reference recipe">
+  <aside id="reference" class="reference" hidden aria-label="Reference script">
     <div class="slot-grip" data-slot="ref" role="separator" aria-orientation="vertical"
          title="Drag to widen · double-click to go back to the default"></div>
     <header class="editor-head">
       <span id="reference-type" class="badge"></span>
       <h3 id="reference-name" class="editor-name"></h3>
       <button id="reference-swap" class="btn btn-quiet btn-tiny" type="button" disabled
-              title="Edit this recipe, and keep beside the one in the editor">Edit</button>
-      <button id="reference-refresh" class="btn-icon" type="button" aria-label="Read the recipe again"
+              title="Edit this script, and keep beside the one in the editor">Edit</button>
+      <button id="reference-refresh" class="btn-icon" type="button" aria-label="Read the script again"
               title="Read again from DSS">
         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
           <path d="M10 6a4 4 0 1 1-1.2-2.8M10 1.8v2.4H7.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </button>
-      <button id="reference-close" class="btn-icon" type="button" aria-label="Close the recipe beside">
+      <button id="reference-close" class="btn-icon" type="button" aria-label="Close the script beside">
         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
           <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
         </svg>
@@ -1052,7 +1052,7 @@
       <div id="reference-gutter" class="editor-gutter" aria-hidden="true"><div></div></div>
       <pre id="reference-highlight" class="editor-code editor-highlight" aria-hidden="true"><code></code></pre>
       <textarea id="reference-code" class="editor-code" readonly spellcheck="false" autocomplete="off"
-                autocapitalize="off" wrap="off" aria-label="The code of the recipe beside"></textarea>
+                autocapitalize="off" wrap="off" aria-label="The code of the script beside"></textarea>
     </div>
     <footer class="editor-foot">
       <span id="reference-note" class="editor-note"></span>
@@ -1111,7 +1111,7 @@
             <input id="ds-name" class="input mono" spellcheck="false" autocomplete="off">
             <button id="ds-rename" class="btn btn-tiny" type="button" disabled>Rename</button>
           </div>
-          <p class="ds-hint">Renaming also rewrites the recipes that read or write this dataset.</p>
+          <p class="ds-hint">Renaming also rewrites the scripts that read or write this dataset.</p>
         </div>
       </section>
 
@@ -1144,7 +1144,7 @@
       <section class="ds-section">
         <h4 class="ds-legend">Columns <span id="ds-col-count" class="ds-count"></span></h4>
         <ul id="ds-columns" class="ds-columns"></ul>
-        <p id="ds-col-hint" class="ds-hint">The schema is written by the recipe that produces this dataset.</p>
+        <p id="ds-col-hint" class="ds-hint">The schema is written by the script that produces this dataset.</p>
         <!-- Reading again a table that changed replaces a schema: the first press
              shows what would change, in the list itself, and only the second writes
              it. -->
@@ -1181,7 +1181,7 @@
     </header>
     <div class="ds-body">
       <section class="ds-section">
-        <h4 class="ds-legend">What a recipe sees <span id="vars-count" class="ds-count"></span></h4>
+        <h4 class="ds-legend">What a script sees <span id="vars-count" class="ds-count"></span></h4>
         <ul id="vars-rows" class="vars-list"></ul>
         <p id="vars-instance" class="ds-hint" hidden></p>
       </section>
@@ -1270,7 +1270,7 @@
   <aside id="compose" class="editor compose" hidden>
     <header class="editor-head">
       <span id="cp-badge" class="badge">new</span>
-      <h3 id="cp-title" class="editor-name">New recipe</h3>
+      <h3 id="cp-title" class="editor-name">New script</h3>
       <span id="cp-status" class="save-state"></span>
       <button id="cp-close" class="btn-icon" aria-label="Close the composer">
         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
@@ -1282,7 +1282,7 @@
     <div class="cp-modes">
       <div id="cp-kind" class="seg" role="group" aria-label="What is created">
         <button class="seg-btn" type="button" data-kind="recipe" aria-pressed="true"
-                title="An operation and the table it writes">Recipe</button>
+                title="An operation and the table it writes">Script</button>
         <button class="seg-btn" type="button" data-kind="dataset" aria-pressed="false"
                 title="A table that already exists on a connection">Dataset</button>
       </div>
@@ -1322,7 +1322,7 @@
           <div id="cp-gutter" class="editor-gutter" aria-hidden="true"><div></div></div>
           <pre id="cp-highlight" class="editor-code editor-highlight" aria-hidden="true"><code></code></pre>
           <textarea id="cp-code" class="editor-code" spellcheck="false" autocomplete="off"
-                    autocapitalize="off" wrap="off" aria-label="Code of the recipe to create"></textarea>
+                    autocapitalize="off" wrap="off" aria-label="Code of the script to create"></textarea>
         </div>
       </section>
     </div>
@@ -1365,7 +1365,7 @@
       <section id="rm-breaks-sec" class="ds-section" hidden>
         <h4 class="ds-legend">What breaks <span id="rm-breaks-count" class="ds-count"></span></h4>
         <ul id="rm-breaks" class="rm-list"></ul>
-        <p class="ds-hint">These recipes will read something that will no longer exist. They stay in place.</p>
+        <p class="ds-hint">These scripts will read something that will no longer exist. They stay in place.</p>
       </section>
 
       <section id="rm-orphans-sec" class="ds-section" hidden>
@@ -1457,7 +1457,7 @@
 <div id="palette" class="palette" hidden>
   <div class="palette-inner">
     <input id="palette-input" class="palette-input" type="text"
-           placeholder="A dataset, a recipe, a column, a project, a scenario, a command…"
+           placeholder="A dataset, a script, a column, a project, a scenario, a command…"
            autocomplete="off" spellcheck="false" aria-label="Search">
     <div id="palette-kinds" class="seg seg-compact palette-kinds" role="group"
          aria-label="Search scope"></div>
@@ -1590,7 +1590,7 @@
       <section class="sheet-section">
         <h3>Snowflake direct</h3>
         <p class="sheet-note">
-          Read the datasets of the DSS connections named here directly in Snowflake, with your token, rather than through DSS: preview, filters, sorts, counts and recipe runs. Read-only; the rights are the token's.
+          Read the datasets of the DSS connections named here directly in Snowflake, with your token, rather than through DSS: preview, filters, sorts, counts and script runs. Read-only; the rights are the token's.
         </p>
         <div class="field-group">
           <div class="field-group-title">Connection</div>

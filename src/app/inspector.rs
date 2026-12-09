@@ -489,7 +489,7 @@ fn inputs(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, f: &FlowRespo
                 asked = Some(Ask::Inputs { add: vec![], remove: vec![r.to_string()] });
             } else if d.clicked() {
                 edit.armed = Some((r.to_string(), now));
-                edit.note = Some((tr(format!("Click × again to remove {r} from the recipe's inputs. Its code is not changed."), format!("Cliquer encore sur × pour retirer {r} des entrées de la recipe. Son code n'est pas modifié.")), Tone::Failed));
+                edit.note = Some((tr(format!("Click × again to remove {r} from the script's inputs. Its code is not changed."), format!("Cliquer encore sur × pour retirer {r} des entrées du script. Son code n'est pas modifié.")), Tone::Failed));
             }
         }
         y += row_h + 1.0;
@@ -841,7 +841,7 @@ fn build(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, x: f32, w: f32
             (t.to_string(), color)
         })
         // `buildability`'s word for a recipe, until a build says more.
-        .or_else(|| (n.kind == "recipe").then(|| (tr("Builds what this recipe writes.", "Construit ce que cette recipe écrit.").to_string(), p.text_dim)))
+        .or_else(|| (n.kind == "recipe").then(|| (tr("Builds what this script writes.", "Construit ce que ce script écrit.").to_string(), p.text_dim)))
     };
     let note_lines = note.as_ref().map(|(t, _)| soft_wrap(painter, t, &sans(12.0, 400), w)).unwrap_or_default();
     let note_h = if note_lines.is_empty() { 0.0 } else { 6.0 + LINE * note_lines.len() as f32 };

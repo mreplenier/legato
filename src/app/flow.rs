@@ -1478,7 +1478,7 @@ impl FlowView {
                 // made selected and brought to the middle.
                 Some(super::compose::Ask::Created(r)) => {
                     self.toast = Some(if r.reused {
-                        tr(format!("{} created, it writes {}", r.recipe, r.name), format!("{} créée, elle écrit {}", r.recipe, r.name))
+                        tr(format!("{} created, it writes {}", r.recipe, r.name), format!("{} créé, il écrit {}", r.recipe, r.name))
                     } else if !r.recipe.is_empty() {
                         tr(format!("{} and {} created", r.name, r.recipe), format!("{} et {} créés", r.name, r.recipe))
                     } else if !r.schema_note.is_empty() {
@@ -2193,7 +2193,7 @@ impl FlowView {
             if n.kind == "recipe" {
                 add(tr("Edit the code", "Éditer le code"), "E", Act::Edit, &n.name);
                 add(tr("Open beside the editor", "Ouvrir à côté de l'éditeur"), "⇧E", Act::Beside, &n.name);
-                add(tr("Recipe settings", "Réglages de la recipe"), "S", Act::RecipeSettings, &n.name);
+                add(tr("Script settings", "Réglages du script"), "S", Act::RecipeSettings, &n.name);
             }
             if n.kind == "dataset" && n.foreign.is_empty() {
                 add(tr("Dataset settings", "Réglages du dataset"), "S", Act::DatasetSettings, &n.name);
@@ -2202,7 +2202,7 @@ impl FlowView {
                 if n.sub_type == "Snowflake" {
                     add(tr("Query in the SQL console", "Interroger dans la console SQL"), "", Act::Query(n.name.clone()), &n.name);
                 }
-                add(tr("New recipe from here", "Nouvelle recipe à partir d'ici"), "N", Act::Compose("recipe"), &n.name);
+                add(tr("New script from here", "Nouveau script à partir d'ici"), "N", Act::Compose("recipe"), &n.name);
             }
             if n.foreign.is_empty() && (n.kind == "recipe" || n.kind == "dataset") {
                 add(tr("Rename…", "Renommer…"), "F2", Act::Rename, &n.name);
@@ -2790,7 +2790,7 @@ impl FlowView {
         use kit::Entry;
         let item = |label: &str, hint: &str| Entry::Item { label: label.into(), hint: hint.into(), disabled: false };
         let new_ones = |out: &mut Vec<(Entry, Option<(bool, Pick)>)>| {
-            out.push((item(tr("New recipe", "Nouvelle recipe"), "N"), Some((false, Pick::Act(Act::Compose("recipe"))))));
+            out.push((item(tr("New script", "Nouveau script"), "N"), Some((false, Pick::Act(Act::Compose("recipe"))))));
             out.push((item(tr("New dataset", "Nouveau dataset"), "⇧N"), Some((false, Pick::Act(Act::Compose("dataset"))))));
         };
         let mut out: Vec<(Entry, Option<(bool, Pick)>)> = vec![];
@@ -2803,7 +2803,7 @@ impl FlowView {
             let datasets = m.ids.iter().filter(|id| flow.nodes.iter().any(|x| &x.id == *id && x.kind == "dataset" && x.foreign.is_empty())).count();
             out.push((Entry::Head(tr(format!("{n} objects selected"), format!("{n} objets sélectionnés"))), None));
             if datasets > 0 {
-                let label = if datasets > 1 { tr(format!("New recipe on these {datasets} datasets"), format!("Nouvelle recipe sur ces {datasets} datasets")) } else { tr("New recipe on this dataset", "Nouvelle recipe sur ce dataset").into() };
+                let label = if datasets > 1 { tr(format!("New script on these {datasets} datasets"), format!("Nouveau script sur ces {datasets} datasets")) } else { tr("New script on this dataset", "Nouveau script sur ce dataset").into() };
                 out.push((item(&label, "N"), Some((false, Pick::Act(Act::Compose("recipe"))))));
             }
             out.push((item(tr("Build what is missing…", "Construire ce qui manque…"), "⇧B"), Some((false, Pick::Act(Act::Build(crate::dss::build::BuildMode::Missing))))));
@@ -2833,7 +2833,7 @@ impl FlowView {
             if n.kind == "recipe" {
                 out.push((item(tr("Edit the code", "Éditer le code"), "E"), Some((true, Pick::Edit))));
                 out.push((item(tr("Open beside", "Ouvrir à côté"), "⇧E"), Some((false, Pick::Beside))));
-                out.push((item(tr("Recipe settings", "Réglages de la recipe"), "S"), Some((true, Pick::RecipeSettings))));
+                out.push((item(tr("Script settings", "Réglages du script"), "S"), Some((true, Pick::RecipeSettings))));
             }
             if n.kind == "dataset" && local {
                 out.push((item(tr("Dataset settings", "Réglages du dataset"), "S"), Some((true, Pick::DatasetSettings))));
@@ -2841,7 +2841,7 @@ impl FlowView {
                 if n.sub_type == "Snowflake" {
                     out.push((item(tr("Query…", "Interroger…"), "⇧Q"), Some((false, Pick::Act(Act::Query(n.name.clone()))))));
                 }
-                out.push((item(tr("New recipe from here", "Nouvelle recipe à partir d'ici"), "N"), Some((true, Pick::Act(Act::Compose("recipe"))))));
+                out.push((item(tr("New script from here", "Nouveau script à partir d'ici"), "N"), Some((true, Pick::Act(Act::Compose("recipe"))))));
             }
             if local && (n.kind == "recipe" || n.kind == "dataset") {
                 out.push((item(tr("Rename…", "Renommer…"), "F2"), Some((true, Pick::Act(Act::Rename)))));

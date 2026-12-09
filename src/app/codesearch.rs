@@ -65,7 +65,7 @@ impl CodeSearch {
                 } else if p.total == 0 {
                     Some(tr("Reading the instance's code…", "Lecture du code de l'instance…").into())
                 } else {
-                    Some(tr(format!("Indexing: {} of {} recipes read…", p.read, p.total), format!("Indexation en cours : {} recipes sur {} lues…", p.read, p.total)))
+                    Some(tr(format!("Indexing: {} of {} scripts read…", p.read, p.total), format!("Indexation en cours : {} scripts sur {} lus…", p.read, p.total)))
                 }
             }
         }

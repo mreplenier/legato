@@ -286,7 +286,7 @@ impl Variables {
         y += 13.0;
         let rows = self.held.as_ref().map_or(&[][..], |h| h.rows.as_slice());
         let count = if rows.is_empty() { String::new() } else { rows.len().to_string() };
-        form::legend(&painter, p, x, y, tr("What a recipe sees", "Ce qu'une recipe voit"), &count);
+        form::legend(&painter, p, x, y, tr("What a script sees", "Ce qu'un script voit"), &count);
         y += LINE + 9.0;
         if self.held.is_some() && rows.is_empty() {
             painter.text(pos2(x, y + LINE / 2.0), Align2::LEFT_CENTER, tr("No variable defined.", "Aucune variable définie."), sans(12.0, 400), p.text_faint);

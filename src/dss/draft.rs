@@ -57,7 +57,7 @@ impl Client {
     pub async fn draft_derivation(&self, project_key: &str, inputs: &[String]) -> Result<Draft> {
         let inputs = unique_names(inputs);
         if inputs.is_empty() {
-            bail!("{}", tr("no input: a recipe is created from what it reads", "aucune entrée : une recipe se crée à partir de ce qu'elle lit"));
+            bail!("{}", tr("no input: a script is created from what it reads", "aucune entrée : un script se crée à partir de ce qu'il lit"));
         }
         let (known, order) = self.project_datasets(project_key).await?;
         if let Some(missing) = inputs.iter().find(|i| !known.contains_key(*i)) {

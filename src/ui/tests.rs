@@ -470,7 +470,7 @@ fn recipe_dss(writes: Arc<AtomicUsize>) -> Fake {
         let name = path.rsplit('/').next().unwrap_or("").to_string();
         let mut payloads = payloads.lock().unwrap();
         if !payloads.contains_key(&name) {
-            return (StatusCode::NOT_FOUND, r#"{"message":"no such recipe"}"#).into_response();
+            return (StatusCode::NOT_FOUND, r#"{"message":"no such script"}"#).into_response();
         }
         if method == Method::PUT {
             writes.fetch_add(1, Ordering::SeqCst);

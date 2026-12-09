@@ -38,7 +38,7 @@ fn word(status: &str) -> &str {
 fn kind_word(k: &str) -> &str {
     match k {
         "dataset" => "Datasets",
-        "recipe" => "Recipes",
+        "recipe" => "Scripts",
         "managed_folder" => tr("Folders", "Dossiers"),
         "saved_model" => tr("Models", "Modèles"),
         "streaming_endpoint" => tr("Streams", "Flux"),
@@ -230,7 +230,7 @@ impl ProjectDiff {
         }
 
         if rows.is_empty() {
-            y = empty(y, tr("Both instances hold the same project, recipe code included.", "Les deux instances portent le même projet, code des recipes compris."));
+            y = empty(y, tr("Both instances hold the same project, script code included.", "Les deux instances portent le même projet, code des scripts compris."));
             motion::end(ui, pic);
             return y;
         }
@@ -292,7 +292,7 @@ fn code_note(d: &DiffResponse) -> String {
         return String::new();
     }
     let s = if d.code_read > 1 { "s" } else { "" };
-    let mut out = vec![tr(format!("Code compared on {} recipe{s}.", d.code_read), format!("Code comparé sur {} recipe{s}.", d.code_read))];
+    let mut out = vec![tr(format!("Code compared on {} script{s}.", d.code_read), format!("Code comparé sur {} script{s}.", d.code_read))];
     if d.code_unread > 0 {
         out.push(tr(
                 format!("{} whose code could not be read on both sides — it is said on the object's line.", d.code_unread),

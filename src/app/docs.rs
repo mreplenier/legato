@@ -34,7 +34,7 @@ const FORMATS: [(&str, [&str; 2], [&str; 2]); 2] = [
 const CONTENTS: [([&str; 2], [&str; 2]); 4] = [
     (["Overview", "Vue d'ensemble"], ["what the project holds, the map of zones and the whole flow", "ce que le projet contient, la carte des zones et le flow complet"]),
     (["Zones", "Zones"], ["one per zone: its flow, what it receives, what it feeds", "une par zone : son flow, ce qu'elle reçoit, ce qu'elle alimente"]),
-    (["Recipes", "Recipes"], ["each with what it reads and what it writes", "chacune avec ce qu'elle lit et ce qu'elle écrit"]),
+    (["Scripts", "Scripts"], ["each with what it reads and what it writes", "chacun avec ce qu'il lit et ce qu'il écrit"]),
     (["Data dictionary", "Dictionnaire de données"], ["every dataset: storage, description, columns and their comments", "chaque dataset : stockage, description, colonnes et leurs commentaires"]),
 ];
 

@@ -91,7 +91,7 @@ pub(crate) fn uneditable(inst: &Instance, recipe_type: &str) -> Option<String> {
         return Some(reason);
     }
     (!is_code_recipe(recipe_type))
-        .then(|| tr(format!("A {recipe_type} recipe has no code: its payload is a JSON setting, to change in DSS."), format!("Une recipe {recipe_type} n'a pas de code : son payload est un réglage JSON, à modifier dans DSS.")))
+        .then(|| tr(format!("A {recipe_type} script has no code: its payload is a JSON setting, to change in DSS."), format!("Un script {recipe_type} n'a pas de code : son payload est un réglage JSON, à modifier dans DSS.")))
 }
 
 impl Server {

@@ -201,7 +201,7 @@ impl Server {
                 resp.kind = "recipe".into();
                 let inputs = unique_non_empty(&req.inputs);
                 if inputs.is_empty() {
-                    return Err(said(StatusCode::BAD_REQUEST, tr("no input: a recipe is created from what it reads", "aucune entrée : une recipe se crée à partir de ce qu'elle lit")));
+                    return Err(said(StatusCode::BAD_REQUEST, tr("no input: a script is created from what it reads", "aucune entrée : un script se crée à partir de ce qu'il lit")));
                 }
                 let derivation = NewDerivation {
                     inputs,

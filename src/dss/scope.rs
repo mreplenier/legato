@@ -900,8 +900,8 @@ impl<'a> Resolver<'a> {
                     rel.kind = "unknown".into();
                     rel.label = r.table.clone();
                     rel.notes.push(tr(
-                        format!("« {} » is neither an input of the recipe nor a CTE: its columns are unknown.", r.table),
-                        format!("« {} » n'est ni une entrée de la recipe ni une CTE : ses colonnes sont inconnues.", r.table),
+                        format!("« {} » is neither an input of the script nor a CTE: its columns are unknown.", r.table),
+                        format!("« {} » n'est ni une entrée du script ni une CTE : ses colonnes sont inconnues.", r.table),
                     ));
                 }
                 if !r.alias.is_empty() {

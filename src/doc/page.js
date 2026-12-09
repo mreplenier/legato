@@ -9,7 +9,7 @@ var queued=false;addEventListener("scroll",function(){if(!queued){queued=true;re
 
 function fold(s){return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
 var index=[];
-document.querySelectorAll("code.anchor[id^='rc-']").forEach(function(c){var tr=c.closest("tr");index.push({g:"Recipes",n:c.textContent,id:c.id,sub:tr?[].slice.call(tr.cells,1).filter(function(td,i){return i===0||i===3}).map(function(td){return td.textContent.trim()}).join(" · "):""})});
+document.querySelectorAll("code.anchor[id^='rc-']").forEach(function(c){var tr=c.closest("tr");index.push({g:"Scripts",n:c.textContent,id:c.id,sub:tr?[].slice.call(tr.cells,1).filter(function(td,i){return i===0||i===3}).map(function(td){return td.textContent.trim()}).join(" · "):""})});
 document.querySelectorAll(".card.dataset tr[id]").forEach(function(tr){index.push({g:"Columns",n:tr.cells[0].textContent,id:tr.id,sub:tr.closest(".card").querySelector("h3").textContent,c:tr.cells[2]?fold(tr.cells[2].textContent):""})});
 index.forEach(function(e){e.f=fold(e.n)});
 var q=document.getElementById("toc-q"),none=document.querySelector(".toc-none"),hits=document.querySelector(".toc-hits"),LIMIT=40;
@@ -20,7 +20,7 @@ function search(){var v=fold(q.value.trim()),any=false;
 document.querySelectorAll(".toc-list>li").forEach(function(li){var n=0;li.querySelectorAll("li").forEach(function(s){var ok=!v||fold(s.firstChild.dataset.q).indexOf(v)>=0;s.hidden=!ok;if(ok)n++});
 var own=!v||fold(li.firstChild.textContent).indexOf(v)>=0;li.hidden=!(own||n);if(!li.hidden)any=true});
 hits.replaceChildren();if(v){var groups={};index.forEach(function(e){var r=e.f.indexOf(v)===0?0:e.f.indexOf(v)>0?1:e.c&&e.c.indexOf(v)>=0?2:-1;if(r<0)return;(groups[e.g]=groups[e.g]||[]).push({e:e,r:r})});
-["Recipes","Columns"].forEach(function(g){var l=groups[g];if(!l)return;l.sort(function(a,b){return a.r-b.r||a.e.n.length-b.e.n.length});
+["Scripts","Columns"].forEach(function(g){var l=groups[g];if(!l)return;l.sort(function(a,b){return a.r-b.r||a.e.n.length-b.e.n.length});
 var box=document.createElement("div");box.className="hits-g";var h=document.createElement("div");h.className="hits-h";h.textContent=g;var c=document.createElement("span");c.textContent=l.length;h.append(c);box.append(h);
 l.slice(0,LIMIT).forEach(function(x){box.append(hit(x.e,v))});if(l.length>LIMIT){var m=document.createElement("p");m.className="more";m.textContent="and "+(l.length-LIMIT)+" more: narrow the search.";box.append(m)}
 hits.append(box);any=true})}

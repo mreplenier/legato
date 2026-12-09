@@ -216,7 +216,7 @@ function render() {
   el.storage.textContent = tr(`Change the storage of ${datasets > 1 ? `the ${datasets} datasets` : "the dataset"}…`, `Changer le stockage ${datasets > 1 ? `des ${datasets} datasets` : "du dataset"}…`);
   el.composeBox.hidden = !datasets;
   el.compose.disabled = !can;
-  el.compose.textContent = tr(`New recipe on ${datasets > 1 ? `these ${datasets} datasets` : "this dataset"}…`, `Nouvelle recipe sur ${datasets > 1 ? `ces ${datasets} datasets` : "ce dataset"}…`);
+  el.compose.textContent = tr(`New script on ${datasets > 1 ? `these ${datasets} datasets` : "this dataset"}…`, `Nouveau script sur ${datasets > 1 ? `ces ${datasets} datasets` : "ce dataset"}…`);
 }
 
 // ---- zone ----

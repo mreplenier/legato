@@ -226,9 +226,9 @@ impl RemovalPanel {
             if !reason.is_empty() {
                 (reason.clone(), p.warn)
             } else if r.breaks.len() > 1 {
-                (tr(format!("{} recipes will keep reading what goes.", r.breaks.len()), format!("{} recipes continueront de lire ce qui part.", r.breaks.len())), p.warn)
+                (tr(format!("{} scripts will keep reading what goes.", r.breaks.len()), format!("{} scripts continueront de lire ce qui part.", r.breaks.len())), p.warn)
             } else if r.breaks.len() == 1 {
-                (tr("1 recipe will keep reading what goes.", "1 recipe continuera de lire ce qui part.").into(), p.warn)
+                (tr("1 script will keep reading what goes.", "1 script continuera de lire ce qui part.").into(), p.warn)
             } else {
                 (String::new(), p.text_faint)
             }
@@ -302,7 +302,7 @@ fn blocks(r: &Removal) -> Vec<Block> {
         for (i, b) in r.breaks.iter().enumerate() {
             out.push(Block::Item { kind: String::new(), name: b.name.clone(), why: format!("{} {}", tr("reads", "lit"), b.reads.join(", ")), last: i + 1 == n });
         }
-        out.push(Block::Hint(tr("These recipes will read something that will no longer exist. They stay in place.", "Ces recipes liront quelque chose qui n'existera plus. Elles restent en place.")));
+        out.push(Block::Hint(tr("These scripts will read something that will no longer exist. They stay in place.", "Ces scripts liront quelque chose qui n'existera plus. Ils restent en place.")));
         out.push(Block::End(false));
     }
     if !r.orphans.is_empty() {

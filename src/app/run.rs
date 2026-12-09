@@ -288,8 +288,8 @@ impl Run {
                 let n = r.statements.len();
                 let why = &r.why;
                 let said = tr(
-                    format!("This text holds {n} statements. {why} Only one runs here, and the others are not started: if one depends on a statement that creates or sets something, its result will not be the recipe's. Pick which one to read."),
-                    format!("Ce texte contient {n} instructions. {why} Une seule s'exécute ici, et les autres ne sont pas lancées : si l'une dépend d'une instruction qui crée ou règle quelque chose, son résultat ne sera pas celui de la recipe. Choisissez laquelle lire."),
+                    format!("This text holds {n} statements. {why} Only one runs here, and the others are not started: if one depends on a statement that creates or sets something, its result will not be the script's. Pick which one to read."),
+                    format!("Ce texte contient {n} instructions. {why} Une seule s'exécute ici, et les autres ne sont pas lancées : si l'une dépend d'une instruction qui crée ou règle quelque chose, son résultat ne sera pas celui du script. Choisissez laquelle lire."),
                 );
                 y = kit::note(&bp, p, left, y, w, &said, true);
                 // `.ed-stmts`: one button a statement, those that are not a

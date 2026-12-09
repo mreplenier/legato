@@ -209,8 +209,8 @@ impl Server {
                     {
                         let said = dss_message(&e);
                         tr(
-                            format!("This dataset has no schema in DSS — it was never computed — and its table could not be read directly ({why}): DSS does not read its rows ({said}). Computing the schema from the recipe that writes it, or in DSS, will make it readable."),
-                            format!("Ce dataset n'a pas de schéma dans DSS — il n'a jamais été calculé — et sa table ne s'est pas laissé lire directement ({why}) : DSS n'en lit pas les lignes ({said}). Calculer le schéma depuis la recipe qui l'écrit, ou dans DSS, le rendra lisible."),
+                            format!("This dataset has no schema in DSS — it was never computed — and its table could not be read directly ({why}): DSS does not read its rows ({said}). Computing the schema from the script that writes it, or in DSS, will make it readable."),
+                            format!("Ce dataset n'a pas de schéma dans DSS — il n'a jamais été calculé — et sa table ne s'est pas laissé lire directement ({why}) : DSS n'en lit pas les lignes ({said}). Calculer le schéma depuis le script qui l'écrit, ou dans DSS, le rendra lisible."),
                         )
                     },
                 ));

@@ -227,7 +227,7 @@ impl Client {
                     return (name, kept.q.unwrap_or_default(), kept.code);
                 }
                 let (q, code, ok) = match self.recipe(&project, &name).await {
-                    Err(e) => (QueryColumns { reason: tr(format!("unreadable recipe: {e:#}"), format!("recipe illisible : {e:#}")), ..Default::default() }, String::new(), false),
+                    Err(e) => (QueryColumns { reason: tr(format!("unreadable script: {e:#}"), format!("script illisible : {e:#}")), ..Default::default() }, String::new(), false),
                     Ok(rp) => {
                         let (q, code) = query_of(rp.r#type(), &rp.payload);
                         (q, code, true)
@@ -264,11 +264,11 @@ impl Client {
 /// otherwise; with the code the sites are located in.
 pub(crate) fn query_of(ty: &str, payload: &str) -> (QueryColumns, String) {
     if !is_code_recipe(ty) {
-        let reason = tr(format!("{ty} recipe: its settings are not a query"), format!("recipe {ty} : son paramétrage n'est pas une requête"));
+        let reason = tr(format!("{ty} script: its settings are not a query"), format!("script {ty} : son paramétrage n'est pas une requête"));
         return (QueryColumns { reason, ..Default::default() }, String::new());
     }
     if !ty.to_lowercase().contains("sql") {
-        return (QueryColumns { reason: tr(format!("{ty} recipe: it is not SQL"), format!("recipe {ty} : ce n'est pas du SQL")), ..Default::default() }, String::new());
+        return (QueryColumns { reason: tr(format!("{ty} script: it is not SQL"), format!("script {ty} : ce n'est pas du SQL")), ..Default::default() }, String::new());
     }
     (read_query_columns(payload), payload.to_string())
 }
@@ -520,7 +520,7 @@ impl Tracer {
     /// and only the named ones under `a.*`.
     fn star_covers(&self, q: &QueryColumns, inputs: &[String]) -> (Vec<String>, String) {
         if inputs.is_empty() {
-            return (Vec::new(), tr("this recipe reads no dataset of this project", "cette recipe ne lit aucun dataset de ce projet").into());
+            return (Vec::new(), tr("this script reads no dataset of this project", "ce script ne lit aucun dataset de ce projet").into());
         }
         if q.star_bare || q.star_qualifiers.is_empty() {
             return (inputs.to_vec(), String::new());
@@ -539,7 +539,7 @@ impl Tracer {
                 Vec::new(),
                 {
                     let missed = missed.join(", ");
-                    tr(format!("« {missed}.* » matches none of the datasets this recipe reads"), format!("« {missed}.* » ne correspond à aucun des datasets que cette recipe lit"))
+                    tr(format!("« {missed}.* » matches none of the datasets this script reads"), format!("« {missed}.* » ne correspond à aucun des datasets que ce script lit"))
                 },
             );
         }
@@ -847,7 +847,7 @@ impl Tracer {
         }
         if r.qualifier.is_empty() {
             if inputs.is_empty() {
-                return (Vec::new(), String::new(), tr("this recipe reads no dataset of this project", "cette recipe ne lit aucun dataset de ce projet").into());
+                return (Vec::new(), String::new(), tr("this script reads no dataset of this project", "ce script ne lit aucun dataset de ce projet").into());
             }
             return self.resolve_by_schema(q, inputs, &r.column);
         }
@@ -856,7 +856,7 @@ impl Tracer {
             return (
                 Vec::new(),
                 String::new(),
-                tr(format!("« {table} » matches none of the datasets this recipe reads"), format!("« {table} » ne correspond à aucun des datasets que cette recipe lit")),
+                tr(format!("« {table} » matches none of the datasets this script reads"), format!("« {table} » ne correspond à aucun des datasets que ce script lit")),
             );
         }
         (vec![name], String::new(), String::new())
@@ -911,8 +911,8 @@ impl Tracer {
                 {
                     let elsewhere = elsewhere.join(" », « ");
                     tr(
-                        format!("{fail}: none of their schemas declares it, it may come from « {elsewhere} », which is not a dataset of this recipe"),
-                        format!("{fail} : aucun de leurs schémas ne la déclare, elle peut venir de « {elsewhere} », qui n'est pas un dataset de cette recipe"),
+                        format!("{fail}: none of their schemas declares it, it may come from « {elsewhere} », which is not a dataset of this script"),
+                        format!("{fail} : aucun de leurs schémas ne la déclare, elle peut venir de « {elsewhere} », qui n'est pas un dataset de ce script"),
                     )
                 },
             );
@@ -1011,7 +1011,7 @@ fn by_name_note(why: &str, m: &NameMatch, matches: usize) -> String {
 
 /// What an impasse adds when nothing near it has the name.
 fn no_name_note() -> &'static str {
-    tr(" — and no dataset within four recipes has a column of this name", " — et aucun dataset à moins de quatre recipes n'a de colonne de ce nom")
+    tr(" — and no dataset within four scripts has a column of this name", " — et aucun dataset à moins de quatre scripts n'a de colonne de ce nom")
 }
 
 /// The query's account of one of its output columns.
@@ -1251,7 +1251,7 @@ mod tests {
         }
         for (name, r) in p["recipes"].as_object().into_iter().flatten() {
             let (q, code) = match r.get("error") {
-                Some(e) => (QueryColumns { reason: format!("recipe illisible : {}", e.as_str().unwrap()), ..Default::default() }, String::new()),
+                Some(e) => (QueryColumns { reason: format!("script illisible : {}", e.as_str().unwrap()), ..Default::default() }, String::new()),
                 None => query_of(r["type"].as_str().unwrap(), r["payload"].as_str().unwrap()),
             };
             t.queries.insert(name.clone(), Arc::new(q));

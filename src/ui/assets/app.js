@@ -832,7 +832,7 @@ function codeNotice(cs) {
   // Total not yet known: the index exists but has not been told what to read.
   if (p.total === 0) return tr("Reading the instance's code…", "Lecture du code de l'instance…");
   if (p.read >= p.total) return null;
-  return tr(`Indexing: ${p.read} of ${p.total} recipes read…`, `Indexation en cours : ${p.read} recipes sur ${p.total} lues…`);
+  return tr(`Indexing: ${p.read} of ${p.total} scripts read…`, `Indexation en cours : ${p.read} scripts sur ${p.total} lus…`);
 }
 
 // revealRef opens whatever a code hit points at, from wherever the window is:
@@ -1312,7 +1312,7 @@ function buildability(node) {
   if (node.foreign) {
     return [false, tr(`${node.name} belongs to project ${node.foreign}: build it from there.`, `${node.name} appartient au projet ${node.foreign} : à construire depuis là.`)];
   }
-  if (node.kind === "recipe") return [true, tr("Builds what this recipe writes.", "Construit ce que cette recipe écrit.")];
+  if (node.kind === "recipe") return [true, tr("Builds what this script writes.", "Construit ce que ce script écrit.")];
   if (node.kind === "dataset" || node.kind === "managed_folder" ||
       node.kind === "saved_model" || node.kind === "model_evaluation_store") {
     return [true, ""];
@@ -2081,7 +2081,7 @@ function showColCard(info) {
     html += `<div class="cc-stop${e.origin ? " is-origin" : ""}">${e.side === "up" ? "En amont" : "En aval"}, ${recipe} : ${escapeHTML(e.reason)}</div>`;
   }
   if (source && !ends.some((e) => e.side === "up")) {
-    html += tr(`<div class="cc-note">No recipe of the project writes it: it is a source.</div>`, `<div class="cc-note">Aucune recipe du projet ne l'écrit : c'est une source.</div>`);
+    html += tr(`<div class="cc-note">No script of the project writes it: it is a source.</div>`, `<div class="cc-note">Aucun script du projet ne l'écrit : c'est une source.</div>`);
   }
   const hint = outs ? tr(`Feeds ${outs} column${outs > 1 ? "s" : ""} downstream · `, `Alimente ${outs} colonne${outs > 1 ? "s" : ""} en aval · `) : "";
   html += tr(`<div class="cc-hint">${hint}click to keep the trace lit</div>`, `<div class="cc-hint">${hint}clic pour garder la trace allumée</div>`);
@@ -2889,7 +2889,7 @@ function menuItems({ node, zone }) {
       // Reading all of them at once: the recipe a selection of tables asks for
       // is the one that joins or stacks them.
       ...(datasets
-        ? [{ label: datasets > 1 ? tr(`New recipe on these ${datasets} datasets`, `Nouvelle recipe sur ces ${datasets} datasets`) : tr("New recipe on this dataset", "Nouvelle recipe sur ce dataset"), hint: "N", run: () => compose("recipe") }]
+        ? [{ label: datasets > 1 ? tr(`New script on these ${datasets} datasets`, `Nouveau script sur ces ${datasets} datasets`) : tr("New script on this dataset", "Nouveau script sur ce dataset"), hint: "N", run: () => compose("recipe") }]
         : []),
       { label: tr("Build what is missing…", "Construire ce qui manque…"), hint: "⇧B", run: () => buildMulti("RECURSIVE_BUILD") },
       { label: tr("Change zone…", "Changer de zone…"), run: () => focusMultiZone() },
@@ -2959,7 +2959,7 @@ function menuItems({ node, zone }) {
             // Not `on`: it reads the recipe and selects nothing, so that the
             // editor open on another one stays where it is.
             { label: tr("Open beside", "Ouvrir à côté"), hint: "⇧E", run: () => openBeside(node) },
-            { label: tr("Recipe settings", "Réglages de la recipe"), hint: "S", run: on(() => settingsForSelected()) },
+            { label: tr("Script settings", "Réglages du script"), hint: "S", run: on(() => settingsForSelected()) },
           ]
         : []),
       ...(node.kind === "dataset" && !node.foreign
@@ -2972,7 +2972,7 @@ function menuItems({ node, zone }) {
               ? [{ label: tr("Query…", "Interroger…"), hint: "⇧Q", run: () => queryTable(node.name) }]
               : []),
             // Creating, from the object it would read.
-            { label: tr("New recipe from here", "Nouvelle recipe à partir d'ici"), hint: "N", run: on(() => compose("recipe")) },
+            { label: tr("New script from here", "Nouveau script à partir d'ici"), hint: "N", run: on(() => compose("recipe")) },
           ]
         : []),
       // One entry, not a list. The zones of a real project are a dozen lines,
@@ -3017,13 +3017,13 @@ function menuItems({ node, zone }) {
     // offers on the empty canvas: on a zoned project that is nearly all of it.
     if (!view.zoneMode) {
       items.push({ sep: true },
-        { label: tr("New recipe", "Nouvelle recipe"), hint: "N", run: () => compose("recipe") },
+        { label: tr("New script", "Nouveau script"), hint: "N", run: () => compose("recipe") },
         { label: tr("New dataset", "Nouveau dataset"), hint: "⇧N", run: () => compose("dataset") });
     }
     return items;
   }
   return [
-    { label: tr("New recipe", "Nouvelle recipe"), hint: "N", run: () => compose("recipe") },
+    { label: tr("New script", "Nouveau script"), hint: "N", run: () => compose("recipe") },
     { label: tr("New dataset", "Nouveau dataset"), hint: "⇧N", run: () => compose("dataset") },
     { sep: true },
     { label: tr("Fit the view", "Ajuster la vue"), hint: "F", run: () => view.fit() },
@@ -3601,13 +3601,13 @@ function paletteEntries({ kind, q }) {
     if (node.kind === "recipe") {
       add(tr("Edit the code", "Éditer le code"), "E", () => editSelected(), node.name);
       add(tr("Open beside the editor", "Ouvrir à côté de l'éditeur"), "⇧E", () => openBeside(), node.name);
-      add(tr("Recipe settings", "Réglages de la recipe"), "S", () => settingsForSelected(), node.name);
+      add(tr("Script settings", "Réglages du script"), "S", () => settingsForSelected(), node.name);
     }
     if (node.kind === "dataset" && !node.foreign) {
       add(tr("Dataset settings", "Réglages du dataset"), "S", () => settingsForSelected(), node.name);
       add(tr("First rows", "Premières lignes"), "D", () => settingsForSelected({ data: true }), node.name);
       if (node.subType === "Snowflake") add(tr("Query in the SQL console", "Interroger dans la console SQL"), "", () => queryTable(node.name), node.name);
-      add(tr("New recipe from here", "Nouvelle recipe à partir d'ici"), "N", () => compose("recipe"), node.name);
+      add(tr("New script from here", "Nouveau script à partir d'ici"), "N", () => compose("recipe"), node.name);
     }
     if (!node.foreign && (node.kind === "recipe" || node.kind === "dataset")) {
       add(tr("Rename…", "Renommer…"), "F2", () => renameSelected(), node.name);
@@ -3648,7 +3648,7 @@ function paletteEntries({ kind, q }) {
   // Not gated on a project: the code search covers the instance, and it is the
   // one thing here that is worth doing before choosing where to look.
   add(tr("Search in the code…", "Chercher dans le code…"), "$", () => openPalette("$"),
-      tr("in the recipes of the whole instance", "dans les recipes de toute l'instance"));
+      tr("in the scripts of the whole instance", "dans les scripts de toute l'instance"));
   add(tr("Light / dark theme", "Thème clair / sombre"), "T", () => toggleTheme());
   add(tr("Keyboard shortcuts", "Raccourcis clavier"), tr("Ctrl+Shift+?", "Ctrl+Maj+?"), () => openShortcuts());
   add(tr("Guided tour", "Visite guidée"), "", () => beginTour(), tr("the flow, the lineage, the code and the search, on this project", "le flow, le lineage, le code et la recherche, sur ce projet"));
@@ -3724,7 +3724,7 @@ function paletteEntries({ kind, q }) {
     if (res.matched > hits.length) {
       out.push({
         kind: "code",
-        label: tr(`${res.matched} recipes contain « ${q} »`, `${res.matched} recipes contiennent « ${q} »`),
+        label: tr(`${res.matched} scripts contain « ${q} »`, `${res.matched} scripts contiennent « ${q} »`),
         sub: tr(`the first ${hits.length} are listed`, `les ${hits.length} premières sont listées`),
         rank: 0.5,
         run: () => lightCodeHits(res),
@@ -3734,8 +3734,8 @@ function paletteEntries({ kind, q }) {
       out.push({
         kind: "code",
         pinned: true,
-        label: tr(`Light on the flow the ${res.matched} recipes that contain « ${q} »`, `Allumer sur le flow les ${res.matched} recipes qui contiennent « ${q} »`),
-        sub: res.progress.done ? "" : tr(`incomplete index: ${res.progress.read} of ${res.progress.total} recipes`, `index incomplet : ${res.progress.read} recipes sur ${res.progress.total}`),
+        label: tr(`Light on the flow the ${res.matched} scripts that contain « ${q} »`, `Allumer sur le flow les ${res.matched} scripts qui contiennent « ${q} »`),
+        sub: res.progress.done ? "" : tr(`incomplete index: ${res.progress.read} of ${res.progress.total} scripts`, `index incomplet : ${res.progress.read} scripts sur ${res.progress.total}`),
         run: () => lightCodeHits(res),
       });
     }
@@ -4108,7 +4108,7 @@ initComposer({
     // that could not be done the toast says why, in the warning colour.
     toast(
       created.reused
-        ? tr(`${created.recipe} created, it writes ${created.name}`, `${created.recipe} créée, elle écrit ${created.name}`)
+        ? tr(`${created.recipe} created, it writes ${created.name}`, `${created.recipe} créé, il écrit ${created.name}`)
         : created.recipe
         ? tr(`${created.name} and ${created.recipe} created`, `${created.name} et ${created.recipe} créés`)
         : created.schemaNote
@@ -4465,7 +4465,7 @@ el.inputsList.addEventListener("click", (e) => {
     disarmInputs();
     inputsArmed = ref;
     li.classList.add("armed");
-    setInputsNote(tr(`Click × again to remove ${ref} from the recipe's inputs. Its code is not changed.`, `Cliquer encore sur × pour retirer ${ref} des entrées de la recipe. Son code n'est pas modifié.`), "failed");
+    setInputsNote(tr(`Click × again to remove ${ref} from the script's inputs. Its code is not changed.`, `Cliquer encore sur × pour retirer ${ref} des entrées du script. Son code n'est pas modifié.`), "failed");
     inputsArmTimer = setTimeout(() => { disarmInputs(); setInputsNote(""); }, 6000);
     return;
   }

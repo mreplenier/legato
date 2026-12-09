@@ -354,7 +354,10 @@ fn join_or_none(words: &[String]) -> String {
 fn compare(a: &ObjectState, b: &ObjectState, there: &str, opts: DiffOptions) -> Vec<String> {
     if a.kind != b.kind {
         // Two kinds of object sharing a name have nothing else worth comparing.
-        return vec![tr(format!("{} here, {} there", a.kind, b.kind), format!("{} ici, {} là-bas", a.kind, b.kind))];
+        // The interface calls DSS's recipes scripts.
+        let word = |k: &str| if k == "recipe" { "script".to_string() } else { k.to_string() };
+        let (x, y) = (word(&a.kind), word(&b.kind));
+        return vec![tr(format!("{x} here, {y} there"), format!("{x} ici, {y} là-bas"))];
     }
     if a.kind == "scenario" {
         return compare_scenario(a, b, there, opts);

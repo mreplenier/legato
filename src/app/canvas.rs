@@ -821,7 +821,7 @@ fn hold_parts(z: &ZoneBox, short: bool) -> Vec<String> {
         return vec![tr("empty zone", "zone vide").into()];
     }
     let mut out = vec![];
-    for (n, word, abbr) in [(z.datasets, "dataset", "ds"), (z.recipes, "recipe", "rec"), (z.others, tr("object", "objet"), "obj")] {
+    for (n, word, abbr) in [(z.datasets, "dataset", "ds"), (z.recipes, "script", "scr"), (z.others, tr("object", "objet"), "obj")] {
         if n > 0 {
             let w = if short { abbr.to_string() } else if n > 1 { format!("{word}s") } else { word.to_string() };
             out.push(format!("{n} {w}"));

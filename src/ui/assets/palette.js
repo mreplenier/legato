@@ -46,11 +46,11 @@ const el = {
 export const KINDS = [
   { kind: "command", sigil: ">", label: tr("Commands", "Commandes"), empty: tr("No command matches", "Aucune commande ne correspond") },
   { kind: "dataset", sigil: "@", label: "Datasets", empty: tr("No dataset matches", "Aucun dataset ne correspond") },
-  { kind: "recipe", sigil: "!", label: "Recipes", empty: tr("No recipe matches", "Aucune recipe ne correspond") },
+  { kind: "recipe", sigil: "!", label: "Scripts", empty: tr("No script matches", "Aucun script ne correspond") },
   { kind: "column", sigil: ":", label: tr("Columns", "Colonnes"), empty: tr("No column matches", "Aucune colonne ne correspond") },
   { kind: "project", sigil: "#", label: tr("Projects", "Projets"), empty: tr("No project matches", "Aucun projet ne correspond") },
   { kind: "scenario", sigil: "*", label: tr("Scenarios", "Scénarios"), empty: tr("No scenario matches", "Aucun scénario ne correspond") },
-  { kind: "code", sigil: "$", label: "Code", empty: tr("No recipe contains that", "Aucune recipe ne contient ça") },
+  { kind: "code", sigil: "$", label: "Code", empty: tr("No script contains that", "Aucun script ne contient ça") },
 ];
 const BY_SIGIL = new Map(KINDS.map((k) => [k.sigil, k]));
 const BY_KIND = new Map(KINDS.map((k) => [k.kind, k]));

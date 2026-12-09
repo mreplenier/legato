@@ -127,8 +127,8 @@ struct TypedText {
 fn unrunnable(recipe_type: &str) -> Option<String> {
     (recipe_type != "sql_query").then(|| {
         tr(
-            format!("A {recipe_type} recipe does not run here: only sql_query recipes, which are a single read, have a result to show."),
-            format!("Une recipe {recipe_type} ne s'exécute pas ici : seules les recipes sql_query, qui sont une seule lecture, ont un résultat à montrer."),
+            format!("A {recipe_type} script does not run here: only sql_query scripts, which are a single read, have a result to show."),
+            format!("Un script {recipe_type} ne s'exécute pas ici : seuls les scripts sql_query, qui sont une seule lecture, ont un résultat à montrer."),
         )
     })
 }

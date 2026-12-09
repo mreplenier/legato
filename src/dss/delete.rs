@@ -131,7 +131,7 @@ impl Client {
                 bail!("{}", tr(format!("{} belongs to project {}: it is deleted from there", node.name, node.foreign_project), format!("{} appartient au projet {} : il se supprime depuis là-bas", node.name, node.foreign_project)));
             }
             if kind_of(node.kind).is_empty() {
-                bail!("{}", tr(format!("this client can only delete datasets and recipes; {} is a {}", node.name, node.kind), format!("ce client ne sait supprimer que des datasets et des recipes ; {} est un {}", node.name, node.kind)));
+                bail!("{}", tr(format!("this client can only delete datasets and scripts; {} is a {}", node.name, node.kind), format!("ce client ne sait supprimer que des datasets et des scripts ; {} est un {}", node.name, node.kind)));
             }
             set.insert(r.clone());
             asked.push(r.clone());
@@ -219,7 +219,7 @@ impl Client {
             let res = match item.kind.as_str() {
                 "recipe" => self.delete_recipe(project_key, &item.name).await,
                 "dataset" => self.delete_dataset(project_key, &item.name, drop_data && item.managed).await,
-                _ => Err(anyhow!("{}", tr(format!("{}: this client can only delete datasets and recipes", item.name), format!("{} : ce client ne sait supprimer que des datasets et des recipes", item.name)))),
+                _ => Err(anyhow!("{}", tr(format!("{}: this client can only delete datasets and scripts", item.name), format!("{} : ce client ne sait supprimer que des datasets et des scripts", item.name)))),
             };
             match res {
                 // Not found is the state that was being asked for.
