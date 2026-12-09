@@ -7,9 +7,11 @@
 Explore, search, edit and build your data flows in a native window,<br>
 every change versioned. One binary, smooth even on flows with thousands of objects.
 
-![Rust](https://img.shields.io/badge/Rust-2024-dea584?logo=rust&logoColor=white)
-![egui + wgpu](https://img.shields.io/badge/UI-egui%20%2B%20wgpu-5b4fdb)
+![Rust](https://img.shields.io/badge/Rust-dea584?logo=rust&logoColor=white)
 ![Platforms](https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f855a)
+![Status](https://img.shields.io/badge/status-in%20development-5c49c9)
+[![Last commit](https://img.shields.io/github/last-commit/mreplenier/legato?color=2563c9)](https://github.com/mreplenier/legato/commits/main)
+[![License](https://img.shields.io/badge/license-all%20rights%20reserved-6b7078)](LICENSE)
 
 [**Tour**](#a-quick-tour) · [**Get started**](#getting-started) · [**Keys**](#keys-worth-knowing) · [**Roadmap**](#roadmap) · [**Under the hood**](#under-the-hood)
 
