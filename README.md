@@ -51,15 +51,15 @@ scenarios.
 <tr>
 <td width="50%" valign="top">
 
-**🧭 Honest**<br>
-When the server sends incomplete data, legato tells you where it stopped
-reading, rather than showing an empty panel you would take for "nothing there".
+**🔀 Dev and prod side by side**<br>
+See what differs between two instances, from a single recipe to a whole
+project.
 
 </td>
 <td width="50%" valign="top">
 
-**🛟 Safe saves**<br>
-Fields legato does not know about are sent back to the server untouched.
+**🪶 Just an app on your computer**<br>
+Nothing to add to DSS, no admin to ask: paste your API key and go.
 
 </td>
 </tr>
