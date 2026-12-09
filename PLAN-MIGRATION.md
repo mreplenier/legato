@@ -7,19 +7,25 @@ Checking rule: pure logic = golden files (testdata/golden, recorded
 from Go); HTTP server = Go vs Rust JSON diff on the demo DSS; native
 front end = page / window captures compared (method and tools:
 `tools/compare/README.md`).
-Updated: 2026-12-04. Tick as we go.
+Updated: 2026-12-09. Tick as we go.
 Renamed from dku to legato on 2026-12-06 (the name always in lowercase, the user's wish, 2026-12-07; its mark, two cards flowing into one on a night tile, packaging/icon.svg, the bar reading as a path on every page, « [mark] legato / dev ▾ / PROJECT », 2026-12-08, nothing over the greeting): binary `legato`, `LEGATO_*` variables,
 configuration in `~/.config/legato` (the `dku` one is moved over on first launch),
 `legato.*` preferences (the `dku.*` ones carried over), SQL aliases `app_apercu` /
 `app_lignes` (as long as `dku_…`, so the goldens' columns hold; `golden()` and
 `compare.py` read the Go's names as the new ones).
+The interface says « script » for what DSS calls a recipe since 2026-12-09, in both
+languages (« un script », masculine): the code, the API, DSS's own messages (« Saved
+recipe: … », read for the history) and the logs keep `recipe`. The goldens keep Go's
+word, `golden()` maps it on reading for the outputs only (doc, scope, traces); the
+Go/Rust JSON diff now differs by this word in the messages, on purpose. This plan
+still names the screens as the code does (recipe editor, recipe history).
 
 ## Picking up elsewhere
 1. `git clone git@github.com:mreplenier/legato.git` then
    `git tag go 66026fa` (the last Go commit, from which `setup.sh` takes the demo;
    `git worktree add ../dku-go go` to keep the Go beside).
 2. `sh tools/compare/setup.sh`: Go demo, venv, debug build.
-3. `cargo test`: everything passes (183 + 3 on 2026-12-04). On macOS, Rust through
+3. `cargo test`: everything passes (324 + 3 on 2026-12-09). On macOS, Rust through
    `brew install rustup` then `rustup default stable` (cargo in
    `/opt/homebrew/opt/rustup/bin`).
 4. Before building, `df -h .`: the disk is often nearly full. `target/debug/incremental`
@@ -35,8 +41,18 @@ configuration in `~/.config/legato` (the `dku` one is moved over on first launch
    build filmed with `LEGATO_SNAPSHOT_FILM=1 LEGATO_SNAPSHOT_HOLD=1` then `blink.py`: what it
    flags must be looked at frame by frame, a fast motion (camera, layout tween, morph)
    is flagged too.
+6. The README's GIFs: `SF=1 sh tools/compare/fresh.sh && sh tools/compare/readme-gifs.sh`
+   (release build, a real window opens for each film); look at a few frames of each
+   before committing. The dark frames of `theme.gif` show scrambled letters during
+   the wipe: GIF encoding, there before, not the app.
 
-### Where the port stands (2026-12-04)
+### Where the port stands (2026-12-09)
+Since 2026-12-06, outside the port itself: the README rewritten for a visitor (tour
+GIFs, keys, roadmap DSS → dbt → on its own drawn by `readme-roadmap.py`, docs/logo.svg),
+the app's icons (packaging/icon.svg: two cards flowing into one on a night tile), the
+bar's mark with no tile, in each theme's tones, 22 px in its 25 px button (kit.rs
+`Icon::Brand`/`BrandLight`, index.html `#legato-mark`, app.css `--mark-*`), and
+recipe → script in the interface (above).
 Done: all the pure logic, every HTTP route, and every screen of the page in the native
 window (see 4.2). What is left, in the order to take it:
 1. **English captures (4.1bis)**: compared in English — dataset panel (Settings,
