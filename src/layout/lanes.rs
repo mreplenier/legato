@@ -246,3 +246,6 @@ pub(crate) fn fit_lane_headers(lanes: &[LaneGroup], groups: &mut [ZoneGroup], op
     }
     opts.lane_min
 }
+
+#[cfg(test)]
+mod tests;

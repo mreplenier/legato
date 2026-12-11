@@ -434,13 +434,13 @@ fn demo_like() -> Graph {
     g
 }
 
-fn zone_boxes(r: &LayoutResult) -> HashMap<String, ZoneBox> {
+pub(crate) fn zone_boxes(r: &LayoutResult) -> HashMap<String, ZoneBox> {
     r.zones.iter().map(|z| (z.id.clone(), z.clone())).collect()
 }
 
 /// The boxes must not overlap. A zone drawn over its neighbour is worse than no
 /// zone at all: it hides the flow it is supposed to organise.
-fn assert_no_overlap(boxes: &[ZoneBox]) {
+pub(crate) fn assert_no_overlap(boxes: &[ZoneBox]) {
     for (i, a) in boxes.iter().enumerate() {
         for b in &boxes[i + 1..] {
             assert!(
@@ -977,7 +977,7 @@ fn proxies_are_not_objects() {
 /// zone wired into the recipe of the target zone for every pair in links. A pair
 /// given twice is a link that carries two tables. `extra` nodes and edges are
 /// added before the graph is built.
-fn zone_chains(names: &[&str], links: &[(&str, &str)], extra: (Vec<GNode>, Vec<GEdge>)) -> Graph {
+pub(crate) fn zone_chains(names: &[&str], links: &[(&str, &str)], extra: (Vec<GNode>, Vec<GEdge>)) -> Graph {
     let (mut nodes, mut es) = extra;
     let mut refs: HashMap<String, String> = nodes.iter().map(|n| (n.id.clone(), n.zone.clone())).collect();
     let mut zones = vec![];

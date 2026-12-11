@@ -554,3 +554,6 @@ fn stack(nodes: &mut [ColNode], layer: &[usize], desired: Option<&HashMap<usize,
         nodes[n].y += shift;
     }
 }
+
+#[cfg(test)]
+mod tests;

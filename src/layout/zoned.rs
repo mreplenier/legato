@@ -816,3 +816,6 @@ fn bow(points: Vec<Point>, by: f64) -> Vec<Point> {
     let mid = Point { x: (first.x + last.x) / 2.0 + dy / d * by, y: (first.y + last.y) / 2.0 - dx / d * by };
     vec![first, mid, last]
 }
+
+#[cfg(test)]
+mod tests;

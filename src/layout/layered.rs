@@ -838,4 +838,4 @@ pub fn by_id(res: &LayoutResult) -> BTreeMap<&str, &Node> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
