@@ -342,3 +342,6 @@ impl SiteReader<'_> {
         out
     }
 }
+
+#[cfg(test)]
+mod tests;
