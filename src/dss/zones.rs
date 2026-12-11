@@ -274,3 +274,6 @@ pub fn edit_zone(settings: &mut Obj, name: &str, color: &str) -> Result<bool> {
 fn valid_color(c: &str) -> bool {
     c.len() == 7 && c.starts_with('#') && c[1..].bytes().all(|b| b.is_ascii_hexdigit())
 }
+
+#[cfg(test)]
+mod tests;
