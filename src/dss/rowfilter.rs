@@ -290,31 +290,4 @@ pub fn unfiltered(header: &[String], schema: &[Column], rows: &[Vec<String>], te
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn term(column: &str, op: &str, value: &str) -> FilterTerm {
-        FilterTerm { column: column.into(), op: op.into(), value: value.into(), values: vec![] }
-    }
-
-    #[test]
-    fn terms_become_one_formula() {
-        let schema = vec![Column::new("ville", "string"), Column::new("n", "bigint")];
-        let f = filter_formula(&[term("ville", "contains", "PARIS"), term("n", "ge", "1 000,5")], &schema).unwrap();
-        assert_eq!(f, r#"contains(toLowercase(strval("ville")), "paris") && numval("n") >= 1000.5"#);
-        assert!(filter_formula(&[term("x", "eq", "1")], &schema).is_err());
-        assert!(filter_formula(&[term("n", "contains", "1")], &schema).is_err());
-        assert!(filter_formula(&[term("n", "eq", "abc")], &schema).is_err());
-        assert_eq!(filter_formula(&[term("ville", "empty", "")], &schema).unwrap(), r#"isBlank(strval("ville"))"#);
-    }
-
-    #[test]
-    fn rows_are_checked_against_the_terms() {
-        let header = vec!["n".to_string()];
-        let schema = vec![Column::new("n", "double")];
-        let rows = vec![vec!["10".to_string()], vec!["9".to_string()], vec![String::new()]];
-        assert_eq!(unfiltered(&header, &schema, &rows, &[term("n", "gt", "9")]), 1);
-        assert!(term("n", "ne", "1").matches("", true));
-        assert!(FilterTerm { op: "in".into(), values: vec!["1721.70".into()], ..Default::default() }.matches("1721.7", true));
-    }
-}
+mod tests;
