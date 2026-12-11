@@ -537,33 +537,4 @@ pub fn edit_recipe_inputs(recipe: &mut Obj, add: &[String], remove: &[String]) -
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn inputs_are_edited_on_the_definition_as_read() {
-        let mut r = json!({"type": "sql_query", "x": 1,
-            "inputs": {"main": {"items": [{"ref": "a", "deps": [{"k": 1}], "appendMode": false}]}},
-            "outputs": {"main": {"items": [{"ref": "out"}]}}})
-        .as_object()
-        .unwrap()
-        .clone();
-        assert!(edit_recipe_inputs(&mut r, &["b".into()], &[]).unwrap());
-        assert_eq!(r["inputs"]["main"]["items"][1], json!({"ref": "b", "deps": [], "appendMode": false}));
-        assert!(!edit_recipe_inputs(&mut r, &["b".into()], &["zz".into()]).unwrap());
-        assert!(edit_recipe_inputs(&mut r, &["out".into()], &[]).is_err());
-        assert!(edit_recipe_inputs(&mut r, &[], &["a".into(), "b".into()]).is_err());
-        assert_eq!(r["x"], json!(1));
-    }
-
-    #[test]
-    fn columns_line_up_by_name() {
-        let here = vec![Column::new("A", "string"), Column::new("b", "int"), Column::new("c", "x")];
-        let there = vec![Column::new("b", "bigint"), Column::new("a", "string"), Column::new("d", "y")];
-        let got: Vec<(String, bool)> = line_up_columns(&here, &there).into_iter().map(|c| (c.kind, c.moved)).collect();
-        assert_eq!(
-            got,
-            vec![(" ".into(), true), ("~".into(), true), ("+".into(), false), ("-".into(), false)]
-        );
-    }
-}
+mod tests;
