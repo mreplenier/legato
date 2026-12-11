@@ -1,4 +1,5 @@
-//! coltrace_test.go, ported: a column's trail across recipes, over a fake DSS.
+//! coltrace_test.go and collineage_test.go, ported: a column's trail across
+//! recipes, and a whole dataset's lineage, over a fake DSS.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -524,4 +525,61 @@ async fn a_table_named_with_the_project_key_typed_out_is_the_dataset() {
     let (c, g) = trace_client(&datasets, &[("compute_a", "SELECT c.client_id AS cid FROM DKU.P_clients c")]).await;
     let tr = trace(&c, &g, "a", "cid").await;
     assert_eq!(steps(&tr), "clients.client_id → a.cid\n", "dead ends: {:?}", tr.lost);
+}
+
+// collineage_test.go: every column of a dataset followed both ways at once.
+
+fn lineage_links(l: &DatasetLineage) -> String {
+    l.links.iter().map(|s| format!("{}.{} → {}.{}\n", s.from_dataset, s.from_column, s.to_dataset, s.to_column)).collect()
+}
+
+fn table_columns(t: &LineageTable) -> String {
+    t.columns.iter().map(|c| c.name.as_str()).collect::<Vec<_>>().join(",")
+}
+
+/// Every column of the middle table is followed both ways at once, and each
+/// table shows only the columns the lineage reaches — with a count of the rest.
+#[tokio::test]
+async fn a_dataset_lineage_follows_every_column_both_ways() {
+    let (c, g) = trace_client(
+        LINEAGE_DATASETS,
+        &[
+            ("compute_a", r#"SELECT client_id AS cid, nom, CURRENT_DATE AS charge_le FROM "DKU"."CLIENTS""#),
+            ("compute_b", r#"SELECT COUNT(cid) AS nb_clients FROM "DKU"."A""#),
+        ],
+    )
+    .await;
+    let l = c.trace_dataset("P", Some(&g), "a").await.unwrap();
+    let links = lineage_links(&l);
+    for want in ["clients.client_id → a.cid", "clients.nom → a.nom", "a.cid → b.nb_clients"] {
+        assert!(links.contains(want), "manque {want:?} dans\n{links}");
+    }
+    assert!(l.tables[0].name == "a" && table_columns(&l.tables[0]) == "cid,nom,charge_le", "la table demandée vient d'abord avec tout son schéma: {:?}", l.tables[0]);
+    let clients = l.tables.iter().find(|t| t.name == "clients");
+    assert!(clients.is_some_and(|t| table_columns(t) == "client_id,nom" && t.others == 1), "clients = {clients:?}, attendait client_id,nom et 1 autre");
+    // A column born in the recipe is an end, said on the upstream side.
+    let born = l.lost.iter().any(|e| e.end.column == "charge_le" && e.end.origin && e.side == "up");
+    assert!(born, "charge_le n'est pas dite née dans compute_a: {:?}", l.lost);
+}
+
+/// A recipe that is not read stops every column it touches, on its side.
+#[tokio::test]
+async fn a_dataset_lineage_says_where_a_recipe_could_not_be_read() {
+    let (c, g) = trace_client(LINEAGE_DATASETS, &[("compute_a", r#"SELECT client_id AS cid, nom, CURRENT_DATE AS charge_le FROM "DKU"."CLIENTS""#)]).await;
+    let l = c.trace_dataset("P", Some(&g), "a").await.unwrap();
+    let down: Vec<&LineageEnd> = l.lost.iter().filter(|e| e.end.recipe == "compute_b").collect();
+    for e in &down {
+        assert!(e.side == "down" && !e.end.reason.is_empty(), "impasse mal décrite: {e:?}");
+    }
+    let s = &l.stops;
+    assert!(s.len() == 1 && s[0].recipe == "compute_b" && s[0].side == "down", "compute_b n'est pas une recipe illisible, une fois: {s:?}");
+    assert_eq!(down.len(), 3, "colonnes arrêtées par compute_b: {:?}", l.lost);
+}
+
+/// Without a declared schema there is nothing to start from, and that is said.
+#[tokio::test]
+async fn a_dataset_lineage_without_a_schema_says_so() {
+    let (c, g) = trace_client(TRACE_DATASETS, &[]).await;
+    let l = c.trace_dataset("P", Some(&g), "a").await.unwrap();
+    assert!(!l.reason.is_empty() && l.links.is_empty(), "attendait un refus motivé: {l:?}");
 }

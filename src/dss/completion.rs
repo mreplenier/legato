@@ -53,3 +53,6 @@ pub fn input_schemas(
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests;
