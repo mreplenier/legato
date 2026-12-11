@@ -225,43 +225,4 @@ mod dpapi {
 use dpapi::{protect, unprotect};
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn temp_dir(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("legato-secret-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        d
-    }
-
-    #[test]
-    fn a_saved_store_reads_back() {
-        let dir = temp_dir("roundtrip");
-        let s = Store::open(&dir).unwrap();
-        s.set("instance:dev:apiKey", "k1");
-        s.set("gitlab:token", "t1");
-        s.set("gone", "");
-        s.save().unwrap();
-        let again = Store::open(&dir).unwrap();
-        assert_eq!(again.get("instance:dev:apiKey").as_deref(), Some("k1"));
-        assert_eq!(again.names(), vec!["gitlab:token", "instance:dev:apiKey"]);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let mode = std::fs::metadata(path(&dir)).unwrap().permissions().mode();
-            assert_eq!(mode & 0o777, 0o600);
-        }
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[cfg(not(windows))]
-    #[test]
-    fn a_foreign_blob_is_dropped_not_garbled() {
-        let dir = temp_dir("foreign");
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(path(&dir), r#"{"scheme":"dpapi","values":{"k":"AQAAANCMnd8B"}}"#).unwrap();
-        let s = Store::open(&dir).unwrap();
-        assert_eq!(s.get("k"), None);
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-}
+mod tests;
