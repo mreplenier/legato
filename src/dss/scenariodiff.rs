@@ -401,3 +401,6 @@ fn part_words<T>(parts: &[PartDiff<T>], (en, noun): (&str, &str), changed: &str)
     }
     out
 }
+
+#[cfg(test)]
+mod tests;

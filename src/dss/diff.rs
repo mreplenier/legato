@@ -245,7 +245,7 @@ fn sort_objects(objects: &mut [DiffObject]) {
     objects.sort_by(|a, b| rank(&a.status).cmp(&rank(&b.status)).then_with(|| a.r#ref.cmp(&b.r#ref)));
 }
 
-fn scenario_state(id: &str, v: &ScenarioView) -> ObjectState {
+pub(super) fn scenario_state(id: &str, v: &ScenarioView) -> ObjectState {
     ObjectState {
         r#ref: scenario_ref(id),
         name: if v.name.is_empty() { id.into() } else { v.name.clone() },
@@ -351,7 +351,7 @@ fn join_or_none(words: &[String]) -> String {
 
 /// The whole definition of "different", deliberately short: everything it
 /// reports is something a deployment would have to account for.
-fn compare(a: &ObjectState, b: &ObjectState, there: &str, opts: DiffOptions) -> Vec<String> {
+pub(super) fn compare(a: &ObjectState, b: &ObjectState, there: &str, opts: DiffOptions) -> Vec<String> {
     if a.kind != b.kind {
         // Two kinds of object sharing a name have nothing else worth comparing.
         // The interface calls DSS's recipes scripts.
