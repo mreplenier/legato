@@ -2012,3 +2012,48 @@ async fn recipe_settings_save_on_the_definition_as_read() {
     call(&s, &url, Method::POST, "/api/recipe/settings", Some(json!({"project": "P", "name": "r", "shortDesc": "Les tarifs", "tags": ["prod"]}))).await;
     assert!(put.lock().unwrap().is_none(), "an unchanged save was written");
 }
+
+// settings_test.go's cases the settings tests above did not cover.
+
+#[tokio::test]
+async fn the_settings_endpoints_require_the_token() {
+    let (_turn, _s, url, _store, _dir) = settings_server(&fake_dss(flow_of(4, Default::default())).await).await;
+    for path in ["/api/settings", "/api/settings/test"] {
+        let status = reqwest::Client::new().post(format!("{url}{path}")).json(&json!({})).send().await.unwrap().status();
+        assert_eq!(status, 403, "{path} without a token");
+    }
+}
+
+#[tokio::test]
+async fn lint_reads_the_text_it_is_sent() {
+    let (s, url) = live("http://unused").await;
+    let lint = |req: Value| {
+        let (s, url) = (s.clone(), url.clone());
+        async move {
+            let (_, text) = call(&s, &url, Method::POST, "/api/sql/lint", Some(req)).await;
+            let v: Value = serde_json::from_str(&text).unwrap();
+            v["notes"].as_array().cloned().expect("notes, empty rather than absent")
+        }
+    };
+    let sql = "SELECT * FROM t JOIN u";
+    assert_eq!(lint(json!({"type": "sql_query", "code": sql})).await.len(), 2, "recipe");
+    let console = lint(json!({"context": "console", "code": sql})).await;
+    assert!(console.len() == 1 && console[0]["rule"] == "join-without-on", "console: {console:?}");
+    assert!(lint(json!({"type": "python", "code": sql})).await.is_empty(), "python");
+    // The columns are judged against the inputs the editor was opened with.
+    let cols = lint(json!({"type": "sql_query", "code": "SELECT b FROM t\n", "inputs": [{"dataset": "t", "columns": [{"name": "A"}]}]})).await;
+    assert!(cols.len() == 1 && cols[0]["rule"] == "unknown-column", "colonne: {cols:?}");
+}
+
+#[tokio::test]
+async fn the_sql_names_case_drives_the_completion() {
+    let (_turn, s, url, _store, _dir) = settings_server(&fake_dss(flow_of(4, Default::default())).await).await;
+    let (status, got) = save_settings(&s, &url, dev_only(json!({"sqlNames": "upper"}))).await;
+    assert!(status == StatusCode::OK && got["sqlNames"] == "upper", "{got}");
+    let ask = json!({"type": "sql_query", "text": "SELECT  FROM clients", "caret": 7, "ask": "columns",
+                     "inputs": [{"dataset": "clients", "columns": [{"name": "client_id"}]}]});
+    let (_, text) = call(&s, &url, Method::POST, "/api/recipe/scope", Some(ask)).await;
+    let got: Value = serde_json::from_str(&text).unwrap();
+    let rel = got["relations"].as_array().cloned().unwrap_or_default();
+    assert!(rel.len() == 1 && rel[0]["columns"][0]["name"] == "CLIENT_ID", "got {got}");
+}
