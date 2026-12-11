@@ -373,17 +373,4 @@ pub fn humanise(ms: i64) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::model::{Edge, Node};
-
-    #[test]
-    fn the_critical_path_is_the_most_expensive_chain() {
-        let n = |id: &str| Node { id: id.into(), ..Default::default() };
-        let g = Graph::new("P", vec![n("a"), n("b"), n("c"), n("d")], vec![Edge::new("a", "b"), Edge::new("a", "c"), Edge::new("c", "d")]);
-        let d: HashMap<String, i64> = [("a", 1), ("b", 10), ("c", 3), ("d", 3)].iter().map(|(k, v)| (k.to_string(), *v)).collect();
-        assert_eq!(critical_path(&g, &d), (vec!["a".to_string(), "b".to_string()], 11));
-        assert_eq!(humanise(65_000), "1 min 05 s");
-        assert_eq!(humanise(1500), "1.5 s");
-    }
-}
+mod tests;
