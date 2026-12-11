@@ -52,7 +52,7 @@ fn flow_of(n: usize, hits: Arc<AtomicUsize>) -> Fake {
     })
 }
 
-fn config_for(url: &str) -> Config {
+pub(crate) fn config_for(url: &str) -> Config {
     Config {
         default_instance: "dev".into(),
         instances: vec![Instance { name: "dev".into(), url: url.into(), role: Role::design(), api_key: "test-key".into(), ..Default::default() }],
@@ -61,18 +61,18 @@ fn config_for(url: &str) -> Config {
 }
 
 /// The server under test, listening, and its address.
-async fn live(dss_url: &str) -> (Server, String) {
+pub(crate) async fn live(dss_url: &str) -> (Server, String) {
     live_with(config_for(dss_url)).await
 }
 
 /// The same, on an automation node.
-async fn live_read_only(dss_url: &str) -> (Server, String) {
+pub(crate) async fn live_read_only(dss_url: &str) -> (Server, String) {
     let mut cfg = config_for(dss_url);
     cfg.instances[0].role = Role::automation();
     live_with(cfg).await
 }
 
-async fn live_with(cfg: Config) -> (Server, String) {
+pub(crate) async fn live_with(cfg: Config) -> (Server, String) {
     let s = Server::new(cfg, None).unwrap();
     let ln = listen(0).await.unwrap();
     let url = format!("http://{}", ln.local_addr().unwrap());
@@ -81,7 +81,7 @@ async fn live_with(cfg: Config) -> (Server, String) {
     (s, url)
 }
 
-async fn call(s: &Server, url: &str, method: Method, path: &str, payload: Option<Value>) -> (StatusCode, String) {
+pub(crate) async fn call(s: &Server, url: &str, method: Method, path: &str, payload: Option<Value>) -> (StatusCode, String) {
     let mut req = reqwest::Client::new().request(method, format!("{url}{path}")).header("X-Legato-Token", s.token());
     if let Some(p) = payload {
         req = req.json(&p);
@@ -91,7 +91,7 @@ async fn call(s: &Server, url: &str, method: Method, path: &str, payload: Option
     (status, resp.text().await.unwrap())
 }
 
-async fn get(s: &Server, url: &str, path: &str) -> (StatusCode, Value) {
+pub(crate) async fn get(s: &Server, url: &str, path: &str) -> (StatusCode, Value) {
     let (status, text) = call(s, url, Method::GET, path, None).await;
     (status, serde_json::from_str(&text).unwrap_or(Value::String(text)))
 }

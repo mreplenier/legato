@@ -592,3 +592,6 @@ impl Server {
         Ok(ConsoleTable { connection: plan.target.connection, sql: format!("SELECT *\nFROM {}", plan.table) })
     }
 }
+
+#[cfg(test)]
+mod tests;

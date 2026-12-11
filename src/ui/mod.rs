@@ -551,4 +551,4 @@ pub(crate) fn elapsed_ms(since: Instant) -> i64 {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
