@@ -452,26 +452,4 @@ impl GitPatch {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_patch_reads_back_and_undoes() {
-        let patch: Vec<String> =
-            ["@@ -2,3 +2,3 @@", " b", "-c", "+C", " d", "\\ No newline at end of file"].iter().map(|s| s.to_string()).collect();
-        let lines = read_patch(&patch);
-        assert_eq!(lines[0].kind, "@");
-        assert_eq!(lines[0].text, "… 1 ligne identique");
-        let f = FilePatch { change_type: "MODIFY".into(), lines, ..Default::default() };
-        assert_eq!(reverse_file("a\nb\nC\nd", &f).unwrap(), "a\nb\nc\nd");
-        assert!(reverse_file("a\nb\nX\nd", &f).is_err());
-    }
-
-    #[test]
-    fn messages_are_worded() {
-        assert_eq!(summary("Renamed dataset P.old to P.new"), "dataset renommé : old → new");
-        assert_eq!(summary("Reverted project P to 0123456789abcdef"), "projet restauré à 01234567");
-        assert_eq!(summary("Saved recipe: P.x"), "enregistrement");
-        assert_eq!(parse_time("2024-01-02T03:04:05.006+0100"), 1704161045006);
-    }
-}
+mod tests;
