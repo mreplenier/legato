@@ -20,7 +20,7 @@ const ZONE_RADIUS: f64 = 12.0;
 const ZONE_TITLE: f64 = 15.0;
 const LANE_FONT: f64 = 11.0;
 /// layout::mono_width's em.
-const MONO_ADVANCE: f64 = 0.61;
+pub(super) const MONO_ADVANCE: f64 = 0.61;
 const PAD: f64 = 24.0;
 
 /// The picture's palette: app.css's tokens, copied, because a file opened from
@@ -576,7 +576,7 @@ fn mono_width(s: &str, size: f64) -> f64 {
 
 /// Cuts a name in its middle, keeping both ends: the end of a dataset's name
 /// carries more than its start, which it shares with everything around it.
-fn truncate_middle(s: &str, room: f64) -> String {
+pub(super) fn truncate_middle(s: &str, room: f64) -> String {
     let r: Vec<char> = s.chars().collect();
     let fits = (room / (12.0 * MONO_ADVANCE) + 1e-9) as i64;
     if r.len() as i64 <= fits {

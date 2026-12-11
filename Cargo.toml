@@ -42,6 +42,10 @@ hyper-util = { version = "0.1", features = ["tokio"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "signal", "fs", "process"] }
 url = "2"
 
+[dev-dependencies]
+# Already in the tree (through the fonts): the doc tests check an SVG is XML.
+roxmltree = "0.20"
+
 [target.'cfg(target_os = "linux")'.dependencies]
 libloading = "0.8"
 

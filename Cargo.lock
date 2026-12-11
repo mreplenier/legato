@@ -2170,6 +2170,7 @@ dependencies = [
  "rand 0.9.5",
  "regex",
  "reqwest",
+ "roxmltree",
  "rust-embed",
  "serde",
  "serde_json",

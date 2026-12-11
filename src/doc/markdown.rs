@@ -186,7 +186,7 @@ fn md_text(s: &str) -> String {
 
 /// A name in backticks, with enough of them that a backtick in the name does
 /// not end it.
-fn md_code(s: &str) -> String {
+pub(super) fn md_code(s: &str) -> String {
     if s.is_empty() {
         return String::new();
     }
@@ -202,6 +202,6 @@ fn md_code(s: &str) -> String {
 }
 
 /// Keeps a table cell on its row: a pipe would end it, a newline the row.
-fn md_cell(s: &str) -> String {
+pub(super) fn md_cell(s: &str) -> String {
     s.replace('|', "\\|").split_whitespace().collect::<Vec<_>>().join(" ")
 }
