@@ -127,3 +127,6 @@ impl Server {
         within(30, self.read_listing(instance)).await
     }
 }
+
+#[cfg(test)]
+mod tests;

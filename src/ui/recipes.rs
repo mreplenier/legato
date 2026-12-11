@@ -627,3 +627,6 @@ fn code_notes(rp: &RecipeAndPayload, add: &[String], remove: &[String]) -> Vec<S
     }
     notes
 }
+
+#[cfg(test)]
+mod tests;

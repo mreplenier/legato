@@ -2057,3 +2057,90 @@ async fn the_sql_names_case_drives_the_completion() {
     let rel = got["relations"].as_array().cloned().unwrap_or_default();
     assert!(rel.len() == 1 && rel[0]["columns"][0]["name"] == "CLIENT_ID", "got {got}");
 }
+
+// changes_test.go and scope_test.go's cases the tests above did not cover.
+
+#[tokio::test]
+async fn changes_hide_who_is_asked_and_say_who_i_am() {
+    let now = chrono::Utc::now().timestamp_millis();
+    let auth_ok = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let ok = auth_ok.clone();
+    let dss = fake_dss(Arc::new(move |_, path, _| {
+        if path.ends_with("/auth/info") {
+            if !ok.load(Ordering::SeqCst) {
+                return StatusCode::NOT_FOUND.into_response();
+            }
+            body(r#"{"authIdentifier":"me"}"#)
+        } else if path.ends_with("/timeline") {
+            body(&format!(
+                r#"{{"items":[{{"time":{now},"user":"me","action":"EDIT","objectType":"RECIPE","objectId":"a"}},
+                              {{"time":{now},"user":"bob","action":"EDIT","objectType":"RECIPE","objectId":"b"}}]}}"#
+            ))
+        } else {
+            StatusCode::NOT_FOUND.into_response()
+        }
+    }))
+    .await;
+    let (s, url) = live(&dss).await;
+    let (_, v) = get(&s, &url, "/api/changes?project=P&days=1&hide=me").await;
+    let objects = v["objects"].as_array().cloned().unwrap_or_default();
+    assert!(v["me"] == "me" && objects.len() == 1 && objects[0]["id"] == "b" && v["contributors"].as_array().map_or(0, Vec::len) == 2, "resp = {v}");
+
+    auth_ok.store(false, Ordering::SeqCst);
+    let (s, url) = live(&dss).await;
+    let (_, v) = get(&s, &url, "/api/changes?project=P&days=1").await;
+    assert!(v["meUnread"].as_str().is_some_and(|m| !m.is_empty()) && v["objects"].as_array().map_or(0, Vec::len) == 2, "without an identity, that is said: {v}");
+}
+
+/// The flow is stale when others did something after the point it was read
+/// at, on the feed's own clock; what the person's key did is not.
+#[tokio::test]
+async fn the_flow_is_stale_when_others_acted_after_the_reading_point() {
+    let dss = fake_dss(Arc::new(|_, path, _| {
+        if path.ends_with("/auth/info") {
+            body(r#"{"authIdentifier":"me"}"#)
+        } else if path.ends_with("/timeline") {
+            body(
+                r#"{"items":[
+                  {"time":3000,"user":"bob","action":"EDIT","objectType":"RECIPE","objectId":"b"},
+                  {"time":2500,"user":"me","action":"EDIT","objectType":"RECIPE","objectId":"mine"},
+                  {"time":2000,"user":"bob","action":"EDIT","objectType":"DATASET","objectId":"before"}]}"#,
+            )
+        } else {
+            StatusCode::NOT_FOUND.into_response()
+        }
+    }))
+    .await;
+    let (s, url) = live(&dss).await;
+    let ask = |since: &'static str| {
+        let (s, url) = (s.clone(), url.clone());
+        async move {
+            let (status, v) = get(&s, &url, &format!("/api/flow/stale?project=P&since={since}")).await;
+            assert_eq!(status, 200, "{v}");
+            v
+        }
+    };
+    let n = |v: &Value| v["objects"].as_array().map_or(0, Vec::len);
+    let got = ask("0").await;
+    assert!(got["newest"] == 3000 && n(&got) == 0, "without a point: {got}");
+    let got = ask("2000").await;
+    assert!(n(&got) == 1 && got["objects"][0]["id"] == "b" && got.get("more").is_none(), "since 2000: {got}");
+    let got = ask("3000").await;
+    assert_eq!(n(&got), 0, "since the newest, nothing: {got}");
+}
+
+#[tokio::test]
+async fn the_scope_follows_the_text_as_typed() {
+    let (s, url) = live("http://unused").await;
+    let text = "WITH base AS (SELECT client_id AS id FROM clients)\nSELECT  FROM base";
+    let ask = json!({"type": "sql_query", "text": text, "caret": text.find("  FROM base").unwrap() + 1, "ask": "columns",
+                     "inputs": [{"dataset": "clients", "columns": [{"name": "client_id", "type": "bigint"}]}]});
+    let (status, body) = call(&s, &url, Method::POST, "/api/recipe/scope", Some(ask)).await;
+    assert_eq!(status, 200, "{body}");
+    let got: Value = serde_json::from_str(&body).unwrap();
+    let rel = got["relations"].as_array().cloned().unwrap_or_default();
+    assert!(rel.len() == 1 && rel[0]["label"] == "CTE base" && rel[0]["columns"][0]["name"] == "id", "got {got}");
+    // And not without the session token.
+    let status = reqwest::Client::new().post(format!("{url}/api/recipe/scope")).json(&json!({})).send().await.unwrap().status();
+    assert_ne!(status, 200, "answered without the session token");
+}
