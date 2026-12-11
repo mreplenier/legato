@@ -256,3 +256,6 @@ impl DatasetSettings {
         out
     }
 }
+
+#[cfg(test)]
+mod tests;
