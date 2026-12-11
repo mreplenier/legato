@@ -868,3 +868,6 @@ fn ends_line(toks: &[Tok], i: usize) -> bool {
     }
     false
 }
+
+#[cfg(test)]
+mod tests;
