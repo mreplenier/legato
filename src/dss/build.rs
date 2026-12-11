@@ -601,33 +601,4 @@ pub async fn job_with_failure(c: &Client, project_key: &str, job_id: &str) -> Re
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn activities_are_found_wherever_the_version_puts_them() {
-        let raw = json!({"baseStatus": {"state": "RUNNING", "globalState": {"x": 1}},
-            "nested": {"deeper": {"activities": {"b_NP": {"state": "DONE", "targetDataset": {"projectKey": "P", "id": "P.out"}},
-                                                "a_NP": {"activityState": "FAILED", "target": "Q.x", "firstFailure": {"clazz": "Boom"}}}}}});
-        let (acts, note) = read_activities(&raw, "P");
-        assert_eq!(note, "");
-        assert_eq!(acts.iter().map(|a| (a.id.as_str(), a.target.as_str(), a.failed)).collect::<Vec<_>>(),
-            vec![("a_NP", "Q.x", true), ("b_NP", "out", false)]);
-        assert_eq!(acts[0].error, "Boom");
-        let (none, note) = read_activities(&json!({"state": "RUNNING", "z": 1}), "P");
-        assert!(none.is_empty() && note.ends_with("La réponse ne portait que : state, z."));
-    }
-
-    #[test]
-    fn a_log_says_its_last_error_and_what_follows_it() {
-        let log = "[INFO] start\n[ERROR] com.dataiku.dip.DKUSQLException: SQL compilation error: line 4\ninvalid identifier 'X'\n\tat foo\n\n";
-        let (tail, err) = log_tail(log, 2);
-        assert_eq!(tail.len(), 2);
-        assert_eq!(err, "[ERROR] com.dataiku.dip.DKUSQLException: SQL compilation error: line 4\ninvalid identifier 'X'");
-        assert_eq!(short_class("com.dataiku.dip.DKUSQLException: x"), "DKUSQLException: x");
-        assert_eq!(finished("FAILED"), (true, true));
-        assert_eq!(finished("RUNNING"), (false, false));
-        assert_eq!(finished("DONE"), (true, false));
-    }
-}
+mod tests;
