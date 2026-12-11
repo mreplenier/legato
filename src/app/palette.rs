@@ -128,7 +128,8 @@ impl PaletteState {
         let now = ui.input(|i| i.time);
         let layer = egui::LayerId::new(egui::Order::Foreground, ui.scope_id().with("palette"));
         if let Some(at) = self.gone {
-            let a = 1.0 - kit::progress(ui, now, at, 0.0, kit::DUR, kit::ease);
+            // `morph()` fades it; under reduced motion it is gone at once.
+            let a = if kit::still() { 0.0 } else { 1.0 - kit::progress(ui, now, at, 0.0, kit::DUR, kit::ease) };
             let mut painter = ui.ctx().layer_painter(layer);
             painter.rect_filled(full, 0.0, kit::scrim(p).gamma_multiply(a));
             painter.multiply_opacity(a);

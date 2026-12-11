@@ -89,8 +89,10 @@ impl Morph {
         t
     }
 
+    /// Done at once under reduced motion: the page then swaps the panels
+    /// without its morph.
     pub fn done(&self, now: f64) -> bool {
-        (now - self.since) as f32 >= self.dur()
+        kit::still() || (now - self.since) as f32 >= self.dur()
     }
 
     /// Where the box is, when there is one: from the panel left to `to`.
@@ -179,6 +181,8 @@ impl Morph {
 /// island's picture and of the panel's shows in it.
 pub fn pop(opening: bool, t: f32, island: Rect, panel: Rect) -> (Rect, f32, f32) {
     let d = kit::DUR_MORPH;
+    // Under reduced motion the page skips the morph: the end, at once.
+    let t = if kit::still() { d } else { t };
     if opening {
         (island.lerp_towards(&panel, kit::ease_morph(t / d)), 1.0 - kit::ease(t / (d * 0.15)), kit::ease((t - d * 0.2) / (d * 0.5)))
     } else {

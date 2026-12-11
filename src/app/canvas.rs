@@ -10,6 +10,7 @@ use std::collections::{HashMap, HashSet};
 use eframe::egui::{self, Color32, CornerRadius, FontId, Pos2, Rect, Shadow, Shape, Stroke, epaint::CubicBezierShape, pos2, vec2};
 
 use super::View;
+use super::kit;
 use super::jobs::{JobStates, Step};
 use super::theme::{Palette, canvas_mono, canvas_sans, mono, sans};
 use crate::layout::{Point, ZoneBox};
@@ -656,6 +657,10 @@ fn wash(painter: &egui::Painter, r: Rect, radius: f32, from: f32, to: f32, stops
 /// its width, out of nothing into `peak` of the accent and back, once
 /// every JOB_SWEEP_S.
 fn sweep(painter: &egui::Painter, p: &Palette, r: Rect, radius: f32, peak: f32, now: f64) {
+    // No band under reduced motion: the accent border alone says it.
+    if kit::still() {
+        return;
+    }
     let t = (now / JOB_SWEEP_S).fract() as f32;
     let band = r.width() * 0.5;
     let head = r.left() - band + (r.width() + band * 2.0) * t;
@@ -769,6 +774,8 @@ fn zone_links(painter: &egui::Painter, p: &Palette, s: &Scene, now: f64) {
                     let c = if step == Step::Done { p.ok } else { p.danger };
                     curves(painter, segs, Stroke::new(1.9, c.gamma_multiply(if away { 0.22 } else { 1.0 })));
                 }
+                // Under reduced motion no light runs: the link is lit, still.
+                Step::Running if kit::still() => curves(painter, segs, Stroke::new(2.0, p.accent.gamma_multiply(if away { 0.22 } else { 1.0 }))),
                 Step::Running => {
                     running.push(super::wave::part(&segs, 1.0, false));
                     curves(painter, segs, Stroke::new(2.0, p.accent.gamma_multiply(BEAM_TRACK)));
@@ -889,7 +896,9 @@ fn zones(painter: &egui::Painter, p: &Palette, s: &Scene, label_amount: f32) {
             };
             let r = Rect::from_min_size(s.view.to_screen(b.x, b.y), vec2(b.w as f32 * z, b.h as f32 * z));
             let away = reached.as_ref().is_some_and(|r| !r.contains(b.id.as_str()));
-            let back = painter.ctx().animate_bool_with_time_and_easing(painter.layer_id().id.with(("zone-recede", &b.id)), away, ZONE_FADE_S, egui::emath::easing::cubic_out);
+            // At once under reduced motion (`_zoneRecede`).
+            let dur = if kit::still() { 0.001 } else { ZONE_FADE_S };
+            let back = painter.ctx().animate_bool_with_time_and_easing(painter.layer_id().id.with(("zone-recede", &b.id)), away, dur, egui::emath::easing::cubic_out);
             let build = s.job.and_then(|j| j.zones.get(&b.id)).copied().filter(|_| macro_ > 0.0);
             let ghost = if build.is_some_and(|z| z.2 == Step::Waiting) { lerp(1.0, JOB_GHOST, macro_) } else { 1.0 };
             let fade = s.fade(|f| &f.zones, i) * lerp(1.0, lerp(1.0, 0.3, macro_), back) * ghost;
@@ -1149,7 +1158,7 @@ fn job_edges(painter: &egui::Painter, p: &Palette, s: &Scene, alpha: f32, now: f
     }
     // A width in flow units, as the canvas's, not under 0.7 of it on screen.
     let stroke = |w: f32, c: Color32, a: f32| Stroke::new((w * 0.7 * z).max(w), c.gamma_multiply(a * alpha));
-    for (paths, st) in [(&ahead, stroke(1.1, p.edge_dim, 0.5)), (&written, stroke(1.5, p.ok, 1.0)), (&broken, stroke(1.6, p.danger, 1.0)), (&active, stroke(1.5, p.accent, BEAM_TRACK))] {
+    for (paths, st) in [(&ahead, stroke(1.1, p.edge_dim, 0.5)), (&written, stroke(1.5, p.ok, 1.0)), (&broken, stroke(1.6, p.danger, 1.0)), (&active, stroke(1.5, p.accent, if kit::still() { 1.0 } else { BEAM_TRACK }))] {
         for pts in paths {
             trace(painter, pts, z, st);
         }
@@ -1157,7 +1166,7 @@ fn job_edges(painter: &egui::Painter, p: &Palette, s: &Scene, alpha: f32, now: f
     // The front runs the light a lineage once did, over its stepped-back
     // track: what moves is what you read.
     let width = (1.5 * 0.7 * z).max(1.5);
-    for pts in &active {
+    for pts in active.iter().filter(|_| !kit::still()) {
         beams(painter, p, &super::wave::part(&segments(pts, z), 1.0, false), width, alpha, now);
     }
 }

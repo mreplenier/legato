@@ -507,8 +507,9 @@ impl CodeField {
         if was != (self.caret, self.anchor, self.steps, self.extra.len(), self.text.len()) {
             self.blink_since = now;
         }
-        // `mc-blink`: lit for the first half of 1.06 s, from the last change.
-        let lit = ((now - self.blink_since) / 0.53) as u64 % 2 == 0;
+        // `mc-blink`: lit for the first half of 1.06 s, from the last change;
+        // several carets stand lit under reduced motion (`animation: none`).
+        let lit = (super::kit::still() && !self.extra.is_empty()) || ((now - self.blink_since) / 0.53) as u64 % 2 == 0;
 
         // Within the text's extent, and the caret in sight after a move.
         let starts = self.line_starts();

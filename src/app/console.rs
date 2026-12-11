@@ -236,12 +236,12 @@ impl Console {
         // `transition: right var(--dur)`.
         let to = covered.max(10.0);
         let (from, was, at) = self.right;
-        let moved = kit::ease(((now - at) as f32 / kit::DUR).clamp(0.0, 1.0));
+        let moved = kit::ease(((now - at) as f32 / kit::dur()).clamp(0.0, 1.0));
         if to != was {
             self.right = (kit::mix_f(from, was, moved), to, now);
         }
         let (from, to, at) = self.right;
-        let moved = kit::progress(ui, now, at, 0.0, kit::DUR, kit::ease);
+        let moved = kit::progress(ui, now, at, 0.0, kit::dur(), kit::ease);
         let right = kit::mix_f(from, to, moved);
         let h = self.panel_h(full);
         let panel = Rect::from_min_max(pos2(full.left() + 10.0, full.bottom() - 50.0 - h), pos2(full.right() - right, full.bottom() - 50.0));

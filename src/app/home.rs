@@ -495,7 +495,8 @@ fn paint_mark(ui: &mut egui::Ui, p: &Palette, m: &mut Mark, shown_at: f64, r: Re
         let x1 = i as f32 * COL + CARD_W;
         let x2 = (i + 1) as f32 * COL;
         let mx = (x1 + x2) / 2.0;
-        let shown = kit::progress(ui, now, shown_at, (i + 1) as f32 * 0.09 - 0.04, 0.3, kit::ease);
+        // `.home-mark * { animation: none }` under reduced motion.
+        let shown = if kit::still() { 1.0 } else { kit::progress(ui, now, shown_at, (i + 1) as f32 * 0.09 - 0.04, 0.3, kit::ease) };
         for &(a, b) in pairs.iter() {
             let (line, lit, draw) = m.links[k];
             k += 1;
@@ -511,7 +512,7 @@ fn paint_mark(ui: &mut egui::Ui, p: &Palette, m: &mut Mark, shown_at: f64, r: Re
             // card, a hop at a time; let go, it fades out as it is.
             let alpha = lit.value(now);
             if alpha > 0.0 {
-                let t = draw.map_or(1.0, |(start, _)| hm_ease((((now - m.lit_at - start) / m.pace.draw) as f32).clamp(0.0, 1.0)));
+                let t = draw.filter(|_| !kit::still()).map_or(1.0, |(start, _)| hm_ease((((now - m.lit_at - start) / m.pace.draw) as f32).clamp(0.0, 1.0)));
                 if t > 0.0 {
                     let back = draw.is_some_and(|(_, back)| back);
                     painter.add(egui::Shape::line(cut(&full, t, back), Stroke::new(2.0 * scale, p.accent.gamma_multiply(alpha))));
@@ -522,7 +523,7 @@ fn paint_mark(ui: &mut egui::Ui, p: &Palette, m: &mut Mark, shown_at: f64, r: Re
     // `hm-pop`: each layer rises 5 px and grows from 0.96 as it fades in.
     let mut k = 0;
     for (i, (kind, names)) in MARK.iter().enumerate() {
-        let e = kit::progress(ui, now, shown_at, i as f32 * 0.09, 0.3, kit::ease);
+        let e = if kit::still() { 1.0 } else { kit::progress(ui, now, shown_at, i as f32 * 0.09, 0.3, kit::ease) };
         for (j, name) in names.iter().enumerate() {
             let (opacity, lit) = m.cards[k];
             k += 1;
@@ -590,7 +591,7 @@ impl Loader {
         if done && self.gone.is_none() {
             self.gone = Some(now);
         }
-        let out = self.gone.map_or(0.0, |t| kit::progress(ui, now, t, 0.0, kit::DUR, kit::ease));
+        let out = self.gone.map_or(0.0, |t| kit::progress(ui, now, t, 0.0, kit::dur(), kit::ease));
         if out >= 1.0 {
             return false;
         }
@@ -598,14 +599,15 @@ impl Loader {
             ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(self.since - now));
             return true;
         }
-        let title_in = kit::progress(ui, now, self.since, 0.0, kit::DUR, kit::ease);
+        let title_in = kit::progress(ui, now, self.since, 0.0, kit::dur(), kit::ease);
         // From the home screen the mark is there already.
         let came = if self.from.is_some() { 1.0 } else { title_in };
         let w = MARK_W.min(area.width() - 96.0) * LOADER_SCALE;
         let middle = Rect::from_center_size(area.center() - vec2(0.0, 24.0), vec2(w, MARK_H * w / MARK_W));
         let (mut mark, mut scale, mut ground) = (middle, w / MARK_W, Rect::from_center_size(middle.center(), vec2((area.width() - 32.0).min(1600.0), middle.height() + 200.0)));
         if let Some(((m, s, g), set_off)) = self.from {
-            let t = kit::progress(ui, now, set_off, kit::DUR, kit::DUR_MORPH, kit::ease_morph);
+            // No glide under reduced motion: the mark is in the middle at once.
+            let t = if kit::still() { 1.0 } else { kit::progress(ui, now, set_off, kit::DUR, kit::DUR_MORPH, kit::ease_morph) };
             (mark, scale, ground) = (m.lerp_towards(&mark, t), s + (scale - s) * t, g.lerp_towards(&ground, t));
         }
         let grow = 1.0 + LOADER_OUT * out;
@@ -697,17 +699,22 @@ struct Fade {
     at: f64,
 }
 
+/// --hm-fade, or the 1 ms every transition takes under reduced motion.
+fn hm_fade() -> f64 {
+    if kit::still() { 0.001 } else { HM_FADE_S }
+}
+
 impl Fade {
     const fn still(v: f32) -> Fade {
         Fade { from: v, to: v, at: 0.0 }
     }
 
     fn value(&self, now: f64) -> f32 {
-        self.from + (self.to - self.from) * hm_ease(((now - self.at) / HM_FADE_S) as f32)
+        self.from + (self.to - self.from) * hm_ease(((now - self.at) / hm_fade()) as f32)
     }
 
     fn moving(&self, now: f64) -> bool {
-        self.from != self.to && now < self.at + HM_FADE_S
+        self.from != self.to && now < self.at + hm_fade()
     }
 
     fn set(&mut self, to: f32, now: f64, delay: f64) {
@@ -777,6 +784,9 @@ impl Mark {
             && now >= at
         {
             self.next = match next {
+                // Under reduced motion the mark does not tour: a lineage
+                // coming and going on its own is the movement nobody asked for.
+                Next::Tick if kit::still() => None,
                 Next::Tick => {
                     self.light(TOUR[self.step % TOUR.len()], now);
                     self.step += 1;
@@ -809,7 +819,8 @@ impl Mark {
             match l.card(i, j) {
                 Some(at) => {
                     opacity.set(1.0, now, 0.0);
-                    lit.set(1.0, now, at);
+                    // At once under reduced motion: no hop between cards.
+                    lit.set(1.0, now, if kit::still() { 0.0 } else { at });
                 }
                 None => {
                     opacity.set(0.22, now, 0.0);
@@ -824,7 +835,7 @@ impl Mark {
     /// `None` while something moves; else when the timer next changes it.
     fn still_until(&self, now: f64) -> Option<f64> {
         let fading = self.cards.iter().any(|(o, l)| o.moving(now) || l.moving(now))
-            || self.links.iter().any(|(line, lit, draw)| line.moving(now) || lit.moving(now) || draw.is_some_and(|(start, _)| now < self.lit_at + start + self.pace.draw));
+            || self.links.iter().any(|(line, lit, draw)| line.moving(now) || lit.moving(now) || !kit::still() && draw.is_some_and(|(start, _)| now < self.lit_at + start + self.pace.draw));
         if fading { None } else { Some(self.next.map_or(f64::INFINITY, |(at, _)| at)) }
     }
 

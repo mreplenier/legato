@@ -261,7 +261,8 @@ impl Tour {
 
         // Between two steps both glide from where they were; the rest of the
         // time they follow at once.
-        let g = ((now - self.since) as f32 / kit::DUR_MORPH).min(1.0);
+        // No glide under reduced motion (`.tour { transition: none }`).
+        let g = if kit::still() { 1.0 } else { ((now - self.since) as f32 / kit::DUR_MORPH).min(1.0) };
         let glide = kit::ease_morph(g);
         if g < 1.0 {
             ui.ctx().request_repaint();
@@ -287,7 +288,7 @@ impl Tour {
             rp.rect_stroke(r.expand(4.0), kit::RADIUS_LG + 4.0, Stroke::new(4.0, p.accent_soft.gamma_multiply(alpha)), egui::StrokeKind::Middle);
             rp.rect_stroke(r.expand(1.0), kit::RADIUS_LG + 1.0, Stroke::new(2.0, p.accent.gamma_multiply(alpha)), egui::StrokeKind::Middle);
             let beat = (now - self.since) as f32;
-            if beat < 1.4 * 3.0 {
+            if beat < 1.4 * 3.0 && !kit::still() {
                 let k = kit::ease((beat % 1.4) / 1.4);
                 let halo = Rect::from_center_size(r.center(), r.size() * (1.0 + 0.12 * k));
                 rp.rect_stroke(halo.expand(1.0), (kit::RADIUS_LG + 1.0) * (1.0 + 0.12 * k), Stroke::new(2.0, p.accent.gamma_multiply(0.7 * (1.0 - k) * alpha)), egui::StrokeKind::Middle);

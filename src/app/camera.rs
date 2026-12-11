@@ -8,7 +8,7 @@
 use eframe::egui::{Pos2, Vec2};
 
 use super::View;
-use super::kit::ease_in_out;
+use super::kit::{ease_in_out, still};
 
 /// MOTION.CAMERA_MS.
 const CAMERA_S: f64 = 0.42;
@@ -29,6 +29,10 @@ impl Travel {
     /// `_stepCamera`: where the travel has got to, around the screen point
     /// `mid`, and whether it has further to go.
     pub fn step(&mut self, now: f64, mid: Pos2) -> (View, bool) {
+        // Under reduced motion the view cuts to where it was going.
+        if still() {
+            return (self.target, false);
+        }
         let since = *self.since.get_or_insert(now);
         let t = ((now - since) / CAMERA_S) as f32;
         if t >= 1.0 {

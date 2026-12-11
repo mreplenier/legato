@@ -500,7 +500,8 @@ impl Settings {
     /// The scrim's copy, fading out over --dur once the sheet closed.
     fn scrim_ghost(&mut self, ui: &Ui, p: &Palette, full: Rect, now: f64) {
         let Some(at) = self.gone else { return };
-        let a = 1.0 - kit::progress(ui, now, at, 0.0, kit::DUR, kit::ease);
+        // `fadeScrim` does nothing under reduced motion.
+        let a = if kit::still() { 0.0 } else { 1.0 - kit::progress(ui, now, at, 0.0, kit::DUR, kit::ease) };
         if a <= 0.0 {
             self.gone = None;
             return;

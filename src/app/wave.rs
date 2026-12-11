@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 use eframe::egui::Pos2;
 
-use super::kit::bezier;
+use super::kit::{bezier, still};
 use crate::ui::flow::FlowResponse;
 
 /// WAVE, in seconds and hops.
@@ -56,6 +56,9 @@ impl Plan {
     /// that zone is then only the proxy's edge, which starts at once like the
     /// edges of any other card.
     pub fn new(f: &FlowResponse, set: &HashSet<String>, wanted: &[String], map: bool, t0: f64, host: Option<&str>) -> Plan {
+        // Under reduced motion the lineage is drawn whole at once, as the
+        // page's wave starting at -Infinity.
+        let t0 = if still() { f64::NEG_INFINITY } else { t0 };
         let origins: HashSet<&str> = wanted.iter().map(|s| s.as_str()).filter(|id| set.contains(*id)).collect();
         let zone: HashMap<&str, &str> = f.nodes.iter().map(|n| (n.id.as_str(), n.zone.as_str())).collect();
         let weight = |e: &crate::layout::Edge| {

@@ -586,12 +586,17 @@ impl Jobs {
         ui.painter().rect_filled(pill, kit::RADIUS_SM, kit::mix(p.bg_hover, p.bg_active, down).gamma_multiply(h.max(down)));
         let mut x = pill.left() + 1.0 + 9.0;
         if spin {
-            // `jobs-spin`: a turn every 0.7 s.
             let c = pos2(x + 4.5, pill.center().y);
-            let a0 = ui.input(|i| i.time) as f32 / 0.7 * std::f32::consts::TAU;
-            let pts: Vec<_> = (0..=18).map(|k| a0 + k as f32 / 18.0 * std::f32::consts::TAU * 0.75).map(|a| c + vec2(a.cos(), a.sin()) * 3.75).collect();
-            ui.painter().add(egui::Shape::line(pts, Stroke::new(1.5, color.gamma_multiply(0.9))));
-            ui.ctx().request_repaint();
+            if kit::still() {
+                // Under reduced motion a whole ring, at half strength, still.
+                ui.painter().circle_stroke(c, 3.75, Stroke::new(1.5, color.gamma_multiply(0.5)));
+            } else {
+                // `jobs-spin`: a turn every 0.7 s.
+                let a0 = ui.input(|i| i.time) as f32 / 0.7 * std::f32::consts::TAU;
+                let pts: Vec<_> = (0..=18).map(|k| a0 + k as f32 / 18.0 * std::f32::consts::TAU * 0.75).map(|a| c + vec2(a.cos(), a.sin()) * 3.75).collect();
+                ui.painter().add(egui::Shape::line(pts, Stroke::new(1.5, color.gamma_multiply(0.9))));
+                ui.ctx().request_repaint();
+            }
             x += 9.0 + 6.0;
         }
         ui.painter().text(pos2(x, pill.center().y), Align2::LEFT_CENTER, text, sans(13.0, 450), color);
@@ -698,7 +703,7 @@ impl Jobs {
                 painter.rect_filled(bar, 2.0, p.border);
                 let pct = if j.total > 0 { j.finished as f32 / j.total as f32 } else if j.done { 1.0 } else { 0.0 };
                 // `.jobs-bar span`: its width moves over --dur.
-                let pct = ui.ctx().animate_value_with_time(ui.scope_id().with(("job-bar", &j.id)), pct, kit::DUR);
+                let pct = ui.ctx().animate_value_with_time(ui.scope_id().with(("job-bar", &j.id)), pct, kit::dur());
                 painter.rect_filled(Rect::from_min_size(bar.min, vec2(bar.width() * pct, 3.0)), 2.0, bar_color);
                 // `.jobs-actions`: `.jobs-flow` in the accent, the action the
                 // row is for, then `.jobs-link`, 12 px apart.
@@ -820,7 +825,7 @@ impl Jobs {
             let bar = Rect::from_min_size(pos2(x, y), vec2(w, 3.0));
             painter.rect_filled(bar, 2.0, p.border);
             let pct = if j.total > 0 { j.finished as f32 / j.total as f32 } else if j.done { 1.0 } else { 0.0 };
-            let pct = ui.ctx().animate_value_with_time(ui.scope_id().with(("bar", &j.id)), pct, kit::DUR);
+            let pct = ui.ctx().animate_value_with_time(ui.scope_id().with(("bar", &j.id)), pct, kit::dur());
             let fill = if j.done && j.failed { p.danger } else if j.done { p.ok } else { p.accent };
             painter.rect_filled(Rect::from_min_size(bar.min, vec2(w * pct, 3.0)), 2.0, fill);
             y += 3.0 + 4.0;

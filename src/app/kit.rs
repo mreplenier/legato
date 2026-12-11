@@ -22,6 +22,55 @@ pub const TRACK: f32 = -0.006 * 13.0;
 /// `--dur-morph`: what the seat takes to change shape.
 pub const DUR_MORPH: f32 = 0.42;
 
+/// `prefers-reduced-motion: reduce`: the system asks for less movement. The
+/// page then sets every transition to 1 ms, skips its morphs and the theme's
+/// circle, and lets the flow cut where it would travel; so does the window,
+/// wherever it does what the page does there.
+static STILL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn still() -> bool {
+    STILL.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Reads the system's setting again, off the frame: it asks another program
+/// on macOS and Linux. `LEGATO_REDUCED_MOTION` (1 or 0) overrides it, for the
+/// captures.
+pub fn read_still() {
+    std::thread::spawn(|| STILL.store(reduced_motion(), std::sync::atomic::Ordering::Relaxed));
+}
+
+fn reduced_motion() -> bool {
+    if let Ok(v) = std::env::var("LEGATO_REDUCED_MOTION") {
+        return v == "1";
+    }
+    let said = |cmd: &str, args: &[&str]| std::process::Command::new(cmd).args(args).output().ok().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
+    if cfg!(target_os = "macos") {
+        // The key is absent until the switch was touched once.
+        said("defaults", &["read", "com.apple.universalaccess", "reduceMotion"]).is_some_and(|v| v == "1")
+    } else if cfg!(windows) {
+        windows_still()
+    } else {
+        // GNOME's switch, which GTK reads for the same media query; other
+        // desktops are not read.
+        said("gsettings", &["get", "org.gnome.desktop.interface", "enable-animations"]).is_some_and(|v| v == "false")
+    }
+}
+
+/// « Show animations in Windows » off. Not compiled on this machine.
+#[cfg(windows)]
+fn windows_still() -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{SPI_GETCLIENTAREAANIMATION, SystemParametersInfoW};
+    let mut on: i32 = 1;
+    // SAFETY: the call writes one BOOL into `on`, which outlives it.
+    let ok = unsafe { SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, (&mut on as *mut i32).cast(), 0) };
+    ok != 0 && on == 0
+}
+
+#[cfg(not(windows))]
+fn windows_still() -> bool {
+    false
+}
+
 /// A CSS `cubic-bezier()`: the curve's height where its x is `t`, the x
 /// found by halving.
 pub fn bezier(x1: f32, y1: f32, x2: f32, y2: f32, t: f32) -> f32 {
@@ -61,7 +110,13 @@ pub fn ease_morph(t: f32) -> f32 {
 /// A `transition: … var(--dur) var(--ease)` on one state of `id`: how far it
 /// has come towards `on`, from 0 to 1.
 pub fn fade(ui: &Ui, id: egui::Id, on: bool) -> f32 {
-    ui.ctx().animate_bool_with_time_and_easing(id, on, DUR, ease)
+    ui.ctx().animate_bool_with_time_and_easing(id, on, dur(), ease)
+}
+
+/// What a `transition: … var(--dur)` takes: --dur, or 1 ms under reduced
+/// motion (app.css's `* { transition-duration: 1ms }`).
+pub fn dur() -> f32 {
+    if still() { 0.001 } else { DUR }
 }
 
 /// `fade` on the pointer over `resp`: the `:hover` of a control whose
@@ -469,6 +524,7 @@ impl Icon {
 /// Makes the icons known to egui's loaders, once.
 pub fn install(ctx: &egui::Context) {
     egui_extras::install_image_loaders(ctx);
+    read_still();
     // A box that learns its size while drawing (a panel switching what it
     // shows) may need a pass to place itself and one to measure: neither
     // is shown.
@@ -944,7 +1000,9 @@ impl Skeleton {
         let width = |i: usize| WIDTHS[i % WIDTHS.len()] / 100.0;
         let now = ui.input(|i| i.time);
         let shown = progress(ui, now, since, 0.18, DUR, ease);
-        ui.ctx().request_repaint();
+        if !still() {
+            ui.ctx().request_repaint();
+        }
         let sweep = (((now - since) / 1.5).fract()) as f32;
         let hi = mix(p.bg_hover, p.text, 0.09);
         let bar = |r: Rect| shimmer(painter, r, p.bg_hover.gamma_multiply(shown), hi.gamma_multiply(shown), sweep);
@@ -992,6 +1050,10 @@ impl Skeleton {
 fn shimmer(painter: &egui::Painter, r: Rect, base: Color32, hi: Color32, t: f32) {
     let radius = (r.height() / 2.0).min(if r.width() == r.height() { r.width() / 2.0 } else { 5.0 });
     painter.rect_filled(r, radius, base);
+    // No highlight under reduced motion: the bars stand still.
+    if still() {
+        return;
+    }
     let w = r.width();
     let centre = r.left() - 0.5 * w + 2.0 * w * t;
     let (from, to) = ((centre - 0.6 * w).max(r.left()), (centre + 0.6 * w).min(r.right()));

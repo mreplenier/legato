@@ -196,7 +196,9 @@ impl Loading {
             _ => (p.warn, 1.0),
         };
         // `stroke-dasharray` moves over --dur.
-        let share = ui.ctx().animate_value_with_time(ui.scope_id().with("loading-arc"), share, kit::DUR);
+        let share = ui.ctx().animate_value_with_time(ui.scope_id().with("loading-arc"), share, kit::dur());
+        // Under reduced motion an arc of unknown length stands still.
+        let indeterminate = indeterminate && !kit::still();
         // `.loading-ring`: r 6 of 16 at 13 px, a 2.2 stroke, from the top.
         let k = 13.0 / 16.0;
         let start = if indeterminate { (now / 0.9).fract() as f32 * std::f32::consts::TAU } else { 0.0 };

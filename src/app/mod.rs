@@ -281,6 +281,11 @@ impl eframe::App for App {
         if let Some(s) = &mut self.snapshot {
             s.frame(&ctx);
         }
+        // The system's « reduce motion » may have changed while the window was
+        // in the background (the page hears it through its media query).
+        if ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::WindowFocused(true)))) {
+            kit::read_still();
+        }
         if self.wipe.as_mut().is_some_and(|w| w.ready(&ctx)) {
             self.switch_theme(&ctx);
         }
@@ -1038,6 +1043,8 @@ impl App {
     /// change mid-circle starting from the theme it lands on.
     fn toggle_theme(&mut self, ctx: &egui::Context) {
         match self.theme_at {
+            // No circle under reduced motion, as on the page.
+            Some(_) if kit::still() => self.switch_theme(ctx),
             Some(at) if !self.wipe.as_ref().is_some_and(|w| w.waiting()) => self.wipe = Some(wipe::Wipe::start(ctx, at, self.wipe.take())),
             Some(_) => {}
             None => self.switch_theme(ctx),

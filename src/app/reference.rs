@@ -119,7 +119,7 @@ impl Reference {
 
     fn right_at(&self, ui: &egui::Ui, now: f64) -> f32 {
         let (from, to, since) = self.right;
-        kit::mix_f(from, to, kit::progress(ui, now, since, 0.0, kit::DUR, kit::ease))
+        kit::mix_f(from, to, kit::progress(ui, now, since, 0.0, kit::dur(), kit::ease))
     }
 
     fn panel(&mut self, ui: &mut egui::Ui, server: &Server, p: &Palette, panel: Rect) -> Option<Ask> {

@@ -2124,7 +2124,7 @@ impl FlowView {
     fn arrival(&mut self, ui: &mut egui::Ui, p: &Palette, full: Rect, read: bool) {
         let now = ui.input(|i| i.time);
         if !self.under.is_empty() {
-            let a = 1.0 - kit::progress(ui, now, self.opened_at, 0.0, kit::DUR, kit::ease);
+            let a = 1.0 - kit::progress(ui, now, self.opened_at, 0.0, kit::dur(), kit::ease);
             let mut painter = ui.painter().clone();
             painter.multiply_opacity(a);
             for c in &self.under {
@@ -3210,7 +3210,8 @@ impl FlowView {
                 None => (&**old, None),
             };
             let now = ctx.input(|i| i.time);
-            self.settle = super::settle::Settle::new(ctx, p, before, fades, cam, &f, now, self.job_view.is_none());
+            // No tween under reduced motion (`this.motion` in setData).
+            self.settle = if kit::still() { None } else { super::settle::Settle::new(ctx, p, before, fades, cam, &f, now, self.job_view.is_none()) };
             ctx.request_repaint();
         }
         self.labels = canvas::labels(ctx, &f, p, self.job_view.is_none());
