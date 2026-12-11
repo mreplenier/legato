@@ -99,3 +99,6 @@ impl Client {
         self.recipes.forget(project_key);
     }
 }
+
+#[cfg(test)]
+mod tests;
