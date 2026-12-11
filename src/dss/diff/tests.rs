@@ -7,31 +7,7 @@ use axum::http::StatusCode;
 use axum::response::IntoResponse;
 
 use super::*;
-use crate::dss::fake::{body, client};
-
-/// delete_test.go's flow: clients → compute_scores → scores →
-/// compute_rapport → rapport, compute_rapport also reading quittances.
-const REMOVAL_FLOW: &str = r#"{"nodes":{
- "clients":{"ref":"clients","type":"COMPUTABLE_DATASET","predecessors":[],"successors":["compute_scores"]},
- "compute_scores":{"ref":"compute_scores","type":"RUNNABLE_RECIPE","recipeType":"sql_query",
-   "predecessors":["clients"],"successors":["scores"]},
- "scores":{"ref":"scores","type":"COMPUTABLE_DATASET","predecessors":["compute_scores"],"successors":["compute_rapport"]},
- "quittances":{"ref":"quittances","type":"COMPUTABLE_DATASET","predecessors":[],"successors":["compute_rapport"]},
- "compute_rapport":{"ref":"compute_rapport","type":"RUNNABLE_RECIPE","recipeType":"sql_query",
-   "predecessors":["scores","quittances"],"successors":["rapport"]},
- "rapport":{"ref":"rapport","type":"COMPUTABLE_DATASET","predecessors":["compute_rapport"],"successors":[]}
-}}"#;
-
-const REMOVAL_DATASETS: &str = r#"[
- {"name":"clients","type":"PostgreSQL","managed":false,
-  "params":{"connection":"pg_src","schema":"public","table":"clients"}},
- {"name":"scores","type":"Snowflake","managed":true,
-  "params":{"connection":"snow","catalog":"AN","schema":"DKU","table":"SCORES"}},
- {"name":"quittances","type":"Snowflake","managed":true,
-  "params":{"connection":"snow","catalog":"AN","schema":"DKU","table":"QUITTANCES"}},
- {"name":"rapport","type":"Snowflake","managed":true,
-  "params":{"connection":"snow","catalog":"AN","schema":"DKU","table":"RAPPORT"}}
-]"#;
+use crate::dss::fake::{REMOVAL_DATASETS, REMOVAL_FLOW, body, client};
 
 fn obj(r: &str, kind: &str) -> ObjectState {
     ObjectState { r#ref: r.into(), name: r.into(), kind: kind.into(), ..Default::default() }

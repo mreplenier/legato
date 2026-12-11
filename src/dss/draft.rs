@@ -467,38 +467,4 @@ fn py_ident(name: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::dss::datasets::DatasetColumn;
-
-    fn ds(name: &str, conn: &str, table: &str, managed: bool, cols: &[&str]) -> DatasetSettings {
-        DatasetSettings {
-            name: name.into(),
-            r#type: "Snowflake".into(),
-            managed,
-            storage: vec![
-                DatasetField { key: "connection".into(), label: "Connexion".into(), value: conn.into(), wide: true },
-                DatasetField { key: "schema".into(), label: "Schéma".into(), value: "DKU".into(), wide: false },
-                DatasetField { key: "table".into(), label: "Table".into(), value: table.into(), wide: true },
-            ],
-            columns: cols.iter().map(|c| DatasetColumn { name: c.to_string(), r#type: "string".into() }).collect(),
-            ..Default::default()
-        }
-    }
-
-    #[test]
-    fn a_join_draft_spells_the_query_and_lands_where_outputs_go() {
-        let mut known = Known::new();
-        known.insert("clients".into(), ds("clients", "src", "CLIENTS", false, &["client_id", "nom", "date_maj"]));
-        known.insert("contrats".into(), ds("contrats", "src", "CONTRATS", false, &["contrat_id", "client_id", "date_maj"]));
-        known.insert("out1".into(), ds("out1", "dwh", "OUT_ONE", true, &[]));
-        let order = vec!["clients".into(), "contrats".into(), "out1".into()];
-        let d = draft_derivation(&known, &order, vec!["clients".into(), "contrats".into()]);
-        assert_eq!(d.name, "clients_joined");
-        assert_eq!(field_value(&d.storage, "connection"), "dwh");
-        assert_eq!(field_value(&d.storage, "table"), "CLIENTS_JOINED");
-        assert!(d.payload.contains("LEFT JOIN   \"DKU\".\"CONTRATS\" AS c2\n       ON   c2.\"client_id\" = c.\"client_id\""), "{}", d.payload);
-        assert!(!d.payload.contains("c2.\"date_maj\""));
-        assert_eq!(d.recipe_type, "sql_query");
-    }
-}
+mod tests;

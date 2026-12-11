@@ -244,3 +244,6 @@ impl Client {
         self.del(&format!("/projects/{}/recipes/{}", escape(project_key), escape(name)), &[]).await
     }
 }
+
+#[cfg(test)]
+mod tests;

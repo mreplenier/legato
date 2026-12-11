@@ -1,9 +1,12 @@
-//! zoneplan_test.go, ported: objects moved to a zone, planned before anything
-//! moves, and a zone edited or coloured.
+//! zoneplan_test.go and delete_test.go's zone cases, ported: objects moved to
+//! a zone, planned before anything moves, and a zone edited or coloured.
+
+use std::sync::{Arc, Mutex};
 
 use serde_json::json;
 
 use super::*;
+use crate::dss::fake::{body, client};
 
 fn zoned_graph() -> Graph {
     let node = |id: &str, name: &str, kind, zone: &str, foreign: &str| Node {
@@ -88,4 +91,36 @@ fn editing_a_zone_keeps_what_it_does_not_name() {
     );
     assert!(!edit_zone(&mut z, "Contrats et polices", "#2ab1ac").unwrap(), "the same name and colour are not a change");
     assert!(edit_zone(&mut z, "", "bleu").is_err(), "a colour that is not #rrggbb is refused");
+}
+
+// delete_test.go's zone cases: objects moved into a zone.
+
+fn zone_ref(id: &str, ty: &str) -> ZoneRef {
+    ZoneRef { object_id: id.into(), object_type: ty.into(), ..Default::default() }
+}
+
+#[tokio::test]
+async fn move_to_zone_posts_the_item_the_read_spelling() {
+    let posted = Arc::new(Mutex::new(Vec::new()));
+    let seen = posted.clone();
+    let c = client(Arc::new(move |_, path, raw| {
+        seen.lock().unwrap().push((path.to_string(), serde_json::from_str::<Value>(raw).unwrap_or_default()));
+        body("{}")
+    }))
+    .await;
+    let (moved, res) = c.move_to_zone("P", "z-sinistres", &[zone_ref("scores", "DATASET"), zone_ref("compute_scores", "RECIPE")]).await;
+    res.unwrap();
+    assert_eq!(moved, ["scores", "compute_scores"]);
+    let posted = posted.lock().unwrap();
+    let (path, first) = &posted[0];
+    assert_eq!(path, "/public/api/projects/P/flow/zones/z-sinistres/items");
+    // The project key is filled in rather than required of the caller.
+    assert!(first["projectKey"] == "P" && first["objectId"] == "scores" && first["objectType"] == "DATASET", "corps = {first}");
+}
+
+#[tokio::test]
+async fn move_to_zone_refuses_an_empty_target() {
+    let c = client(Arc::new(|_, _, _| body("{}"))).await;
+    assert!(c.move_to_zone("P", "", &[zone_ref("x", "DATASET")]).await.1.is_err(), "zone vide acceptée");
+    assert!(c.move_to_zone("P", "z", &[]).await.1.is_err(), "déplacement sans objet accepté");
 }
