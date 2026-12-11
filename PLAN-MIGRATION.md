@@ -25,7 +25,7 @@ still names the screens as the code does (recipe editor, recipe history).
    `git tag go 66026fa` (the last Go commit, from which `setup.sh` takes the demo;
    `git worktree add ../dku-go go` to keep the Go beside).
 2. `sh tools/compare/setup.sh`: Go demo, venv, debug build.
-3. `cargo test`: everything passes (511 + 3 on 2026-12-11). On macOS, Rust through
+3. `cargo test`: everything passes (616 + 3 on 2026-12-11). On macOS, Rust through
    `brew install rustup` then `rustup default stable` (cargo in
    `/opt/homebrew/opt/rustup/bin`).
 4. Before building, `df -h .`: the disk is often nearly full. `target/debug/incremental`
@@ -91,23 +91,27 @@ window (see 4.2). What is left, in the order to take it:
 5. **Window contract and other systems**: custom title bar on Windows/macOS, closing;
    Windows and macOS corners never checked; accessibility, DPI, IME, paste from another
    application; Windows executable icon.
-6. **Tests**: the Go tests not ported (511 + 3 Rust tests against 671 Go on 2026-12-11).
+6. **Tests**: the Go tests not ported (616 + 3 Rust tests against 671 Go on 2026-12-11).
    Ported on 2026-12-06: scope (36), sqllint (7, the benchmark aside), coltrace (31, over
    `dss::fake`, the fake DSS now shared with `ui/tests.rs`), sqlcols (24), diff (19),
-   scenarios (24). On 2026-12-11: storage (7), history (6), coltracesite (14), variables
-   (13), sqlerror (12), layered (41: the benchmarks aside, and the no-mutation case of
-   `count_inversions`, which sorts its scratch sequence on purpose), timing (9), timeline
-   (8), rowfilter (8), scenariodiff (8), sqlformat (9), sqlexpr (6), sqlrules (5),
-   sqllintcols and sqllintlist (6, beside sqllint's), zoneplan (5, in `zones`), build and
-   joberror (13, in `build`), schema, inferschema, schemadiff and recipeinputs (17, in
-   `schema`). Each in a `tests.rs` beside its module, the module's own inline tests moved
-   in with them, all passing without a change to the code (four private items made
-   `pub(super)` for their tests: `zoned::PROXY_PREFIX`/`ZONE_SUB_RATIO`,
-   `diff::scenario_state`/`compare`). Where the interface's word changed, the test says
-   the new one (« script renommé », « N scripts » on a zone card). Next, dss: listing
-   (the cache shared by readers), codesearch, create, data, datasets, delete, draft,
-   script, tablesql, client; then layout (columns, lanes), doc, secret, snowflake, model,
-   and the ~180 of internal/ui.
+   scenarios (24). On 2026-12-11, the whole of internal/dss but `zzprobe` (read-only
+   probes against a real instance): storage, history, coltracesite, variables, sqlerror,
+   timing, timeline, rowfilter, scenariodiff, sqlformat, sqlexpr, sqlrules, sqllintcols,
+   sqllintlist, zoneplan, build, joberror, schema, inferschema, schemadiff, recipeinputs,
+   script, tablesql, codesearch, delete, draft, create, elsewhere, datasets, data, listing,
+   client, collineage, completion; and internal/layout whole: layered (the benchmarks
+   aside, and the no-mutation case of `count_inversions`, which sorts its scratch sequence
+   on purpose), lanes, columns, columns_chain, columns_lanes, zoned, text. Each in a
+   `tests.rs` beside its module, the module's own inline tests moved in with them; the
+   fixtures several share (`PROJECT_DATASETS`, `REMOVAL_FLOW`, `field_list`, `client_q`)
+   in `dss::fake`. Where the interface's word changed the test says the new one (« script
+   renommé », « N scripts »); `dku_apercu`/`dku_lignes` read `app_…`. One real fix on the
+   way: a code index whose fill was dropped (its budget run out, a fresh index asked for)
+   never said it was done, and the search showed « incomplete index » forever — the Go's
+   cancelled `Fill` settled; now a guard does (`codesearch::Settle`). A fake that holds its
+   answer must hand its thread off (`block_in_place`), or a test can hang on a task stuck
+   behind it. Next: doc (document, svg), secret, snowflake, then the ~180 of internal/ui
+   (most already have a Rust counterpart in `ui/tests.rs`: compare by name first).
 7. **Endgame (4.3)**: delete `assets/`, decide on `legato serve`, remove `--browser`.
 8. **Optimisation leads** (« Goal to keep in mind »): none taken yet; measure first.
 
@@ -137,7 +141,7 @@ Minimal approach: as little code as possible, readable at a glance. No incompreh
 - [x] doc: svg, html, markdown
 - [x] dss: build, codesearch, coltrace(+site), completion, create, datadiff, data, datasets, delete, diff, draft, flow, history, listing, projects, recipememo, rowfilter, sampleprofile, scenariodiff, scenariomap, scenarios, schema, scope, script, sqlcols, sqlerror, sqlexpr, sqlformat, sqllint, sqlrules, sqltext, storage, tablesql, timeline, timing, variables, zones
 - [x] Go files without a Rust module of the same name: all merged (checked on 2026-11-17) — collineage→coltrace, elsewhere→create, inferschema/recipeinputs/schemadiff→schema, joberror/metrics→build, sqlformatlayout→sqlformat, sqllintcols/sqllintlist→sqllint, client→dss/mod.rs
-- [~] Port the missing Go tests: sqllint, scope, coltrace, sqlcols, diff, scenarios (2026-12-06); storage, history, coltracesite, variables, sqlerror, layered, timing, timeline, rowfilter, scenariodiff, sqlformat, sqlexpr, sqlrules, sqllintcols, sqllintlist, zoneplan, build, joberror, schema, inferschema, schemadiff, recipeinputs (2026-12-11); next listing, codesearch, create, data, datasets, delete, draft, script, tablesql, client
+- [~] Port the missing Go tests: internal/dss (but zzprobe) and internal/layout whole, model and config already (2026-12-11); next doc, secret, snowflake, then internal/ui
 
 ## 2. HTTP server (internal/ui → src/ui) — every Go route is ported (2026-11-17)
 Ported routes:
