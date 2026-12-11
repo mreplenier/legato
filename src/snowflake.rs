@@ -393,42 +393,4 @@ fn epoch(v: &str) -> Option<DateTime<Utc>> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn values_read_as_dss_writes_them() {
-        assert_eq!(display("19000", "DATE"), "2022-01-08");
-        assert_eq!(display("1700000000.123", "timestamp_ntz"), "2023-11-14 22:13:20");
-        assert_eq!(display("1700000000.000 1500", "timestamp_tz"), "2023-11-14 23:13:20 +01:00");
-        assert_eq!(display("abc", "text"), "abc");
-        assert_eq!(dss_type("FIXED", 2), "double");
-        assert_eq!(dss_type("fixed", 0), "bigint");
-    }
-
-    /// An answer as Snowflake writes it: a column of text has no scale, and
-    /// says so with `null`.
-    #[test]
-    fn nulls_in_an_answer_are_read_as_go_read_them() {
-        let raw = r#"{"resultSetMetaData":{"numRows":2,"format":"jsonv2","partitionInfo":[{"rowCount":2,"uncompressedSize":40}],
-            "rowType":[{"name":"ID","database":"DB","schema":"S","table":"T","precision":38,"scale":0,"type":"fixed","nullable":true,"byteLength":null,"length":null,"collation":null},
-                       {"name":"NOM","database":"DB","schema":"S","table":"T","precision":null,"scale":null,"type":"text","nullable":true,"byteLength":64,"length":16,"collation":null}]},
-            "data":[["1","a"],["2",null]],"code":"090001","statementStatusUrl":"/api/v2/statements/x","sqlState":"00000",
-            "statementHandle":"x","message":"Statement executed successfully.","createdOn":1700000000000}"#;
-        let r: StatementResponse = serde_json::from_str(raw).unwrap();
-        let rt = r.result_set_meta_data.unwrap().row_type.unwrap();
-        assert_eq!((rt[1].name.as_str(), rt[1].scale), ("NOM", 0));
-        assert_eq!(r.data[1], vec![Some("2".to_string()), None]);
-        let r: StatementResponse = serde_json::from_str(r#"{"code":null,"message":null,"statementHandle":null,"data":null}"#).unwrap();
-        assert!(r.code.is_empty() && r.data.is_empty());
-    }
-
-    #[test]
-    fn the_account_becomes_a_url() {
-        let c = Client::new(Config { account: "xy12345.eu-west-1".into(), ..Default::default() }, "t").unwrap();
-        assert_eq!(c.base, "https://xy12345.eu-west-1.snowflakecomputing.com");
-        let c = Client::new(Config { account: "http://127.0.0.1:9/".into(), ..Default::default() }, "t").unwrap();
-        assert_eq!(c.base, "http://127.0.0.1:9");
-        assert!(Client::new(Config::default(), "t").is_err());
-    }
-}
+mod tests;
