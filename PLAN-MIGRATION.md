@@ -25,7 +25,7 @@ still names the screens as the code does (recipe editor, recipe history).
    `git tag go 66026fa` (the last Go commit, from which `setup.sh` takes the demo;
    `git worktree add ../dku-go go` to keep the Go beside).
 2. `sh tools/compare/setup.sh`: Go demo, venv, debug build.
-3. `cargo test`: everything passes (689 + 3 on 2026-12-11). On macOS, Rust through
+3. `cargo test`: everything passes (708 + 3 on 2026-12-11). On macOS, Rust through
    `brew install rustup` then `rustup default stable` (cargo in
    `/opt/homebrew/opt/rustup/bin`).
 4. Before building, `df -h .`: the disk is often nearly full. `target/debug/incremental`
@@ -91,7 +91,7 @@ window (see 4.2). What is left, in the order to take it:
 5. **Window contract and other systems**: custom title bar on Windows/macOS, closing;
    Windows and macOS corners never checked; accessibility, DPI, IME, paste from another
    application; Windows executable icon.
-6. **Tests**: the Go tests not ported (689 + 3 Rust tests against 671 Go on 2026-12-11; the Rust counts its own cases too).
+6. **Tests**: done on 2026-12-11 (708 + 3 Rust tests against 671 Go; the Rust counts its own cases too).
    Ported on 2026-12-06: scope (36), sqllint (7, the benchmark aside), coltrace (31, over
    `dss::fake`, the fake DSS now shared with `ui/tests.rs`), sqlcols (24), diff (19),
    scenarios (24). On 2026-12-11, the whole of internal/dss but `zzprobe` (read-only
@@ -113,11 +113,15 @@ window (see 4.2). What is left, in the order to take it:
    behind it. Then doc (document, svg; `roxmltree`, already in the tree, as a
    dev-dependency to check an SVG is XML), secret, snowflake; and of internal/ui,
    scenarios (20), data (6), console (9), variables (6), datafilter (6), details (6),
-   each in a `tests.rs` beside its module, over the helpers of `ui/tests.rs`. Left: the
-   rest of internal/ui, most of it already in `ui/tests.rs` under names that merge two or
-   three Go cases (create, remove, prefs, presence, me…): to audit case by case rather
-   than by name, server (31), settings (21) and tour (10) first. Not ported on purpose:
-   `zzprobe` (a real instance), internal/window (the native window replaces it).
+   each in a `tests.rs` beside its module, over the helpers of `ui/tests.rs`. The rest of
+   internal/ui audited case by case against `ui/tests.rs`, where most were already, under
+   names that merge two or three Go cases: the 19 found missing ported (which instances
+   have a key, zone bands, a flow without zones, the column index and its cache, a build
+   on an instance that prefixes its objects, the producer's schema first, a recipe
+   renamed, its labels saved, the settings behind the token, the lint and the names'
+   case, an input that would loop, the code notes, the listing read ahead, the changes
+   and the stale flow, the scope). Not ported, on purpose: `zzprobe` (a real instance),
+   internal/window (the native window replaces it), cmd/dku-demo (with the demo, §3).
 7. **Endgame (4.3)**: delete `assets/`, decide on `legato serve`, remove `--browser`.
 8. **Optimisation leads** (« Goal to keep in mind »): none taken yet; measure first.
 
@@ -147,7 +151,7 @@ Minimal approach: as little code as possible, readable at a glance. No incompreh
 - [x] doc: svg, html, markdown
 - [x] dss: build, codesearch, coltrace(+site), completion, create, datadiff, data, datasets, delete, diff, draft, flow, history, listing, projects, recipememo, rowfilter, sampleprofile, scenariodiff, scenariomap, scenarios, schema, scope, script, sqlcols, sqlerror, sqlexpr, sqlformat, sqllint, sqlrules, sqltext, storage, tablesql, timeline, timing, variables, zones
 - [x] Go files without a Rust module of the same name: all merged (checked on 2026-11-17) — collineage→coltrace, elsewhere→create, inferschema/recipeinputs/schemadiff→schema, joberror/metrics→build, sqlformatlayout→sqlformat, sqllintcols/sqllintlist→sqllint, client→dss/mod.rs
-- [~] Port the missing Go tests: internal/dss (but zzprobe), layout, doc, secret, snowflake, model and config whole; internal/ui in part (2026-12-11); next an audit of internal/ui case by case, server, settings and tour first
+- [x] Port the missing Go tests: all but zzprobe (a real instance), internal/window (replaced) and cmd/dku-demo (postponed with the demo) — 2026-12-11
 
 ## 2. HTTP server (internal/ui → src/ui) — every Go route is ported (2026-11-17)
 Ported routes:
