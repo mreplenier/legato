@@ -1751,3 +1751,264 @@ async fn the_tour_opens_on_choosing_a_project_and_needs_its_flow() {
     assert_eq!(status, StatusCode::CONFLICT);
     assert!(got["error"].as_str().unwrap().contains("pas encore lu"));
 }
+
+// server_test.go's cases the tests above did not cover.
+
+#[tokio::test]
+async fn instances_report_key_availability() {
+    let mut cfg = config_for("https://dev.example.com");
+    // A name no environment carries a key for.
+    cfg.instances.push(Instance { name: "prod-nokey-test".into(), url: "https://prod.example.com".into(), role: Role::automation(), ..Default::default() });
+    let (s, url) = live_with(cfg).await;
+    let (status, v) = get(&s, &url, "/api/instances").await;
+    assert_eq!(status, 200, "{v}");
+    let inst = v["instances"].as_array().cloned().unwrap_or_default();
+    assert_eq!(inst.len(), 2, "{v}");
+    let (dev, prod) = (&inst[0], &inst[1]);
+    assert_eq!(dev["hasKey"], true, "dev has a key and should report it");
+    assert_eq!(dev["writable"], true, "a design instance should be writable");
+    assert_eq!(prod["hasKey"], false, "prod has no key and should not claim one");
+    assert_eq!(prod["writable"], false, "an automation instance must not be reported as writable");
+}
+
+/// `zonedDSS`: three objects in two zones, and a third zone holding nothing
+/// of this flow.
+fn zoned_dss() -> Fake {
+    Arc::new(|_, path, _| {
+        if path.ends_with("/flow/zones/") {
+            body(
+                r##"[
+                  {"id":"zin","name":"Ingestion","color":"#4c8dff",
+                   "items":[{"objectId":"src","objectType":"DATASET"},{"objectId":"clean","objectType":"RECIPE"}]},
+                  {"id":"zout","name":"Diffusion","color":"#46c0a0","items":[{"objectId":"out","objectType":"DATASET"}]},
+                  {"id":"zempty","name":"Vide","items":[{"objectId":"absent","objectType":"DATASET"}]}
+                ]"##,
+            )
+        } else if path.ends_with("/flow/graph/") {
+            body(
+                r#"{"nodes":{
+                  "src":{"ref":"src","type":"COMPUTABLE_DATASET","successors":["clean"],"predecessors":[]},
+                  "clean":{"ref":"clean","type":"RUNNABLE_RECIPE","recipeType":"python","successors":["out"],"predecessors":["src"]},
+                  "out":{"ref":"out","type":"COMPUTABLE_DATASET","successors":[],"predecessors":["clean"]}}}"#,
+            )
+        } else {
+            StatusCode::NOT_FOUND.into_response()
+        }
+    })
+}
+
+#[tokio::test]
+async fn the_flow_carries_zone_bands_and_per_node_zones() {
+    let (s, url) = live(&fake_dss(zoned_dss()).await).await;
+    let (status, v) = get(&s, &url, "/api/flow?project=SALES").await;
+    assert_eq!(status, 200, "{v}");
+    let zones = v["zones"].as_array().cloned().unwrap_or_default();
+    assert_eq!(zones.len(), 2, "the 2 zones that have nodes here: {zones:?}");
+    assert!(zones[0]["name"] == "Ingestion" && zones[0]["color"] == "#4c8dff", "first band = {}", zones[0]);
+    assert_eq!(v["stats"]["zoneCount"], 2);
+    let zone_of = |id: &str| v["nodes"].as_array().and_then(|n| n.iter().find(|n| n["id"] == id)).map(|n| n["zone"].clone());
+    assert_eq!(zone_of("src"), Some(json!("zin")));
+    assert_eq!(zone_of("out"), Some(json!("zout")));
+}
+
+/// Zones are decoration over a graph that stands without them, so an instance
+/// that will not serve them must still serve the flow.
+#[tokio::test]
+async fn unavailable_zones_do_not_fail_the_flow() {
+    let dss = fake_dss(Arc::new(|_, path, _| {
+        if path.ends_with("/flow/graph/") {
+            body(&synthetic_flow(4))
+        } else {
+            (StatusCode::NOT_FOUND, r#"{"message":"no such endpoint"}"#).into_response()
+        }
+    }))
+    .await;
+    let (s, url) = live(&dss).await;
+    let (status, v) = get(&s, &url, "/api/flow?project=SALES").await;
+    assert_eq!(status, 200, "{v}");
+    assert_eq!(v["nodes"].as_array().map_or(0, Vec::len), 4);
+    assert!(v["zones"].as_array().is_none_or(Vec::is_empty), "no bands when zones are unavailable: {}", v["zones"]);
+}
+
+/// `schemaDSS`: two datasets, one with no schema at all; listings counted.
+fn schema_dss(hits: Arc<AtomicUsize>) -> Fake {
+    Arc::new(move |_, path, _| {
+        if path.ends_with("/datasets/") {
+            hits.fetch_add(1, Ordering::SeqCst);
+            body(
+                r#"[{"name":"clients","type":"PostgreSQL","schema":{"columns":[{"name":"client_id","type":"bigint"},{"name":"segment","type":"string"}]}},
+                    {"name":"brut","type":"Filesystem"}]"#,
+            )
+        } else {
+            StatusCode::NOT_FOUND.into_response()
+        }
+    })
+}
+
+#[tokio::test]
+async fn the_columns_index_every_dataset_schema() {
+    let (s, url) = live(&fake_dss(schema_dss(Default::default())).await).await;
+    let (status, v) = get(&s, &url, "/api/columns?project=SALES").await;
+    assert_eq!(status, 200, "{v}");
+    assert!(v["datasetCount"] == 2 && v["columnCount"] == 2, "counts: {v}");
+    // Alphabetical, so a reader is not handed DSS's own ordering; a dataset
+    // DSS knows nothing about stays in the index with no columns.
+    let ds = v["datasets"].as_array().cloned().unwrap_or_default();
+    assert!(ds[0]["name"] == "brut" && ds[0]["columns"].as_array().is_none_or(Vec::is_empty), "brut: {}", ds[0]);
+    assert_eq!(ds[1]["columns"][0]["name"], "client_id");
+}
+
+/// The index is heavier than the flow and most visits never need it, so it is
+/// worth caching and worth proving it is cached.
+#[tokio::test]
+async fn the_columns_are_cached() {
+    let hits = Arc::new(AtomicUsize::new(0));
+    let (s, url) = live(&fake_dss(schema_dss(hits.clone())).await).await;
+    for i in 0..3 {
+        assert_eq!(get(&s, &url, "/api/columns?project=SALES").await.0, 200, "call {i}");
+    }
+    assert_eq!(hits.load(Ordering::SeqCst), 1, "DSS hits");
+    assert_eq!(get(&s, &url, "/api/columns?project=SALES&refresh=1").await.0, 200);
+    assert_eq!(hits.load(Ordering::SeqCst), 2, "after refresh");
+    assert_eq!(get(&s, &url, "/api/columns").await.0, 400, "the columns require a project");
+}
+
+/// An instance that prefixes its objects with their project: the build is
+/// asked with bare names, and the job's steps land on the flow's names even
+/// after the cached flow has aged out — a build outlasts a minute.
+#[tokio::test]
+async fn build_and_job_on_an_instance_that_prefixes_its_objects() {
+    let asked = Arc::new(std::sync::Mutex::new(String::new()));
+    let a = asked.clone();
+    let dss = fake_dss(Arc::new(move |method, path, raw| {
+        if path.ends_with("/flow/zones/") {
+            body("[]")
+        } else if path.ends_with("/flow/graph/") {
+            body(
+                r#"{"nodes":{
+                  "SALES.src":{"ref":"SALES.src","type":"COMPUTABLE_DATASET","successors":["SALES.r"]},
+                  "SALES.r":{"ref":"SALES.r","type":"RUNNABLE_RECIPE","recipeType":"sql_query","predecessors":["SALES.src"],"successors":["SALES.out"]},
+                  "SALES.out":{"ref":"SALES.out","type":"COMPUTABLE_DATASET","predecessors":["SALES.r"]}}}"#,
+            )
+        } else if path.ends_with("/jobs/") && method == Method::POST {
+            *a.lock().unwrap() = raw.to_string();
+            body(r#"{"id":"job1"}"#)
+        } else if path.contains("/jobs/job1") {
+            // The steps come back prefixed, which is how such an instance spells them.
+            body(r#"{"baseStatus":{"state":"RUNNING"},"globalState":{"activities":{"a1":{"state":"RUNNING","def":{"targets":[{"projectKey":"SALES","id":"SALES.out"}]}}}}}"#)
+        } else {
+            StatusCode::NOT_FOUND.into_response()
+        }
+    }))
+    .await;
+    let (s, url) = live(&dss).await;
+    assert_eq!(get(&s, &url, "/api/flow?project=SALES").await.0, 200);
+    let (status, resp) = call(&s, &url, Method::POST, "/api/build", Some(json!({"project": "SALES", "object": "SALES.out", "mode": "RECURSIVE_BUILD"}))).await;
+    assert_eq!(status, 200, "{resp}");
+    // Bare, because DSS is already being told which project this is.
+    let asked = asked.lock().unwrap().clone();
+    assert!(asked.contains(r#""id":"out""#), "build asked = {asked}");
+    for f in s.cache.write().unwrap().flows.values_mut() {
+        f.fetched -= CACHE_TTL * 2;
+    }
+    let (status, job) = get(&s, &url, "/api/job?project=SALES&job=job1").await;
+    assert_eq!(status, 200, "{job}");
+    let acts = job["activities"].as_array().cloned().unwrap_or_default();
+    assert!(acts.len() == 1 && acts[0]["target"] == "SALES.out", "steps = {acts:?}");
+}
+
+#[tokio::test]
+async fn a_build_brings_the_producer_schema_up_to_date_first() {
+    let order = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let o = order.clone();
+    let dss = fake_dss(Arc::new(move |method, path, _| {
+        if path.ends_with("/recipes/clean/schema-update") {
+            body(r#"{"computables":[{"datasetName":"out","type":"DATASET","newSchema":{"columns":[{"name":"score","type":"double"}]}}]}"#)
+        } else if path.ends_with("/datasets/out") {
+            body(r#"{"schema":{"columns":[]}}"#)
+        } else if path.ends_with("/actions/updateOutputSchema") {
+            o.lock().unwrap().push("schema");
+            body("{}")
+        } else if path.ends_with("/jobs/") && method == Method::POST {
+            o.lock().unwrap().push("job");
+            body(r#"{"id":"Build_1"}"#)
+        } else if path.ends_with("/flow/graph/") {
+            body(
+                r#"{"nodes":{
+                  "src":{"ref":"src","type":"COMPUTABLE_DATASET","successors":["clean"],"predecessors":[]},
+                  "clean":{"ref":"clean","type":"RUNNABLE_RECIPE","recipeType":"sql_query","successors":["out"],"predecessors":["src"]},
+                  "out":{"ref":"out","type":"COMPUTABLE_DATASET","successors":[],"predecessors":["clean"]}}}"#,
+            )
+        } else {
+            StatusCode::NOT_FOUND.into_response()
+        }
+    }))
+    .await;
+    let (s, url) = live(&dss).await;
+    let (status, resp) = call(&s, &url, Method::POST, "/api/build", Some(json!({"project": "SALES", "object": "out", "mode": "NON_RECURSIVE_FORCED_BUILD"}))).await;
+    assert_eq!(status, 200, "{resp}");
+    assert_eq!(*order.lock().unwrap(), ["schema", "job"], "the schema updated before the job starts");
+    assert!(resp.contains(r#""schemaUpdated":["out"]"#), "the response does not say what was updated: {resp}");
+}
+
+/// A rename goes to DSS's own action and drops the cached graph, which names
+/// the recipe; an instance that is not a design node never sees the request.
+#[tokio::test]
+async fn a_recipe_rename_reaches_dss_only_from_a_design_node() {
+    let got = Arc::new(std::sync::Mutex::new((0, Value::Null)));
+    let g = got.clone();
+    let dss = fake_dss(Arc::new(move |_, path, raw| {
+        if path.ends_with("/actions/renameRecipe") {
+            let mut g = g.lock().unwrap();
+            g.0 += 1;
+            g.1 = serde_json::from_str(raw).unwrap();
+        } else if path.ends_with("/flow/graph/") {
+            return body(&synthetic_flow(4));
+        }
+        body("{}")
+    }))
+    .await;
+    let (s, url) = live(&dss).await;
+    get(&s, &url, "/api/flow?project=SALES").await;
+    assert!(!s.cache.read().unwrap().flows.is_empty(), "the flow was not cached");
+    let rename = json!({"project": "SALES", "name": "compute_a", "newName": "prepare_a"});
+    let (status, resp) = call(&s, &url, Method::POST, "/api/recipe/rename", Some(rename.clone())).await;
+    assert_eq!(status, 200, "{resp}");
+    let (calls, body_sent) = got.lock().unwrap().clone();
+    assert!(calls == 1 && body_sent["oldName"] == "compute_a" && body_sent["newName"] == "prepare_a", "DSS got {body_sent}");
+    assert!(s.cache.read().unwrap().flows.is_empty(), "the cached graph still names the old recipe");
+
+    let (s, url) = live_read_only(&dss).await;
+    let (status, _) = call(&s, &url, Method::POST, "/api/recipe/rename", Some(rename)).await;
+    assert!(status == 403 && got.lock().unwrap().0 == 1, "automation node: status {status}, DSS called");
+}
+
+/// A settings save writes the description and tags into the definition DSS
+/// returned, with DSS's own code: never the editor's buffer, never a struct.
+#[tokio::test]
+async fn recipe_settings_save_on_the_definition_as_read() {
+    let stored = Arc::new(std::sync::Mutex::new(r#"{"recipe":{"type":"sql_query","name":"r","shortDesc":"","tags":[],"extra":{"k":1}},"payload":"SELECT 1"}"#.to_string()));
+    let put = Arc::new(std::sync::Mutex::new(None::<Value>));
+    let (st, p) = (stored.clone(), put.clone());
+    let dss = fake_dss(Arc::new(move |method, _, raw| {
+        if method == Method::PUT {
+            *p.lock().unwrap() = Some(serde_json::from_str(raw).unwrap());
+            return body("{}");
+        }
+        body(&st.lock().unwrap())
+    }))
+    .await;
+    let (s, url) = live(&dss).await;
+    let (status, resp) = call(&s, &url, Method::POST, "/api/recipe/settings", Some(json!({"project": "P", "name": "r", "shortDesc": " Les tarifs ", "tags": ["prod", " ", ""]}))).await;
+    assert_eq!(status, 200, "{resp}");
+    let sent = put.lock().unwrap().clone().expect("nothing written");
+    let recipe = &sent["recipe"];
+    assert!(recipe["shortDesc"] == "Les tarifs" && !recipe["extra"].is_null() && sent["payload"] == "SELECT 1", "DSS got {sent}");
+    assert_eq!(recipe["tags"], json!(["prod"]));
+
+    // The same labels again: nothing is written.
+    *put.lock().unwrap() = None;
+    *stored.lock().unwrap() = r#"{"recipe":{"type":"sql_query","shortDesc":"Les tarifs","tags":["prod"]},"payload":""}"#.into();
+    call(&s, &url, Method::POST, "/api/recipe/settings", Some(json!({"project": "P", "name": "r", "shortDesc": "Les tarifs", "tags": ["prod"]}))).await;
+    assert!(put.lock().unwrap().is_none(), "an unchanged save was written");
+}
