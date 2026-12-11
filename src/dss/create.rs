@@ -406,3 +406,6 @@ pub(crate) fn home_elsewhere(defs: &[ElsewhereDef]) -> (Option<DatasetSettings>,
         Some(key) => (known.get(&key).cloned(), from.get(&key).cloned().unwrap_or_default(), conns),
     }
 }
+
+#[cfg(test)]
+mod tests;
