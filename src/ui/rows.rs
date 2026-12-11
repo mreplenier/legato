@@ -549,16 +549,4 @@ impl Ctx<'_> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    // The other side's lookups come back in its own column order, and are
-    // compared in this side's.
-    #[test]
-    fn rows_read_under_one_header_take_another_ones_order() {
-        let from = ["b".to_string(), "a".to_string()];
-        let to = ["a".to_string(), "b".to_string(), "c".to_string()];
-        let rows = vec![vec!["2".to_string(), "1".to_string()], vec!["4".to_string()]];
-        assert_eq!(reorder(&from, rows, &to), vec![vec!["1", "2", ""], vec!["", "4", ""]]);
-    }
-}
+mod tests;
