@@ -517,3 +517,6 @@ pub fn apply_fields(def: &mut Obj, fields: &[FieldChange]) -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;
