@@ -31,9 +31,12 @@ async fn listing_server(delay: Duration) -> (Client, Hits) {
         if *m == Method::GET && tail == "datasets/" {
             let n = seen.lock().unwrap().entry(project.to_string()).or_default().clone();
             let n = n.fetch_add(1, Ordering::SeqCst) + 1;
-            // The fake answers synchronously: a blocking wait, on a runtime
-            // with threads to spare.
-            std::thread::sleep(delay);
+            // The fake answers synchronously: a blocking wait, its thread's
+            // queued tasks handed to another meanwhile (only with a delay: the
+            // tests without one run on a single thread).
+            if !delay.is_zero() {
+                tokio::task::block_in_place(|| std::thread::sleep(delay));
+            }
             if project == "BROKEN" && n == 1 {
                 return (StatusCode::BAD_REQUEST, r#"{"message":"boom"}"#).into_response();
             }

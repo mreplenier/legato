@@ -438,4 +438,23 @@ mod tests {
         assert_eq!(zones.len(), 1);
         assert_eq!(zones[0].name, "only-id");
     }
+
+    /// client_test.go: map iteration order is random, so node order must be
+    /// sorted or the layout would shift between refreshes.
+    #[test]
+    fn node_order_is_deterministic() {
+        let resp: FlowGraphResponse = serde_json::from_str(REALISTIC_FLOW).unwrap();
+        let first: Vec<String> = build_graph("SALES", &resp).nodes.into_iter().map(|n| n.id).collect();
+        for _ in 0..20 {
+            let again: Vec<String> = build_graph("SALES", &resp).nodes.into_iter().map(|n| n.id).collect();
+            assert_eq!(again, first);
+        }
+    }
+
+    /// client_test.go: an empty flow is legitimate, not an error.
+    #[tokio::test]
+    async fn an_empty_flow_is_not_an_error() {
+        let c = crate::dss::fake::client(std::sync::Arc::new(|_, _, _| crate::dss::fake::body(r#"{"nodes":{}}"#))).await;
+        assert!(c.flow_graph("EMPTY").await.unwrap().nodes.is_empty());
+    }
 }

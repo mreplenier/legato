@@ -643,45 +643,7 @@ pub fn first_non_empty<'a>(values: &[&'a str]) -> &'a str {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn segments_escape_as_go_does() {
-        assert_eq!(escape("a b/c?d"), "a%20b%2Fc%3Fd");
-        assert_eq!(escape("x$&+:=@-_.~"), "x$&+:=@-_.~");
-        assert_eq!(escape("é"), "%C3%A9");
-    }
-
-    #[test]
-    fn a_write_names_its_project() {
-        assert_eq!(project_of("/projects/P%20Q/datasets/x").as_deref(), Some("P Q"));
-        assert_eq!(project_of("/projects/"), None);
-        assert_eq!(project_of("/admin/x"), None);
-    }
-
-    #[test]
-    fn error_messages_prefer_the_envelope() {
-        assert_eq!(error_message(br#"{"message":"m","errorType":"t"}"#), "m");
-        assert_eq!(error_message(br#"{"errorType":"t"}"#), "t");
-        assert_eq!(error_message(b"<html>\n<body>"), "<html>");
-        assert_eq!(error_message(b""), "(empty response)");
-    }
-
-    #[test]
-    fn backoff_has_a_ceiling() {
-        assert_eq!(backoff(1), Duration::from_millis(250));
-        assert_eq!(backoff(3), Duration::from_secs(1));
-        assert_eq!(backoff(12), Duration::from_secs(4));
-    }
-
-    #[test]
-    fn the_background_lane_keeps_two_slots_free() {
-        assert_eq!(background_share(8), 6);
-        assert_eq!(background_share(1), 1);
-        assert_eq!(background_share(2), 1);
-    }
-}
+mod tests;
 
 /// Reads a field that DSS may send as `null` as its default, which is what Go's
 /// decoder did and what every reader here expects.
