@@ -89,3 +89,6 @@ pub fn prepare_script(steps: &[Statement], db_type: &str, limit: usize) -> Resul
     prepared.sql = parts.join(";\n");
     Ok((prepared, writes))
 }
+
+#[cfg(test)]
+mod tests;

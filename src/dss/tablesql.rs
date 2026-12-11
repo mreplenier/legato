@@ -361,41 +361,4 @@ impl Client {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    fn plan(t: &str) -> TablePlan {
-        let def = json!({"type": t, "params": {"connection": "c", "catalog": "DB", "schema": "${s}", "table": "T"},
-            "schema": {"columns": [{"name": "a", "type": "string"}, {"name": "n", "type": "bigint"}, {"name": "d", "type": "date"}]}});
-        let src = VarSources { local: json!({"s": "S"}).as_object().unwrap().clone(), ..Default::default() };
-        plan_table(def.as_object().unwrap(), &src).unwrap()
-    }
-
-    fn term(c: &str, op: &str, v: &str) -> FilterTerm {
-        FilterTerm { column: c.into(), op: op.into(), value: v.into(), values: vec![] }
-    }
-
-    #[test]
-    fn a_plan_quotes_and_limits_by_dialect() {
-        let p = plan("Snowflake");
-        assert_eq!(p.table, r#""DB"."S"."T""#);
-        let spec = ReadSpec { filter: vec![term("a", "contains", "50%"), term("n", "ne", "3")], ..Default::default() };
-        assert_eq!(
-            p.select(&spec, &["a".into()], 100).unwrap(),
-            "SELECT \"a\"\nFROM \"DB\".\"S\".\"T\"\nWHERE LOWER(\"a\") LIKE '%50!%%' ESCAPE '!' AND (\"n\" <> 3 OR \"n\" IS NULL)\nLIMIT 101"
-        );
-        let o = plan("Oracle");
-        assert_eq!(o.table, r#""S"."T""#);
-        assert!(o.select(&ReadSpec::default(), &[], 9).unwrap().ends_with("WHERE ROWNUM <= 10"));
-        assert!(p.where_clause(&[term("d", "eq", "2024")]).is_err());
-        assert!(p.where_clause(&[term("a", "eq", "a\\b")]).is_err());
-    }
-
-    #[test]
-    fn a_missing_variable_is_said() {
-        let def = json!({"type": "PostgreSQL", "params": {"connection": "c", "table": "${t}"}});
-        let why = plan_table(def.as_object().unwrap(), &VarSources::default()).unwrap_err();
-        assert_eq!(why, "le table de la table utilise ${t}, sans valeur ici");
-    }
-}
+mod tests;
