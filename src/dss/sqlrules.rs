@@ -127,3 +127,6 @@ impl LintOptions {
         !self.off.contains(rule)
     }
 }
+
+#[cfg(test)]
+mod tests;
