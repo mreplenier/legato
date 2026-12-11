@@ -51,7 +51,7 @@ pub(crate) struct ZoneGroup {
 
 /// The size of the line under a zone's title, as a share of the title's:
 /// ZONE_CARD.SUB_RATIO in flow.js.
-const ZONE_SUB_RATIO: f64 = 0.85;
+pub(super) const ZONE_SUB_RATIO: f64 = 0.85;
 
 impl ZoneGroup {
     /// The box a zone occupies: its own layout plus padding, or the minimum, and
@@ -360,7 +360,7 @@ fn append_shifted(out: &mut LayoutResult, input: &LayoutResult, dx: f64, dy: f64
 
 /// Starts every proxy's ID: DSS names its objects after their type, so nothing
 /// it sends can be mistaken for one.
-const PROXY_PREFIX: &str = "proxy:";
+pub(super) const PROXY_PREFIX: &str = "proxy:";
 
 /// Gives each zone a proxy of every object of another zone that its recipes
 /// read or write — one per object and zone, however many recipes use it.

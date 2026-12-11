@@ -836,3 +836,6 @@ fn emit(g: &Graph, w: &Work, segments: &[Segment], opts: &Options) -> LayoutResu
 pub fn by_id(res: &LayoutResult) -> BTreeMap<&str, &Node> {
     res.nodes.iter().map(|n| (n.id.as_str(), n)).collect()
 }
+
+#[cfg(test)]
+mod tests;
