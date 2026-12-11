@@ -1,4 +1,5 @@
-//! sqllint_test.go, ported (its benchmark aside).
+//! sqllint_test.go, sqllintcols_test.go and sqllintlist_test.go, ported (their
+//! benchmarks aside).
 
 use std::collections::BTreeMap;
 
@@ -131,4 +132,135 @@ fn lint_sql_offsets_are_utf16() {
 fn lint_sql_words_keep_their_accents() {
     let got = rules("SELECT a FROM t JOIN u éon", LintContext::Recipe);
     assert_eq!(got.get("join-without-on").map_or(0, Vec::len), 1, "{got:?}");
+}
+
+// sqllintcols_test.go, ported (its benchmark aside): a column the tables read
+// do not have.
+
+/// `lintInputs`.
+fn lint_inputs() -> Vec<InputSchema> {
+    let cols = |names: &[&str]| names.iter().map(|n| crate::dss::Column::new(*n, "string")).collect();
+    vec![
+        InputSchema { dataset: "clients".into(), columns: cols(&["ID", "NAME", "CITY", "CREATED_AT"]), ..Default::default() },
+        InputSchema { dataset: "orders".into(), columns: cols(&["ID", "CLIENT_ID", "AMOUNT"]), ..Default::default() },
+    ]
+}
+
+/// `columnsOf`: the words each rule points at, read against `lint_inputs`.
+fn unknown_columns(sql: &str) -> Vec<String> {
+    lint_sql(sql, LintContext::Recipe, &lint_inputs(), &LintOptions::default())
+        .into_iter()
+        .filter(|n| n.rule == "unknown-column")
+        .map(|n| sql[byte_offset(sql, n.from)..byte_offset(sql, n.to)].to_string())
+        .collect()
+}
+
+#[test]
+fn lint_sql_names_a_column_the_tables_do_not_have() {
+    for (sql, want) in [
+        ("SELECT nme FROM clients", "nme"),
+        ("SELECT c.nme FROM clients c", "nme"),
+        ("SELECT name FROM clients WHERE citty = 'x'", "citty"),
+        ("SELECT name FROM clients ORDER BY nope", "nope"),
+        ("SELECT c.name FROM clients c JOIN orders o ON o.cid = c.id", "cid"),
+        ("SELECT name FROM clients GROUP BY name HAVING sum(amount) > 1", "amount"),
+        ("WITH b AS (SELECT id, name FROM clients) SELECT city FROM b", "city"),
+        ("SELECT * FROM (SELECT id FROM clients) s WHERE s.name = 'x'", "name"),
+        ("SELECT id FROM clients WHERE id IN (SELECT client_id FROM orders WHERE amnt > 1)", "amnt"),
+        ("SELECT name FROM clients; SELECT zip FROM clients", "zip"),
+    ] {
+        assert_eq!(unknown_columns(sql), [want], "{sql:?}");
+    }
+}
+
+#[test]
+fn lint_sql_suggests_the_column_it_is_a_slip_of() {
+    let notes = lint_sql("SELECT nme FROM clients", LintContext::Recipe, &lint_inputs(), &LintOptions::default());
+    assert!(notes.len() == 1 && notes[0].level == "warn" && notes[0].message.contains("« NAME »"), "{notes:?}");
+}
+
+/// A word is reported only when it can be nothing else, and a FROM the scope
+/// cannot follow is not checked at all.
+#[test]
+fn lint_sql_leaves_what_it_cannot_read_alone() {
+    for sql in [
+        "SELECT name, upper(city) AS u FROM clients ORDER BY u",
+        "SELECT name total FROM clients ORDER BY total",
+        "SELECT c.name FROM clients c JOIN orders o ON o.client_id = c.id WHERE o.amount > 0",
+        "SELECT CAST(created_at AS DATE) d, created_at::date e FROM clients",
+        "SELECT date_part(year, created_at) y, datediff(day, created_at, current_date) FROM clients",
+        "SELECT name FROM clients WHERE created_at > DATEADD(month, -1, CURRENT_TIMESTAMP)",
+        "SELECT name FROM unknown_table WHERE nope = 1",
+        "SELECT name FROM clients c, LATERAL FLATTEN(input => c.name) f WHERE f.value = 1",
+        "SELECT * FROM clients PIVOT (sum(amount) FOR city IN ('a'))",
+        "SELECT x.name FROM other x",
+        "SELECT name FROM clients WHERE city = ${city} AND ${col} = 1",
+        "SELECT name, 'nope' AS s, \"NAME\" FROM clients -- nope",
+        "SELECT name:field.sub::string FROM clients",
+        "SELECT c.name, o.amount FROM clients c JOIN orders o USING (id)",
+        "SELECT id FROM clients WHERE EXISTS (SELECT 1 FROM orders o WHERE o.client_id = clients.id)",
+        "SELECT row_number() OVER (PARTITION BY city ORDER BY created_at DESC NULLS LAST) rn FROM clients QUALIFY rn = 1",
+        "SELECT * FROM clients c WHERE c.name IN (SELECT name FROM clients)",
+        "WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SELECT n FROM r",
+        "SELECT name FROM clients LIMIT 10",
+    ] {
+        assert!(unknown_columns(sql).is_empty(), "{sql:?} : {:?}", unknown_columns(sql));
+    }
+    // No input, no judgement.
+    let n = lint("SELECT nope FROM clients", LintContext::Recipe);
+    assert!(n.is_empty(), "sans entrées : {n:?}");
+}
+
+// sqllintlist_test.go, ported: the commas of a SELECT list.
+
+#[test]
+fn lint_sql_sees_a_forgotten_comma() {
+    // A third word, a call after a name, or something after AS name: the alias
+    // reading cannot hold.
+    for sql in ["SELECT a b c FROM t", "SELECT a, b AS x y FROM t", "SELECT a sum(b) FROM t", "SELECT a, 'x' y z FROM t"] {
+        let got = rules(sql, LintContext::Recipe);
+        assert_eq!(got.get("missing-comma").map_or(0, Vec::len), 1, "{sql:?} : {got:?}");
+        for n in lint(sql, LintContext::Recipe).iter().filter(|n| n.rule == "missing-comma") {
+            assert_eq!(n.level, "warn", "{sql:?}");
+        }
+    }
+    // Two names on different lines are an alias to the database and a comma
+    // to whoever wrote them: said, but quietly.
+    let got = lint("SELECT\n  a\n  b,\n  c\nFROM t", LintContext::Recipe);
+    assert!(
+        got.len() == 1 && got[0].rule == "missing-comma" && got[0].level == "info" && got[0].line == 2,
+        "deux noms sur deux lignes : {got:?}"
+    );
+}
+
+#[test]
+fn lint_sql_leaves_an_alias_alone() {
+    for sql in [
+        "SELECT a b FROM t",
+        "SELECT a AS b, c d FROM t",
+        "SELECT t.a x, t.b y FROM t",
+        "SELECT count(*) n, sum(x) OVER (PARTITION BY y) total FROM t",
+        "SELECT CASE WHEN a THEN 1 ELSE 0 END\n  flag FROM t",
+        "SELECT sum(x)\n  total FROM t",
+        "SELECT x::varchar(10) v, y::date d FROM t",
+        "SELECT DATE '2020-01-01' d, INTERVAL '1 day' i FROM t",
+        "SELECT a * b c FROM t",
+        "SELECT t.* FROM t",
+        "SELECT a, b AS \"my col\" FROM t",
+        "SELECT a, -- the key\n  b FROM t",
+        "SELECT * EXCLUDE (a) FROM t",
+        "SELECT x AT TIME ZONE 'UTC' ts FROM t",
+        "SELECT v:a.b::string s FROM t",
+    ] {
+        let got = rules(sql, LintContext::Recipe);
+        assert!(!got.contains_key("missing-comma"), "{sql:?} : {got:?}");
+    }
+}
+
+#[test]
+fn lint_sql_sees_a_comma_too_many() {
+    want(&rules("SELECT a, b,\nFROM t", LintContext::Recipe), "trailing-comma", &[","]);
+    want(&rules("SELECT a,, b FROM t", LintContext::Recipe), "double-comma", &[",,"]);
+    let got = rules("SELECT a, b FROM t WHERE x IN (1, 2,\n3)", LintContext::Recipe);
+    assert!(got.is_empty(), "une liste valide : {got:?}");
 }
