@@ -107,6 +107,7 @@ impl CodeIndex {
     /// client's own ceiling. The index is searchable throughout, and a recipe
     /// that cannot be read costs that recipe rather than the search.
     pub async fn fill(&self, c: &Client, refs: Vec<CodeRef>) {
+        let _settle = Settle(self);
         self.total.store(refs.len(), Ordering::Relaxed);
         let reads = futures::stream::iter(refs).map(|r| async move {
             let got = c.recipe(&r.project, &r.name).await;
@@ -125,15 +126,25 @@ impl CodeIndex {
             }
             self.read.fetch_add(1, Ordering::Relaxed);
         }
-        let mut held = self.held.write().unwrap();
-        held.done = true;
-        held.lost.sort_by(|a, b| a.r#ref.cmp(&b.r#ref));
     }
 
     /// Overwrites one recipe's source, so that a recipe saved from the editor is
     /// searchable as it now reads.
     pub fn replace(&self, r: &str, code: &str) {
         self.held.write().unwrap().sources.insert(r.into(), code.into());
+    }
+}
+
+/// Settles the index however its fill ends — read through, or dropped when its
+/// budget runs out or a fresh index replaces it — so that no search waits for
+/// recipes that will never arrive (the Go client's cancelled `Fill`).
+struct Settle<'a>(&'a CodeIndex);
+
+impl Drop for Settle<'_> {
+    fn drop(&mut self) {
+        let mut held = self.0.held.write().unwrap_or_else(|e| e.into_inner());
+        held.done = true;
+        held.lost.sort_by(|a, b| a.r#ref.cmp(&b.r#ref));
     }
 }
 
@@ -319,26 +330,4 @@ impl Client {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_match_is_cut_around_and_never_cut_itself() {
-        assert_eq!(cut_around("\t\tSELECT x FROM Clients_old", "clients_old"), ("SELECT x FROM ".into(), "Clients_old".into(), "".into()));
-        let long = format!("{}é TARGET {}", "a".repeat(400), "b".repeat(400));
-        let (b, m, a) = cut_around(&long, "target");
-        assert_eq!(m, "TARGET");
-        assert!(b.starts_with('…') && a.ends_with('…'));
-        assert_eq!(index_fold("xİy", "i̇y"), Some((1, 4)));
-    }
-
-    #[test]
-    fn the_index_searches_what_it_holds_in_order() {
-        let ix = CodeIndex::new();
-        ix.replace("P.b", "select old_table\nfrom old_table");
-        ix.replace("P.a", "OLD_TABLE");
-        let r = ix.search("old_table", SearchOptions::default());
-        assert_eq!(r.hits.iter().map(|h| (h.r#ref.as_str(), h.count)).collect::<Vec<_>>(), vec![("P.a", 1), ("P.b", 2)]);
-        assert_eq!(r.hits[1].lines[1].n, 2);
-    }
-}
+mod tests;
