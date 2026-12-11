@@ -266,32 +266,4 @@ pub fn is_cast(e: &str) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn cols(expr: &str) -> Vec<String> {
-        scan_expression(expr).refs.into_iter().map(|r| r.r#ref.column).collect()
-    }
-
-    #[test]
-    fn only_columns_are_columns() {
-        assert_eq!(cols("DATE_TRUNC(month, d)"), vec!["d"]);
-        assert_eq!(cols("a::varchar || b:path"), vec!["a", "b"]);
-        assert_eq!(cols("SUM(x) OVER (PARTITION BY p)"), vec!["x", "p"]);
-        assert_eq!(cols("${DB}.${SCHEMA}.F(x) + $v"), vec!["x"]);
-        assert_eq!(cols("(SELECT MAX(y) FROM t) + z"), vec!["z"]);
-        assert_eq!(cols("'a''b' || c"), vec!["c"]);
-    }
-
-    #[test]
-    fn kinds_follow_the_grain_first() {
-        let k = |e: &str| expr_kind(e, &scan_expression(e));
-        assert_eq!(k("SUM(x) OVER ()"), "window");
-        assert_eq!(k("CASE WHEN SUM(a) > 0 THEN 1 END"), "agg");
-        assert_eq!(k("CASE WHEN a THEN 1 END"), "case");
-        assert_eq!(k("CAST(a AS int)"), "cast");
-        assert_eq!(k("a::number(10, 2)"), "cast");
-        assert_eq!(k("upper(a)"), "func");
-        assert_eq!(k("a + b"), "expr");
-    }
-}
+mod tests;
