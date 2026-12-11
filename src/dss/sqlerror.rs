@@ -460,3 +460,6 @@ fn find_name(typed: &str, name: &str) -> ErrorPlace {
     };
     ErrorPlace { marks, note }
 }
+
+#[cfg(test)]
+mod tests;
