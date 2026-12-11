@@ -458,29 +458,4 @@ fn action_word(action: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn a_timeline_is_told_by_object_and_by_session() {
-        let base = 1_700_000_000_000i64;
-        let raw = json!({"items": [
-            {"time": base, "user": "u1", "objectType": "RECIPE", "objectId": "r", "action": "RECIPE_CREATE"},
-            {"time": base + 60_000, "user": "u1", "objectType": "RECIPE", "objectId": "r", "action": "RECIPE_EDIT",
-             "details": {"objectDisplayName": "compute_r", "userDisplayName": "Une Personne"}},
-            {"time": base + 4 * 3_600_000, "user": "u1", "objectType": "DATASET", "objectId": "d", "action": "DATASET_DELETE"},
-            {"time": base + 1, "user": "u2"}
-        ]});
-        let w = TimelineWindow { since: base - 1, until: base + 5 * 3_600_000, hide: vec![] };
-        let c = read_timeline(&raw, &w, 1000);
-        assert_eq!(c.objects.len(), 2);
-        assert_eq!(c.objects[1].kind, CHANGE_CREATED);
-        assert_eq!(c.objects[1].actions, vec!["modifié", "créé"]);
-        assert_eq!(c.objects[0].kind, CHANGE_DELETED);
-        assert_eq!(c.sessions.len(), 2);
-        assert_eq!(c.skipped, 1);
-        assert_eq!(c.people["u1"], "Une Personne");
-        assert_eq!(c.buckets.iter().map(|b| b.count).sum::<usize>(), 3);
-    }
-}
+mod tests;
