@@ -172,7 +172,7 @@ impl Client {
     /// rather than being dropped, so that "no columns here" stays
     /// distinguishable from "does not exist".
     pub async fn schemas(&self, project_key: &str) -> Result<Vec<DatasetSchema>> {
-        Ok(schemas_of(&self.list_datasets(project_key).await?))
+        Ok(schemas_of(&self.list_dataset_summaries(project_key).await?))
     }
 
     /// Each recipe of a project and what kind it is. One request.
@@ -193,7 +193,7 @@ impl Client {
 
     /// Both listings, read together.
     pub async fn object_types(&self, project_key: &str) -> Result<ObjectTypes> {
-        let (recipes, datasets) = tokio::join!(self.recipe_types(project_key), self.list_datasets(project_key));
+        let (recipes, datasets) = tokio::join!(self.recipe_types(project_key), self.list_dataset_summaries(project_key));
         let mut out = ObjectTypes::default();
         let recipe_err = match recipes {
             Ok(m) => {

@@ -115,3 +115,19 @@ async fn a_reader_leaving_does_not_fail_the_others() {
     c.list_datasets("P").await.expect("a reader waiting on the same read");
     assert_eq!(hits(&h, "P"), 1, "listings read");
 }
+
+/// The flow's summaries keep what it reads of a definition and nothing else,
+/// from the same shared listing as the whole definitions.
+#[tokio::test]
+async fn a_summary_keeps_only_what_the_flow_reads() {
+    let c = client(Arc::new(|_, _, _| {
+        body(r#"[{"name":"a","type":"Snowflake","managed":true,"params":{"connection":"snow","table":"A"},"schema":{"columns":[{"name":"id"}]},
+                  "checks":[{"x":1}],"metrics":{"probes":[]},"flowOptions":{"rebuildBehavior":"NORMAL"},"tags":["t"]}]"#)
+    }))
+    .await;
+    let got = c.list_dataset_summaries("P").await.unwrap();
+    let keys: Vec<&str> = got[0].keys().map(String::as_str).collect();
+    assert_eq!(keys, ["name", "type", "managed", "params", "schema", "tags"]);
+    assert_eq!(got[0]["params"]["table"], "A");
+    assert!(c.list_datasets("P").await.unwrap()[0].contains_key("flowOptions"), "the whole definitions lost a field");
+}
