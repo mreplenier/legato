@@ -29,6 +29,7 @@ pub(crate) mod timing;
 pub(crate) mod tour;
 pub(crate) mod variables;
 
+use crate::i18n::tr;
 use std::collections::HashMap;
 use std::future::Future;
 use std::sync::{Arc, Mutex, RwLock};
@@ -300,7 +301,8 @@ impl Server {
 /// design node is where a project is edited, and an automation node is where a
 /// bundle is run.
 pub(crate) fn read_only(inst: &Instance) -> Option<String> {
-    (!inst.writable()).then(|| format!("L'instance {} est en lecture seule (rôle {}).", inst.name, inst.role.as_str()))
+    let (name, role) = (&inst.name, inst.role.as_str());
+    (!inst.writable()).then(|| tr(format!("The instance {name} is read-only (role {role})."), format!("L'instance {name} est en lecture seule (rôle {role}).")))
 }
 
 /// A name usable as a path segment on every system: what is not plain ASCII

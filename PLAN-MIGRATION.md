@@ -70,7 +70,9 @@ looking at the window, in English and in French. What is left, in the order to t
    menu appears without the island's morph; the native glass shows the flow through
    the panels (white sticky day heads of Changes over it); the right-hand group of
    the bar sits ~65 px further left in the window, which keeps its window controls.
-   Scan for leftovers: JS literals with accents, or French words, outside `tr(`.
+   Scanned for leftovers on 2026-12-12 (French literals outside `tr(` and outside (en, fr)
+   pairs, over app, ui, dss and the command line): one found and fixed, the read-only
+   refusal (`ui::read_only`), which was French only.
 2. **Dark films (4.1ter)**: the gestures filmed in light on 2026-12-04, again in dark;
    and a real drag and drop of cards onto a zone.
 3. **French by eye** on every screen (`language: "fr"`): home page, landing,

@@ -617,7 +617,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn marks_split_as_the_page_reads_them() {
+    fn marks_split_as_the_card_reads_them() {
         let got: Vec<String> = split_marks("Sélectionnez {contrats_enrichis} et appuyez sur [Maj+L].")
             .iter()
             .map(|m| match m {
