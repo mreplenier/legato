@@ -10,7 +10,6 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::Serialize;
 
-use super::flow::flow_scale;
 use super::{Server, project_key, within};
 use crate::dss::Client;
 use crate::dss::coltrace::{DatasetLineage, LineageEnd};
@@ -143,9 +142,9 @@ fn is_zero(n: &usize) -> bool {
 }
 
 impl Server {
-    /// A dataset's column lineage, laid out at the flow's scale for `em`;
-    /// the inner error when it is not a dataset of this flow.
-    pub(crate) async fn column_lineage(&self, client: &Client, project: &str, dataset: &str, em: &str) -> anyhow::Result<Result<ColumnLineageResponse, String>> {
+    /// A dataset's column lineage, laid out; the inner error when it is not a
+    /// dataset of this flow.
+    pub(crate) async fn column_lineage(&self, client: &Client, project: &str, dataset: &str) -> anyhow::Result<Result<ColumnLineageResponse, String>> {
         // One read per recipe crossed, against an instance that may be slow,
         // and asked once per click rather than polled.
         let work = async {
@@ -160,17 +159,16 @@ impl Server {
             (g, Some(l)) => (g, l),
             (_, None) => return Ok(Err(tr(format!("« {dataset} » is not a dataset of this flow"), format!("« {dataset} » n'est pas un dataset de ce flow")))),
         };
-        let scale = flow_scale(em);
         // The flow's lanes, off its cached layout when it is warm, as a
         // subflow does: the tables stand in the lanes the flow shows them in.
         let lanes = match self.cached(&project_key(client, project)) {
             Some((payload, ..)) => payload.lanes.clone(),
             None => {
                 let lane_names = self.lane_names(&client.instance().name, project);
-                layout::compute(&graph, &layout::Options { char_scale: scale, lane_names, ..Default::default() }).lanes
+                layout::compute(&graph, &layout::Options { char_scale: 1.0, lane_names, ..Default::default() }).lanes
             }
         };
-        Ok(Ok(layout_lineage(&lineage, &graph, scale, &lanes)))
+        Ok(Ok(layout_lineage(&lineage, &graph, 1.0, &lanes)))
     }
 }
 

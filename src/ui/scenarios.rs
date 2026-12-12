@@ -49,9 +49,8 @@ pub(crate) struct ScenarioListResponse {
 }
 
 impl Server {
-    /// Every scenario of `project`, what each builds, and what sets off what,
-    /// the map's names measured at `char_scale`.
-    pub(crate) async fn scenarios(&self, client: &Client, project: &str, char_scale: f64) -> anyhow::Result<ScenarioListResponse> {
+    /// Every scenario of `project`, what each builds, and what sets off what.
+    pub(crate) async fn scenarios(&self, client: &Client, project: &str) -> anyhow::Result<ScenarioListResponse> {
         within(60, async {
             let list = client.list_scenarios(project).await?;
             // One request per scenario, run together: they are independent
@@ -77,7 +76,7 @@ impl Server {
                 }
             };
             let coverage = coverage_of(graph.as_deref(), &scenarios);
-            let map = map_scenarios(&scenarios, &layout::Options { char_scale, ..Default::default() });
+            let map = map_scenarios(&scenarios, &layout::Options { char_scale: 1.0, ..Default::default() });
             Ok(ScenarioListResponse { project: project.into(), instance: client.instance().name.clone(), scenarios, lost, coverage, map })
         })
         .await

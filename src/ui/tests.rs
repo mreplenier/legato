@@ -119,7 +119,7 @@ async fn the_flow_arrives_laid_out_and_is_cached_until_a_refresh() {
     let s = live(&dss);
     let c = dev(&s);
 
-    let (status, resp) = fetched(s.flow(&c, "SALES", 1.0, false).await);
+    let (status, resp) = fetched(s.flow(&c, "SALES", false).await);
     assert_eq!(status, 200, "{resp}");
     assert_eq!(resp["projectKey"], "SALES");
     let nodes = resp["nodes"].as_array().unwrap();
@@ -134,11 +134,11 @@ async fn the_flow_arrives_laid_out_and_is_cached_until_a_refresh() {
     }
     let after_first = hits.load(Ordering::SeqCst);
 
-    let (_, cached) = fetched(s.flow(&c, "SALES", 1.0, false).await);
+    let (_, cached) = fetched(s.flow(&c, "SALES", false).await);
     assert_eq!(hits.load(Ordering::SeqCst), after_first, "the second call should be served from cache");
     assert_eq!(cached["stats"]["cached"], true, "a cached response says so");
 
-    s.flow(&c, "SALES", 1.0, true).await.unwrap();
+    s.flow(&c, "SALES", true).await.unwrap();
     assert!(hits.load(Ordering::SeqCst) > after_first, "a refresh reads DSS again");
 }
 
@@ -146,13 +146,13 @@ async fn the_flow_arrives_laid_out_and_is_cached_until_a_refresh() {
 async fn a_refusal_from_dss_arrives_with_what_to_do() {
     let forbidden = fake_dss(Arc::new(|_, _, _| (StatusCode::FORBIDDEN, r#"{"message":"not authorized"}"#).into_response())).await;
     let s = live(&forbidden);
-    let (status, resp) = fetched(s.flow(&dev(&s), "SECRET", 1.0, false).await);
+    let (status, resp) = fetched(s.flow(&dev(&s), "SECRET", false).await);
     assert_eq!(status, 403);
     assert!(resp["hint"].as_str().unwrap().contains("READ_CONF"));
 
     let missing = fake_dss(Arc::new(|_, _, _| (StatusCode::NOT_FOUND, r#"{"message":"no such project"}"#).into_response())).await;
     let s = live(&missing);
-    let (status, resp) = fetched(s.flow(&dev(&s), "nope", 1.0, false).await);
+    let (status, resp) = fetched(s.flow(&dev(&s), "nope", false).await);
     assert_eq!(status, 404);
     assert!(!resp["hint"].as_str().unwrap().is_empty());
 }
@@ -268,15 +268,6 @@ fn a_change_lights_the_card_of_its_own_kind_only() {
     assert_eq!(refs, ["x", "", "", ""]);
 }
 
-#[test]
-fn an_out_of_bounds_calibration_keeps_the_table_as_measured() {
-    let cal = crate::layout::calibration_width();
-    assert_eq!(flow::flow_scale(""), 1.0);
-    assert_eq!(flow::flow_scale("-3"), 1.0);
-    assert_eq!(flow::flow_scale(&(cal * 1000.0).to_string()), 1.0);
-    assert!((flow::flow_scale(&(cal * 1.1).to_string()) - 1.1).abs() < 1e-9);
-}
-
 #[tokio::test]
 async fn preferences_survive_a_new_server_and_name_the_lanes() {
     let dir = std::env::temp_dir().join(format!("legato-prefs-{}", rand::random::<u64>()));
@@ -328,7 +319,7 @@ async fn the_flow_leaves_its_details_and_column_index_behind() {
     .await;
     let s = live(&dss);
     let c = dev(&s);
-    let (status, flow) = fetched(s.flow(&c, "P", 1.0, false).await);
+    let (status, flow) = fetched(s.flow(&c, "P", false).await);
     assert_eq!(status, 200, "{flow}");
     let cols = val(&s.columns(&c, "P", false).await.unwrap());
     assert_eq!(cols["cached"], true, "the flow's listing should have filled the index: {cols}");
@@ -717,14 +708,14 @@ async fn a_deletion_drops_the_cached_flow() {
     let hits = Arc::new(AtomicUsize::new(0));
     let s = live(&fake_dss(removing_dss(Default::default(), hits.clone())).await);
     let c = dev(&s);
-    s.flow(&c, "SALES", 1.0, false).await.unwrap();
-    s.flow(&c, "SALES", 1.0, false).await.unwrap();
+    s.flow(&c, "SALES", false).await.unwrap();
+    s.flow(&c, "SALES", false).await.unwrap();
     assert_eq!(hits.load(Ordering::SeqCst), 1);
     let items: Vec<RemovalItem> = serde_json::from_value(json!([{"ref": "obj0002", "name": "obj0002", "kind": "dataset", "managed": true}])).unwrap();
     let (status, resp) = fetched(s.remove(&c, "SALES", &items, true).await);
     assert_eq!(status, StatusCode::OK, "{resp}");
     assert_eq!(resp["deleted"], json!(["obj0002"]));
-    s.flow(&c, "SALES", 1.0, false).await.unwrap();
+    s.flow(&c, "SALES", false).await.unwrap();
     assert_eq!(hits.load(Ordering::SeqCst), 2);
 }
 
@@ -1004,15 +995,15 @@ async fn a_creation_drops_the_cached_flow() {
     let hits = Arc::new(AtomicUsize::new(0));
     let s = live(&fake_dss(creating_dss(Default::default(), hits.clone(), PREPARED)).await);
     let c = dev(&s);
-    s.flow(&c, "SALES", 1.0, false).await.unwrap();
-    s.flow(&c, "SALES", 1.0, false).await.unwrap();
+    s.flow(&c, "SALES", false).await.unwrap();
+    s.flow(&c, "SALES", false).await.unwrap();
     assert_eq!(hits.load(Ordering::SeqCst), 1);
     let req = create_req(json!({"project": "SALES", "kind": "recipe", "name": "clients_prepared", "inputs": ["clients"], "recipeType": "sql_query",
                      "payload": "SELECT 1", "storage": [{"key": "connection", "value": "snow"}, {"key": "table", "value": "CLIENTS_PREPARED"}]}));
     let (status, resp) = answered(s.create(&c, &req).await);
     assert_eq!(status, StatusCode::OK, "{resp}");
     assert_eq!((resp["name"].as_str(), resp["recipe"].as_str()), (Some("clients_prepared"), Some("compute_clients_prepared")));
-    s.flow(&c, "SALES", 1.0, false).await.unwrap();
+    s.flow(&c, "SALES", false).await.unwrap();
     assert_eq!(hits.load(Ordering::SeqCst), 2);
 
     let req = create_req(json!({"project": "SALES", "kind": "recipe", "name": "orphelin", "inputs": []}));
@@ -1493,12 +1484,12 @@ async fn a_settings_save_drops_the_cached_flow() {
     let dss = fake_dss(flow_of(8, hits.clone())).await;
     let (_turn, s, store, _dir) = settings_server(&dss).await;
     store.set("instance:dev:apiKey", "test-key");
-    s.flow(&dev(&s), "SALES", 1.0, false).await.unwrap();
-    s.flow(&dev(&s), "SALES", 1.0, false).await.unwrap();
+    s.flow(&dev(&s), "SALES", false).await.unwrap();
+    s.flow(&dev(&s), "SALES", false).await.unwrap();
     assert_eq!(hits.load(Ordering::SeqCst), 1);
     let (status, _) = save_settings(&s, json!({"instances": [{"name": "dev", "url": dss, "role": "design"}], "defaultInstance": "dev"}));
     assert_eq!(status, StatusCode::OK);
-    s.flow(&dev(&s), "SALES", 1.0, false).await.unwrap();
+    s.flow(&dev(&s), "SALES", false).await.unwrap();
     assert_eq!(hits.load(Ordering::SeqCst), 2, "a settings change must drop the cache");
 }
 
@@ -1655,7 +1646,7 @@ fn zoned_dss() -> Fake {
 #[tokio::test]
 async fn the_flow_carries_zone_bands_and_per_node_zones() {
     let s = live(&fake_dss(zoned_dss()).await);
-    let (status, v) = fetched(s.flow(&dev(&s), "SALES", 1.0, false).await);
+    let (status, v) = fetched(s.flow(&dev(&s), "SALES", false).await);
     assert_eq!(status, 200, "{v}");
     let zones = v["zones"].as_array().cloned().unwrap_or_default();
     assert_eq!(zones.len(), 2, "the 2 zones that have nodes here: {zones:?}");
@@ -1679,7 +1670,7 @@ async fn unavailable_zones_do_not_fail_the_flow() {
     }))
     .await;
     let s = live(&dss);
-    let (status, v) = fetched(s.flow(&dev(&s), "SALES", 1.0, false).await);
+    let (status, v) = fetched(s.flow(&dev(&s), "SALES", false).await);
     assert_eq!(status, 200, "{v}");
     assert_eq!(v["nodes"].as_array().map_or(0, Vec::len), 4);
     assert!(v["zones"].as_array().is_none_or(Vec::is_empty), "no bands when zones are unavailable: {}", v["zones"]);
@@ -1758,7 +1749,7 @@ async fn build_and_job_on_an_instance_that_prefixes_its_objects() {
     .await;
     let s = live(&dss);
     let c = dev(&s);
-    s.flow(&c, "SALES", 1.0, false).await.unwrap();
+    s.flow(&c, "SALES", false).await.unwrap();
     let (status, resp) = fetched(s.build(&c, "SALES", &["SALES.out".into()], BuildMode::parse("RECURSIVE_BUILD").unwrap()).await);
     assert_eq!(status, 200, "{resp}");
     // Bare, because DSS is already being told which project this is.
@@ -1825,7 +1816,7 @@ async fn a_recipe_rename_reaches_dss_only_from_a_design_node() {
     }))
     .await;
     let s = live(&dss);
-    s.flow(&dev(&s), "SALES", 1.0, false).await.unwrap();
+    s.flow(&dev(&s), "SALES", false).await.unwrap();
     assert!(!s.cache.read().unwrap().flows.is_empty(), "the flow was not cached");
     s.rename_recipe(&dev(&s), "SALES", "compute_a", "prepare_a").await.unwrap();
     let (calls, body_sent) = got.lock().unwrap().clone();

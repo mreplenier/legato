@@ -47,7 +47,7 @@ async fn details_server(metrics: Arc<AtomicUsize>) -> crate::ui::Server {
 
 /// The flow of P, read as the window reads it on opening.
 async fn open_flow(s: &crate::ui::Server) -> (StatusCode, Value) {
-    fetched(s.flow(&dev(s), "P", 1.0, false).await)
+    fetched(s.flow(&dev(s), "P", false).await)
 }
 
 /// What the inspector reads: one object's, or the whole project's with "".

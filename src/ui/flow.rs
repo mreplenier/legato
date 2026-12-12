@@ -22,13 +22,9 @@ pub(crate) struct CachedFlow {
     pub payload: Arc<FlowResponse>,
     pub fetched: Instant,
     pub graph: Arc<Graph>,
-    /// The font calibration the payload was laid out with. The graph is
-    /// independent of it, so a window with different metrics re-runs the
-    /// layout on the graph already in hand rather than reading the project
-    /// again.
-    scale: f64,
     /// The lane names the layout was run with, written out: a rename changes
-    /// the lanes' widths, so it is a second reason to lay out again.
+    /// the lanes' widths, so the layout is run again on the graph in hand
+    /// rather than the project read again.
     lanes: String,
 }
 
@@ -139,10 +135,10 @@ impl Server {
         self.cache.read().unwrap().flows.get(key).map(|hit| hit.graph.clone())
     }
 
-    pub(crate) fn cached(&self, key: &str) -> Option<(Arc<FlowResponse>, Arc<Graph>, f64, String, Instant)> {
+    pub(crate) fn cached(&self, key: &str) -> Option<(Arc<FlowResponse>, Arc<Graph>, String, Instant)> {
         let c = self.cache.read().unwrap();
         let hit = c.flows.get(key).filter(|hit| hit.fetched.elapsed() <= CACHE_TTL)?;
-        Some((hit.payload.clone(), hit.graph.clone(), hit.scale, hit.lanes.clone(), hit.fetched))
+        Some((hit.payload.clone(), hit.graph.clone(), hit.lanes.clone(), hit.fetched))
     }
 
     /// Drops a project's cached flow, so that the next view of it is fetched
@@ -171,8 +167,8 @@ impl Server {
         Ok(Arc::new(graph))
     }
 
-    fn store_flow(&self, key: &str, payload: Arc<FlowResponse>, fetched: Instant, graph: Arc<Graph>, scale: f64, lanes: String) {
-        self.cache.write().unwrap().flows.insert(key.to_string(), CachedFlow { payload, fetched, graph, scale, lanes });
+    fn store_flow(&self, key: &str, payload: Arc<FlowResponse>, fetched: Instant, graph: Arc<Graph>, lanes: String) {
+        self.cache.write().unwrap().flows.insert(key.to_string(), CachedFlow { payload, fetched, graph, lanes });
     }
 }
 
@@ -202,27 +198,8 @@ pub(crate) async fn read_graph(client: &Client, instance: &str, project: &str) -
     Ok((graph, types))
 }
 
-/// The page's measurement of the calibration string, as the factor the layout
-/// corrects its advance table by.
-///
-/// Bounded, and not out of vague caution: the value comes from a URL
-/// parameter, and a layout computed with a factor of a thousand would give
-/// cards wider than the canvas and a flow nothing can show. Out of bounds, the
-/// table is kept as measured.
-pub(crate) fn flow_scale(em: &str) -> f64 {
-    let cal = layout::calibration_width();
-    match em.trim().parse::<f64>() {
-        Ok(got) if got > 0.0 && cal > 0.0 => {
-            let scale = got / cal;
-            if (0.5..=2.0).contains(&scale) { scale } else { 1.0 }
-        }
-        _ => 1.0,
-    }
-}
-
-/// The build state as the frontend spells it, with Unknown left empty so that
-/// it disappears from the payload rather than arriving as a word the renderer
-/// would have to know to ignore.
+/// The build state as DSS spells it, with Unknown left empty so that the
+/// window has no word to know to ignore.
 fn state_name(s: BuildState) -> String {
     if s == BuildState::Unknown { String::new() } else { s.as_str().to_string() }
 }
@@ -232,12 +209,11 @@ pub fn build_flow_response(
     graph: &Graph,
     instance: &str,
     fetch_ms: i64,
-    scale: f64,
     lane_names: &HashMap<String, String>,
     frame: Vec<Lane>,
 ) -> FlowResponse {
     let start = Instant::now();
-    let opts = layout::Options { char_scale: scale, lane_names: lane_names.clone(), lane_frame: frame, ..Default::default() };
+    let opts = layout::Options { char_scale: 1.0, lane_names: lane_names.clone(), lane_frame: frame, ..Default::default() };
     let res = layout::compute(graph, &opts);
     let layout_ms = elapsed_ms(start);
 
@@ -299,31 +275,29 @@ pub fn build_flow_response(
 }
 
 impl Server {
-    /// A project's flow, laid out for names of width `scale`: from the cache
-    /// unless `refresh` says the project may have changed. What a fresh read
-    /// brings along — the column index, the inspector's details, the history —
-    /// is started here, so that every caller gets it.
-    pub(crate) async fn flow(&self, client: &Client, project: &str, scale: f64, refresh: bool) -> Result<Arc<FlowResponse>> {
+    /// A project's flow, laid out: from the cache unless `refresh` says the
+    /// project may have changed. What a fresh read brings along — the column
+    /// index, the inspector's details, the history — is started here, so that
+    /// every caller gets it.
+    pub(crate) async fn flow(&self, client: &Client, project: &str, refresh: bool) -> Result<Arc<FlowResponse>> {
         let s = self;
         let instance = client.instance().name.clone();
 
-        // The layout depends on the width of the names, so on the font the
-        // window really has. The cache key does not: what costs is reading
-        // the project, and that depends on no font. A window with other
-        // metrics lays out again on the graph already in hand.
+        // A lane renamed since changes the layout, not the project: it is laid
+        // out again on the graph already in hand.
         let lane_names = s.lane_names(&instance, project);
         let lanes_sig = lanes_signature(&lane_names);
         let key = format!("{instance}/{project}");
-        if !refresh && let Some((payload, graph, hit_scale, hit_lanes, fetched)) = s.cached(&key) {
-            if hit_scale == scale && hit_lanes == lanes_sig {
+        if !refresh && let Some((payload, graph, hit_lanes, fetched)) = s.cached(&key) {
+            if hit_lanes == lanes_sig {
                 let mut resp = (*payload).clone();
                 resp.stats.cached = true;
                 return Ok(Arc::new(resp));
             }
-            let mut resp = build_flow_response(&graph, &instance, 0, scale, &lane_names, vec![]);
+            let mut resp = build_flow_response(&graph, &instance, 0, &lane_names, vec![]);
             resp.stats.cached = true;
             let resp = Arc::new(resp);
-            s.store_flow(&key, resp.clone(), fetched, graph, scale, lanes_sig);
+            s.store_flow(&key, resp.clone(), fetched, graph, lanes_sig);
             return Ok(resp);
         }
 
@@ -336,8 +310,8 @@ impl Server {
         let (graph, types) = if refresh { dss::fresh(read).await } else { read.await }?;
         let fetch_ms = elapsed_ms(start);
         let graph = Arc::new(graph);
-        let resp = Arc::new(build_flow_response(&graph, &instance, fetch_ms, scale, &lane_names, vec![]));
-        s.store_flow(&key, resp.clone(), Instant::now(), graph.clone(), scale, lanes_sig);
+        let resp = Arc::new(build_flow_response(&graph, &instance, fetch_ms, &lane_names, vec![]));
+        s.store_flow(&key, resp.clone(), Instant::now(), graph.clone(), lanes_sig);
         // The listing the types came from carries every schema: the column
         // index is kept now, so the request for it right after is a cache hit
         // rather than a second reading of the same listing.
@@ -357,7 +331,7 @@ impl Server {
 
 impl Server {
     /// The objects of `keep`, laid out as a flow of their own.
-    pub(crate) async fn subflow(&self, client: &Client, project: &str, keep: &HashSet<String>, scale: f64) -> Result<FlowResponse> {
+    pub(crate) async fn subflow(&self, client: &Client, project: &str, keep: &HashSet<String>) -> Result<FlowResponse> {
         let graph = within(60, self.graph_for(client, project)).await?;
         let names = self.lane_names(&client.instance().name, project);
         // The subset is laid out under the project's own lanes: what a path or
@@ -367,11 +341,11 @@ impl Server {
         let frame = match self.cached(&project_key(client, project)) {
             Some((payload, ..)) => payload.lanes.clone(),
             None => {
-                let opts = layout::Options { char_scale: scale, lane_names: names.clone(), ..Default::default() };
+                let opts = layout::Options { char_scale: 1.0, lane_names: names.clone(), ..Default::default() };
                 layout::compute(&graph, &opts).lanes
             }
         };
-        Ok(build_flow_response(&graph.subset(keep), &client.instance().name, 0, scale, &names, frame))
+        Ok(build_flow_response(&graph.subset(keep), &client.instance().name, 0, &names, frame))
     }
 }
 

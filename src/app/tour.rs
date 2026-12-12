@@ -238,8 +238,7 @@ impl Tour {
         } else if s.target.is_empty() {
             None
         } else {
-            let sels: Vec<&str> = s.target.split(", ").collect();
-            scene.spots.iter().filter(|(k, _)| sels.contains(k)).map(|(_, r)| *r).reduce(|a, b| a.union(b)).filter(|r| r.intersects(full))
+            scene.spots.iter().filter(|(k, _)| *k == s.target).map(|(_, r)| *r).reduce(|a, b| a.union(b)).filter(|r| r.intersects(full))
         };
         let area = if node_step || s.target.is_empty() {
             let a = scene.area;

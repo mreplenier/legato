@@ -474,10 +474,10 @@ impl FlowView {
     pub fn shown(&self) -> Vec<&'static str> {
         let mut out = vec![];
         if self.col_lineage.is_some() {
-            out.push("#columns");
+            out.push("columns");
         }
         if self.editor.is_some() {
-            out.push("#editor");
+            out.push("editor");
         }
         out
     }
@@ -1302,8 +1302,8 @@ impl FlowView {
         }
         self.seat = form.map(|f| (f, to));
         match form {
-            Some(Form::Inspector(_)) => self.spots.push(("#inspector", to)),
-            Some(Form::Editor) => self.spots.push(("#editor", to)),
+            Some(Form::Inspector(_)) => self.spots.push(("inspector", to)),
+            Some(Form::Editor) => self.spots.push(("editor", to)),
             _ => {}
         }
         if self.morph.as_ref().is_some_and(|(_, m)| m.done(now)) {
@@ -1985,7 +1985,7 @@ impl FlowView {
         // `?` and `SQL`, `.dock-btn`s.
         let q = boxed(widths[1], next());
         let sql = boxed(widths[2], next());
-        self.spots.push(("#shortcuts-btn", q));
+        self.spots.push(("shortcuts", q));
         let qr = ui.interact(q, ui.scope_id().with("shortcuts"), Sense::click());
         let h = dock_hover(ui, p, q, &qr);
         if qr.clicked() {
@@ -2076,7 +2076,7 @@ impl FlowView {
             let r = boxed(*w, at);
             at.x += w + 2.0 + 8.0;
             if k == 0 {
-                self.spots.push(("#lineage-pill", r));
+                self.spots.push(("lineage-pill", r));
                 if (self.selected.is_none() && self.zone.is_none() && self.multi.is_none()) || self.col_lineage.is_some() || self.isolated.is_some() || self.filter.is_some() {
                     // `.lens-lit`: clearing what the filter lit.
                     let clicked = kit::lens_lit(ui, &painter, p, r, ui.scope_id().with("lens"), t);
@@ -3092,7 +3092,7 @@ impl FlowView {
         let (s, i, p, d) = (server.clone(), self.instance.clone(), self.project.clone(), n.id.clone());
         let task = Task::spawn(ctx, async move {
             let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-            s.column_lineage(&client, &p, &d, "").await.map_err(|e| format!("{e:#}"))
+            s.column_lineage(&client, &p, &d).await.map_err(|e| format!("{e:#}"))
         });
         self.col_read = Some((n.id.clone(), task));
         self.col_track = Some((format!("{} {}", tr("Columns of", "Colonnes de"), n.name), None));
@@ -3258,7 +3258,7 @@ impl FlowView {
         let (s, i, p) = (server.clone(), self.instance.clone(), self.project.clone());
         let task = Task::spawn(ctx, async move {
             let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-            s.subflow(&client, &p, &ids, 1.0).await.map_err(|e| format!("{e:#}"))
+            s.subflow(&client, &p, &ids).await.map_err(|e| format!("{e:#}"))
         });
         self.isolating = Some((how, task));
     }
@@ -3282,7 +3282,7 @@ impl FlowView {
         let (s, i, p) = (server.clone(), self.instance.clone(), self.project.clone());
         let task = Task::spawn(ctx, async move {
             let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-            s.subflow(&client, &p, &ids, 1.0).await.map_err(|e| format!("{e:#}"))
+            s.subflow(&client, &p, &ids).await.map_err(|e| format!("{e:#}"))
         });
         self.isolating = Some((how, task));
     }
@@ -3727,7 +3727,7 @@ fn read(server: &Server, ctx: &egui::Context, instance: &str, project: &str, ref
         let client = server.client(&instance).map_err(|e| format!("{e:#}"))?;
         // The layout's metrics are Inter's, which is the font the cards are
         // drawn in here too.
-        server.flow(&client, &project, 1.0, refresh).await.map_err(|e| format!("{e:#}"))
+        server.flow(&client, &project, refresh).await.map_err(|e| format!("{e:#}"))
     })
 }
 

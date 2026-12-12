@@ -714,18 +714,18 @@ impl App {
         let mut spots = vec![];
         let mut shown = vec![];
         if let Some(r) = self.finder.from {
-            spots.push(("#search-btn", r));
+            spots.push(("search", r));
         }
         if let Some(r) = self.views_at {
-            spots.push(("#compare-btn", r));
+            spots.push(("views", r));
         }
         if self.finder.open {
-            shown.push("#palette");
-            spots.extend(self.finder.rect.map(|r| ("#palette .palette-inner", r)));
+            shown.push("palette");
+            spots.extend(self.finder.rect.map(|r| ("palette", r)));
         }
         let scene = match &mut self.screen {
             Screen::Home(h) => {
-                spots.push(("#home-search", h.search_at));
+                spots.push(("home-search", h.search_at));
                 tour::Scene { home: true, flow: None, spots, shown, signals: vec![], node: None, area: full, full }
             }
             Screen::Flow(f) => {

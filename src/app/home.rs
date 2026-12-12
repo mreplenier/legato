@@ -39,7 +39,7 @@ pub(crate) struct Home {
     /// Where the mark and its dotted ground were last drawn, and at what
     /// scale: a project opened from here is read under them (`Loader`).
     mark_at: (Rect, f32, Rect),
-    /// The search field as last drawn, for the tour (`#home-search`).
+    /// The search field as last drawn, for the tour (`home-search`).
     pub search_at: Rect,
     /// « Take the tour » pressed: the window starts the tour.
     pub tour_asked: bool,

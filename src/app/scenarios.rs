@@ -102,7 +102,7 @@ impl Panel {
         self.read = Some(Task::spawn(ctx, async move {
             let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
             // The map's names are Inter's, the font the native window draws.
-            s.scenarios(&client, &p, 1.0).await.map(Arc::new).map_err(|e| format!("{e:#}"))
+            s.scenarios(&client, &p).await.map(Arc::new).map_err(|e| format!("{e:#}"))
         }));
     }
 

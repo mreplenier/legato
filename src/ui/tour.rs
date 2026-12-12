@@ -29,7 +29,8 @@ pub(crate) struct TourStep {
     pub(crate) id: &'static str,
     pub(crate) title: &'static str,
     pub(crate) body: String,
-    /// What the step points at, as a CSS selector; `node` is an object of the
+    /// The place the step points at, by the name the window gives it
+    /// (`app::tour::Scene`); `node` is an object of the
     /// flow instead, and `on_selection` says the selection, when there is one,
     /// is a better thing to point at than `node`.
     #[serde(skip_serializing_if = "str::is_empty")]
@@ -38,8 +39,8 @@ pub(crate) struct TourStep {
     pub(crate) node: String,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) on_selection: bool,
-    /// The gesture that moves the tour on: a signal the page sends ("flow",
-    /// "fit", "select", "lineage"), or "shown:<selector>" / "hidden:<selector>".
+    /// The gesture that moves the tour on: a signal the window sends ("flow",
+    /// "fit", "select", "lineage"), or "shown:<place>" / "hidden:<place>".
     /// Without one the step moves on with its button.
     #[serde(skip_serializing_if = "str::is_empty")]
     pub(crate) r#await: &'static str,
@@ -68,7 +69,7 @@ fn open_step() -> TourStep {
             "Tout part du flow d'un projet. Cherchez-en un ici, ou choisissez-le dans la liste : un clic, ou [↑] [↓] puis [Entrée].",
         )
         .into(),
-        target: "#home-search",
+        target: "home-search",
         r#await: "flow",
         ..Default::default()
     }
@@ -167,12 +168,12 @@ fn plan_tour(g: &Graph, schemas: Result<&[DatasetSchema], String>) -> Vec<TourSt
             "Ce que DSS dit de l'objet, sans rien ouvrir : où il vit, son dernier build, sa zone, ses colonnes. [B] le construit, [Maj+B] construit d'abord ce qui manque en amont.",
         )
         .into(),
-        target: "#inspector",
+        target: "inspector",
         ..Default::default()
     });
     steps.push(lineage);
 
-    let mut col = TourStep { id: "columns", title: tr("Follow the columns", "Suivre les colonnes"), r#await: "shown:#columns", ..Default::default() };
+    let mut col = TourStep { id: "columns", title: tr("Follow the columns", "Suivre les colonnes"), r#await: "shown:columns", ..Default::default() };
     match &columns {
         Err(why) => {
             col.body = tr("[Shift+L] opens a dataset's column lineage: where each comes from, through which script.", "[Maj+L] ouvre le lineage des colonnes d'un dataset : d'où vient chacune, par quel script.").into();
@@ -193,13 +194,13 @@ fn plan_tour(g: &Graph, schemas: Result<&[DatasetSchema], String>) -> Vec<TourSt
             id: "columns-out",
             title: tr("Back to the flow", "Revenir au flow"),
             body: tr("Hover a column to read its path, then [Esc] to go back to the flow, on the same dataset.", "Survolez une colonne pour lire son chemin, puis [Échap] pour revenir au flow, sur le même dataset.").into(),
-            target: "#lineage-pill",
-            r#await: "hidden:#columns",
+            target: "lineage-pill",
+            r#await: "hidden:columns",
             ..Default::default()
         });
     }
 
-    let mut edit = TourStep { id: "edit", title: tr("Open the code", "Ouvrir le code"), r#await: "shown:#editor", ..Default::default() };
+    let mut edit = TourStep { id: "edit", title: tr("Open the code", "Ouvrir le code"), r#await: "shown:editor", ..Default::default() };
     match &recipe {
         None => {
             edit.body = tr("[E] opens the selected script's code.", "[E] ouvre le code du script sélectionné.").into();
@@ -221,8 +222,8 @@ fn plan_tour(g: &Graph, schemas: Result<&[DatasetSchema], String>) -> Vec<TourSt
                 "Le code est coloré, complété, et le SQL vérifié au fil de la frappe. [Ctrl+Entrée] montre le résultat de la requête, [Ctrl+S] enregistre dans DSS — jamais tout seul. [Échap] referme.",
             )
             .into(),
-            target: "#editor",
-            r#await: "hidden:#editor",
+            target: "editor",
+            r#await: "hidden:editor",
             ..Default::default()
         });
     }
@@ -236,8 +237,8 @@ fn plan_tour(g: &Graph, schemas: Result<&[DatasetSchema], String>) -> Vec<TourSt
                 "[Ctrl+K] ouvre la palette : un objet, une colonne, un projet, un scénario, du code ou une commande. Chaque commande y montre son raccourci.",
             )
             .into(),
-            target: "#search-btn",
-            r#await: "shown:#palette",
+            target: "search",
+            r#await: "shown:palette",
             ..Default::default()
         },
         TourStep {
@@ -250,8 +251,8 @@ fn plan_tour(g: &Graph, schemas: Result<&[DatasetSchema], String>) -> Vec<TourSt
             .into(),
             // The whole palette rather than its row of types: a card laid
             // beside the row covers the results it is about.
-            target: "#palette .palette-inner",
-            r#await: "hidden:#palette",
+            target: "palette",
+            r#await: "hidden:palette",
             ..Default::default()
         },
         TourStep {
@@ -262,7 +263,7 @@ fn plan_tour(g: &Graph, schemas: Result<&[DatasetSchema], String>) -> Vec<TourSt
                 "Dans la barre : comparer à une autre instance, les durées des builds, les changements récents [H], les scénarios [A]. [V] ouvre les variables du projet, [Q] la console SQL.",
             )
             .into(),
-            target: "#compare-btn, #timing-btn, #changes-btn, #scenarios-btn",
+            target: "views",
             ..Default::default()
         },
         TourStep {
@@ -273,7 +274,7 @@ fn plan_tour(g: &Graph, schemas: Result<&[DatasetSchema], String>) -> Vec<TourSt
                 "Tous les raccourcis sont derrière ce bouton [Ctrl+Maj+?], et cette visite aussi, pour la refaire sur un autre projet.",
             )
             .into(),
-            target: "#shortcuts-btn",
+            target: "shortcuts",
             ..Default::default()
         },
     ]);

@@ -2,20 +2,14 @@
 //!
 //! A card used to be one width whatever it held, and the renderer cut the name
 //! to what was left — the one defect zooming cannot fix, since the card and the
-//! text scale together. Measuring text needs the font, which lives in the
-//! browser. The table below is **measured, not guessed** (Inter at the card's
-//! own size, read out of a canvas), and **calibrated at request time**: the page
-//! measures one reference string with the font that actually loaded and sends
-//! its width.
+//! text scale together. The table below is **measured, not guessed** (Inter
+//! at the card's own size), so that the layout knows a card's width before
+//! anything is drawn.
 
 use crate::model::Node;
 
-/// What the page measures and what `calibration_width` is the width of. Both
-/// sides must use this exact string.
-pub const CALIBRATION_STRING: &str = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-. /";
-
 /// The width of one character of the label font, in flow units, measured at
-/// `500 12px Inter` (Inter 4.1, the face embedded in src/ui/assets/fonts).
+/// `500 12px Inter` (Inter 4.1, the face embedded in src/app/fonts).
 fn advance(c: char) -> Option<f64> {
     Some(match c {
         'a' => 6.814, 'b' => 7.418, 'c' => 6.926, 'd' => 7.418, 'e' => 7.049, 'f' => 4.553,
@@ -43,19 +37,13 @@ fn text_width(s: &str) -> f64 {
     s.chars().fold(0.0, |w, c| w + advance(c).unwrap_or(UNKNOWN_ADVANCE))
 }
 
-/// The table's own width for the calibration string, which a browser's
-/// measurement is compared against.
-pub fn calibration_width() -> f64 {
-    text_width(CALIBRATION_STRING)
-}
-
-/// How much room a name needs, corrected for the font the page has. A scale of
-/// zero or less means nothing was measured.
+/// How much room a name needs, at `scale` times the table (the goldens record
+/// other scales). A scale of zero or less is the table as it is.
 pub fn label_width(s: &str, scale: f64) -> f64 {
     text_width(s) * if scale <= 0.0 { 1.0 } else { scale }
 }
 
-/// The sizes flow.js writes names (in the mono) and operations at.
+/// The sizes names (in the mono) and operations are written at.
 pub const LABEL_FONT: f64 = 12.0;
 pub const RECIPE_FONT: f64 = 12.0;
 /// What a recipe's pill keeps around its operation: insets, the dot and its gap.
