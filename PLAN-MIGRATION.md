@@ -42,7 +42,7 @@ still names the screens as the code does (recipe editor, recipe history).
    before committing. The dark frames of `theme.gif` show scrambled letters during
    the wipe: GIF encoding, there before, not the app.
 
-### Where the port stands (2026-12-11)
+### Where the port stands (2026-12-12)
 Since 2026-12-06, outside the port itself: the README rewritten for a visitor (tour
 GIFs, keys, roadmap DSS → dbt → on its own drawn by `readme-roadmap.py`, docs/logo.svg),
 the app's icons (packaging/icon.svg: two cards flowing into one on a night tile), the
@@ -51,7 +51,8 @@ bar's mark with no tile, in each theme's tones, 22 px in its 25 px button (kit.r
 recipe → script in the interface (above).
 Done: all the pure logic, every HTTP route, and every screen of the page in the native
 window (see 4.2); then, on 2026-12-12, the page itself removed with its server (4.3).
-What is left, in the order to take it:
+With the page gone, 1 and 3 below are no longer comparisons: what is left of them is
+looking at the window, in English and in French. What is left, in the order to take it:
 1. **English captures (4.1bis)**: compared in English — dataset panel (Settings,
    Data), landing on a recipe, palette, editor, settings, console; on 2026-12-06 home
    page, scenarios (list, map, seat), composer, columns, fitted landing, durations,
