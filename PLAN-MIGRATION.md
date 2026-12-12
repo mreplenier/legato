@@ -135,8 +135,9 @@ window (see 4.2). What is left, in the order to take it:
 7. **Endgame (4.3)**: delete `assets/`, decide on `legato serve`, remove `--browser`.
 8. **Optimisation leads** (« Goal to keep in mind »): measured on 2026-12-12 (see
    the first line of « Goal to keep in mind »); none taken yet. The native window
-   already takes 35-40 % less memory than the Go one with its WebKit; where Rust is
-   behind is the server's first flow and its cache at large scale.
+   already takes 35-40 % less memory than the Go one with its WebKit; the server's
+   first flow and its memory, which looked behind, are not (the start's warm-up, and
+   the allocator keeping a transient peak). What is left is a read that peaks lower.
 
 ## Goal to keep in mind
 A **fully native Rust** app, to control memory better and gain performance, above all on the front end (no more WebView nor JS). So it is not a mere Go → Rust rewrite: every step is a chance to optimise with what Rust allows. Functional parity first, but without reproducing by reflex the choices Go or the web imposed.
@@ -145,7 +146,7 @@ Leads to examine along the port:
   - Windows, resident 11 s in: native 150 MB (49 objects) and 217 MB (4,900), peak 209 / 276 MB; Go + WKWebView 124 + 124 = 248 MB and 156 + 184 = 340 MB. The native window takes 35-40 % less.
   - Native frames while open, 4,900 objects: 3.8 ms of CPU per frame (p95 4.6), 1.6 ms at 49 (`LEGATO_FRAMES`, under the capture driver).
   - Servers, `/api/flow` (ms, median of 5 where several): at 490 objects, cold Go 9.3 / Rust 17.5, cached 1.7 / 0.9, refreshed 11.1 / 7.8; at 4,900, cold 69 / 70-79, cached 9.5 / 4.5, refreshed 73 / 69; `/api/columns` 3.2 / 2.5. Memory of the server at 4,900: Go 83 MB, Rust 105 MB (at 1,960: 47 / 51).
-  - Leads, from these numbers: the Rust server's first flow pays ~8 ms the refreshes do not (what the first request starts beside it: read-ahead, details, whoami); its cache holds more than Go's at 4,900 objects (the payload as a structure, the graph, the listing's bytes, the column index — Go keeps the payload's JSON); the native window's start peak, ~60-70 MB above what it keeps.
+  - Leads checked the same day: the first flow's ~8 ms is the server's own start (its read-ahead and first allocations within the first second): one second later the first flow of each project is on par with Go's or faster (490 objects: PATRIMOINE 10.3 / 9.2 ms, SINISTRES 8.0 / 11.4, RISQUE 2.2 / 3.2, TARIFICATION 1.5 / 2.7). The memory: after one flow of 4,900 objects the Rust server's live heap is 22 MB and its footprint 47 MB (`heap`), when `ps` says 77 MB and Go's says 52: the gap is the allocator keeping the pages of the read's transient peak (the parsed listing and graph), not what the caches hold — the lead, if any, is a read that peaks lower (the listing streamed rather than parsed whole), not a smaller cache. The native window's start peak (~60-70 MB above what it keeps) is the same kind of thing, plus the fonts and the GPU.
 - [ ] Fewer copies: `&str`/`Cow`/`Arc<str>` instead of cloned `String`s, shared structures (`Arc`) for the flow graph, parsing without intermediate allocation (JSON, SQL)
 - [ ] SQL tokens (`sqltext`, `sqllint`, `sqlformat`) as slices of the source text rather than copied strings
 - [ ] Layout (Sugiyama, zones, columns): integer indices and contiguous `Vec`s instead of maps, incremental or parallel (rayon) computing on big flows
