@@ -11,14 +11,11 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::Instant;
 
-use axum::body::Bytes;
-use axum::extract::State;
-use axum::http::{Method, StatusCode};
-use axum::response::Response;
-use serde::{Deserialize, Serialize};
+use reqwest::StatusCode;
+use serde::Serialize;
 
-use super::history::{Answer, answer, failed};
-use super::{CACHE_TTL, ErrorResponse, Params, Server, bad, body, fail, not_allowed, now_rfc3339, ok, param, project_key, within};
+use super::history::{Answer, failed};
+use super::{CACHE_TTL, ErrorResponse, Server, now_rfc3339, project_key, within};
 use crate::config::{Instance, ROLE_AUTOMATION};
 use crate::dss::variables::{self as vars, SCOPE_LOCAL, SCOPE_STANDARD, VarRef, VarRow, VarSources};
 use crate::dss::{self, Client, Obj};
@@ -43,18 +40,6 @@ pub(crate) struct VariablesResponse {
     pub(crate) reason: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub(crate) saved_at: String,
-}
-
-/// A save. `base` is the text each scope had when the panel read it; a scope
-/// sent without its base is refused rather than written blind.
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct VariablesUpdate {
-    instance: String,
-    project: String,
-    standard: Option<String>,
-    local: Option<String>,
-    base: HashMap<String, String>,
 }
 
 /// A design node edits both scopes. An automation node edits its locals —
@@ -167,29 +152,6 @@ fn variables_response(inst: &Instance, project: &str, e: &CachedVars) -> Variabl
     }
 }
 
-pub(crate) async fn handle_variables(State(s): State<Server>, method: Method, q: Params, raw: Bytes) -> Response {
-    match method {
-        Method::GET => read_variables(s, q).await,
-        Method::PUT => write_variables(s, raw).await,
-        _ => not_allowed("GET, PUT"),
-    }
-}
-
-async fn read_variables(s: Server, q: Params) -> Response {
-    let project = param(&q, "project").trim();
-    if project.is_empty() {
-        return bad(tr("project parameter required", "paramètre project requis"));
-    }
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    match s.variables(&client, project).await {
-        Ok(r) => ok(&r),
-        Err(e) => fail(&e),
-    }
-}
-
 fn scope_word(scope: &str) -> &'static str {
     match (scope == SCOPE_LOCAL, crate::i18n::french()) {
         (true, false) => "local variables",
@@ -197,22 +159,6 @@ fn scope_word(scope: &str) -> &'static str {
         (true, true) => "variables locales",
         (false, true) => "variables standard",
     }
-}
-
-async fn write_variables(s: Server, raw: Bytes) -> Response {
-    let req: VariablesUpdate = match body(&raw) {
-        Ok(b) => b,
-        Err(r) => return r,
-    };
-    let project = req.project.trim();
-    if project.is_empty() || (req.standard.is_none() && req.local.is_none()) {
-        return bad(tr("project field and at least one scope required", "champs project et au moins une portée requis"));
-    }
-    let client = match s.client(&req.instance) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    answer(s.save_variables(&client, project, req.standard, req.local, &req.base).await)
 }
 
 impl Server {

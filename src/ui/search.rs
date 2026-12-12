@@ -11,11 +11,8 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use axum::extract::State;
-use axum::response::Response;
-use serde::Serialize;
 
-use super::{Params, Server, bad, fail, ok, param, within};
+use super::{Server, within};
 use crate::dss::{self, Client};
 use crate::dss::codesearch::{CodeIndex, CodeResult, SearchOptions};
 
@@ -71,25 +68,6 @@ impl SearchStore {
     /// how a save updates the index it may not have built.
     pub fn known(&self, instance: &str) -> Option<Arc<CodeIndex>> {
         self.0.lock().unwrap().get(instance).map(|cur| cur.ix.clone())
-    }
-}
-
-/// A search plus where it was run.
-#[derive(Serialize)]
-struct CodeSearchResponse {
-    #[serde(flatten)]
-    result: CodeResult,
-    instance: String,
-}
-
-pub(crate) async fn handle_code_search(State(s): State<Server>, q: Params) -> Response {
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    match s.code_search(&client, param(&q, "q"), param(&q, "refresh") == "1").await {
-        Ok(result) => ok(&CodeSearchResponse { result, instance: client.instance().name.clone() }),
-        Err(e) => fail(&e),
     }
 }
 

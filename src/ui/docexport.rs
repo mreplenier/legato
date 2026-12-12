@@ -9,16 +9,12 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 
-use axum::body::Bytes;
-use axum::extract::State;
-use axum::http::{Method, StatusCode};
-use axum::response::Response;
-use serde::{Deserialize, Serialize};
+use reqwest::StatusCode;
+use serde::Serialize;
 
 use super::flow::read_graph;
-use super::page::asset;
-use super::history::{Answer, answer, failed};
-use super::{ErrorResponse, Server, bad, body, not_allowed, safe_name, within};
+use super::history::{Answer, failed};
+use super::{ErrorResponse, Server, safe_name, within};
 use crate::doc::{self, Font, Input};
 use crate::dss::projects::Project;
 use crate::layout;
@@ -50,16 +46,6 @@ impl Server {
     }
 }
 
-#[derive(Deserialize)]
-struct ExportRequest {
-    #[serde(default)]
-    instance: String,
-    #[serde(default)]
-    project: String,
-    #[serde(default)]
-    format: String,
-}
-
 /// What was written, and where.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -73,21 +59,6 @@ pub(crate) struct ExportResponse {
     /// What the export could not include, said where it is shown.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,
-}
-
-pub(crate) async fn handle_doc_export(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    if method != Method::POST {
-        return not_allowed("POST");
-    }
-    let req: ExportRequest = match body(&raw) {
-        Ok(r) => r,
-        Err(r) => return r,
-    };
-    let project = req.project.trim();
-    if project.is_empty() {
-        return bad(tr("project field required", "champ project requis"));
-    }
-    answer(s.doc_export(&req.instance, project, &req.format).await)
 }
 
 fn refused<T>(status: StatusCode, error: impl Into<String>) -> Answer<T> {
@@ -213,38 +184,18 @@ fn write_export(dir: &Path, files: &BTreeMap<String, Vec<u8>>) -> std::io::Resul
     Ok(out)
 }
 
-#[derive(Deserialize)]
-struct OpenRequest {
-    #[serde(default)]
-    path: String,
-}
-
-pub(crate) async fn handle_doc_open(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    if method != Method::POST {
-        return not_allowed("POST");
-    }
-    let req: OpenRequest = match body(&raw) {
-        Ok(r) => r,
-        Err(r) => return r,
-    };
-    answer(s.doc_open(&req.path).map(|()| serde_json::json!({})))
-}
-
 /// The client's faces, for the HTML page to carry: the pictures' cards were
 /// sized for them. The ranges are app.css's.
 fn doc_fonts() -> Vec<Font> {
     const LATIN: &str = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD";
     const LATIN_EXT: &str = "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF";
-    [
-        ("Inter", "100 900", "fonts/Inter.woff2", ""),
-        ("JetBrains Mono", "100 800", "fonts/JetBrainsMono-latin.woff2", LATIN),
-        ("JetBrains Mono", "100 800", "fonts/JetBrainsMono-latin-ext.woff2", LATIN_EXT),
-    ]
-    .into_iter()
-    .filter_map(|(family, weight, file, range)| {
-        asset(file).map(|woff2| Font { family: family.into(), weight: weight.into(), range: range.into(), woff2 })
-    })
-    .collect()
+    let inter: &[u8] = include_bytes!("../doc/fonts/Inter.woff2");
+    let latin: &[u8] = include_bytes!("../doc/fonts/JetBrainsMono-latin.woff2");
+    let latin_ext: &[u8] = include_bytes!("../doc/fonts/JetBrainsMono-latin-ext.woff2");
+    [("Inter", "100 900", inter, ""), ("JetBrains Mono", "100 800", latin, LATIN), ("JetBrains Mono", "100 800", latin_ext, LATIN_EXT)]
+        .into_iter()
+        .map(|(family, weight, woff2, range)| Font { family: family.into(), weight: weight.into(), range: range.into(), woff2: woff2.to_vec() })
+        .collect()
 }
 
 #[cfg(test)]

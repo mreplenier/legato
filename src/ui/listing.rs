@@ -8,11 +8,9 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use axum::extract::State;
-use axum::response::Response;
 use serde::Serialize;
 
-use super::{CACHE_TTL, Params, Server, Signal, bad, fail, ok, param, within};
+use super::{CACHE_TTL, Server, Signal, within};
 use crate::dss::projects::Project;
 
 /// The one read made ahead. It is taken by the first request for its instance
@@ -103,17 +101,6 @@ impl Server {
         let projects = projects?;
         let me = me_of(&who, &projects);
         Ok(ProjectsResponse { projects, me })
-    }
-}
-
-pub(crate) async fn handle_projects(State(s): State<Server>, q: Params) -> Response {
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    match s.projects(&client.instance().name).await {
-        Ok(body) => ok(&body),
-        Err(e) => fail(&e),
     }
 }
 

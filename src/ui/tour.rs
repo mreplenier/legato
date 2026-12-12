@@ -11,13 +11,11 @@ use crate::i18n::tr;
 use std::collections::HashSet;
 use std::time::Instant;
 
-use axum::extract::State;
-use axum::http::StatusCode;
-use axum::response::Response;
+use reqwest::StatusCode;
 use serde::Serialize;
 
-use super::history::{Answer, answer};
-use super::{ErrorResponse, Params, Server, elapsed_ms, param, project_key, within};
+use super::history::Answer;
+use super::{ErrorResponse, Server, elapsed_ms, project_key, within};
 use crate::dss::projects::DatasetSchema;
 use crate::dss::projects::is_code_recipe;
 use crate::model::{Graph, NodeKind};
@@ -74,10 +72,6 @@ fn open_step() -> TourStep {
         r#await: "flow",
         ..Default::default()
     }
-}
-
-pub(crate) async fn handle_tour(State(s): State<Server>, q: Params) -> Response {
-    answer(s.tour(param(&q, "instance"), param(&q, "project").trim()).await)
 }
 
 impl Server {

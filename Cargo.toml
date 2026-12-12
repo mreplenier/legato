@@ -19,7 +19,6 @@ path = "src/bin/legato-demo/main.rs"
 
 [dependencies]
 anyhow = "1"
-axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
 base64 = "0.22"
 csv-core = "0.1"
 egui_extras = { version = "0.37", default-features = false, features = ["svg"] }
@@ -28,23 +27,21 @@ chrono = { version = "0.4", default-features = false, features = ["std", "clock"
 flate2 = "1"
 futures = "0.3"
 percent-encoding = "2"
-rand = "0.9"
 regex = "1"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "gzip"] }
-rust-embed = { version = "8", features = ["include-exclude"] }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
-sha1 = "0.10"
 sha2 = "0.10"
 hex = "0.4"
-hyper = "1"
-hyper-util = { version = "0.1", features = ["tokio"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "signal", "fs", "process"] }
 url = "2"
 
 [dev-dependencies]
+# The fake DSS the client's tests talk to: the remote end, not the app's.
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
 # Already in the tree (through the fonts): the doc tests check an SVG is XML.
 roxmltree = "0.20"
+rand = "0.9"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 libloading = "0.8"

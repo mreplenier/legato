@@ -11,16 +11,12 @@ use crate::i18n::tr;
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
-use axum::body::Bytes;
-use axum::extract::State;
-use axum::http::{HeaderValue, Method, StatusCode, header};
-use axum::response::Response;
-use serde::de::DeserializeOwned;
+use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 
 use super::flow::unique_non_empty;
-use super::history::{Answer, answer};
-use super::{Caches, ErrorResponse, Server, bad, ok, plain};
+use super::history::Answer;
+use super::{Caches, ErrorResponse, Server};
 use crate::config::{self, Config, GITLAB_SECRET_NAME, Instance, Role, SNOWFLAKE_SECRET_NAME, SQL_KEYWORD_CASES, THEMES};
 use crate::dss::sqlrules::{FORMAT_STEPS, FormatStep, LINT_RULES, SqlRule, known_format_step, known_lint_rule};
 use crate::dss::{self, Client};
@@ -125,29 +121,6 @@ pub(crate) struct SettingsResponse {
     pub(crate) sql_format: Vec<Switch<&'static FormatStep>>,
     pub(crate) sql_lint: Vec<Switch<&'static SqlRule>>,
     pub(crate) snowflake: SettingsSnowflake,
-}
-
-/// A body read as Go's decoder with DisallowUnknownFields reads it: a field
-/// this side does not know is refused rather than dropped.
-fn strict<T: DeserializeOwned>(raw: &Bytes) -> Result<T, Response> {
-    serde_json::from_slice(raw).map_err(|e| bad(tr(format!("invalid request body: {e}"), format!("corps de requête invalide : {e}"))))
-}
-
-fn method_not_allowed(allow: &'static str) -> Response {
-    let mut resp = plain(StatusCode::METHOD_NOT_ALLOWED, "method not allowed");
-    resp.headers_mut().insert(header::ALLOW, HeaderValue::from_static(allow));
-    resp
-}
-
-pub(crate) async fn handle_settings(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    match method {
-        Method::GET => ok(&s.settings()),
-        Method::POST => match strict(&raw) {
-            Ok(body) => answer(s.save_settings(body)),
-            Err(r) => r,
-        },
-        _ => method_not_allowed("GET, POST"),
-    }
 }
 
 impl Server {
@@ -536,32 +509,12 @@ pub(crate) struct TestResult {
     pub(crate) projects: usize,
 }
 
-pub(crate) async fn handle_test_connection(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    if method != Method::POST {
-        return method_not_allowed("POST");
-    }
-    match strict(&raw) {
-        Ok(u) => ok(&s.test_instance(u).await),
-        Err(r) => r,
-    }
-}
-
 /// Who Snowflake sees.
 #[derive(Serialize)]
 pub(crate) struct SnowflakeTest {
     pub(crate) user: String,
     pub(crate) role: String,
     pub(crate) warehouse: String,
-}
-
-pub(crate) async fn handle_snowflake_test(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    if method != Method::POST {
-        return super::not_allowed("POST");
-    }
-    match super::body(&raw) {
-        Ok(u) => answer(s.test_snowflake(u).await),
-        Err(r) => r,
-    }
 }
 
 impl Server {

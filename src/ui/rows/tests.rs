@@ -12,7 +12,7 @@ use serde_json::Value;
 use super::*;
 use crate::config::{Config, Instance, Role, Snowflake};
 use crate::dss::fake::{body, fake_dss, fake_dss_q};
-use crate::ui::tests::{config_for, get, live_with};
+use crate::ui::tests::{answered, config_for, dev, live_with, val};
 
 /// `dataDSS`: one dataset, d, with a schema, and its rows — filtered by the one
 /// formula it knows, the way a DSS that applies the parameter does. The
@@ -36,10 +36,23 @@ async fn data_dss(sent: Arc<Mutex<Option<String>>>) -> String {
     .await
 }
 
-/// `dataURL`: a list of terms is the filter alone; anything else is the spec.
-fn data_url(filter: &str) -> String {
-    let spec = if filter.starts_with('[') { format!(r#"{{"filter":{filter}}}"#) } else { filter.to_string() };
-    format!("/api/dataset/data?instance=dev&project=P&name=d&spec={}", url::form_urlencoded::byte_serialize(spec.as_bytes()).collect::<String>())
+/// `dataURL`'s spec: a list of terms is the filter alone; anything else is
+/// the spec.
+fn spec(filter: &str) -> ReadSpec {
+    match filter {
+        "" => ReadSpec::default(),
+        f if f.starts_with('[') => serde_json::from_str(&format!(r#"{{"filter":{f}}}"#)).unwrap(),
+        f => serde_json::from_str(f).unwrap(),
+    }
+}
+
+/// A read of d as the panel asks it.
+async fn read_d(s: &Server, filter: &str) -> Result<Value, RowsError> {
+    s.dataset_rows(&dev(s), "P", "d", &spec(filter)).await.map(|r| val(&r))
+}
+
+fn read(got: Result<Value, RowsError>) -> Value {
+    got.unwrap_or_else(|e| panic!("{}", e.said()))
 }
 
 /// The page sends terms; the formula is written here and goes to DSS, and the
@@ -47,9 +60,8 @@ fn data_url(filter: &str) -> String {
 #[tokio::test]
 async fn the_rows_are_read_through_a_filter_written_here() {
     let sent = Arc::new(Mutex::new(None));
-    let (s, url) = live_with(config_for(&data_dss(sent.clone()).await)).await;
-    let (status, got) = get(&s, &url, &data_url(r#"[{"column":"statut","op":"eq","value":"ACTIF"}]"#)).await;
-    assert_eq!(status, StatusCode::OK, "{got}");
+    let s = live_with(config_for(&data_dss(sent.clone()).await));
+    let got = read(read_d(&s, r#"[{"column":"statut","op":"eq","value":"ACTIF"}]"#).await);
     let sent = sent.lock().unwrap().clone().unwrap_or_default();
     assert!(
         sent == r#"strval("statut") == "ACTIF""# && got["rows"].as_array().map_or(0, Vec::len) == 1 && got["filter"].is_object() && got["filter"].get("ignored").is_none(),
@@ -63,10 +75,9 @@ async fn the_rows_are_read_through_a_filter_written_here() {
 #[tokio::test]
 async fn a_filter_that_does_not_fit_is_refused_before_dss() {
     let sent = Arc::new(Mutex::new(None));
-    let (s, url) = live_with(config_for(&data_dss(sent.clone()).await)).await;
-    for f in [r#"[{"column":"montant","op":"gt","value":"beaucoup"}]"#, r#"[{"column":"absente","op":"eq","value":"x"}]"#, "pas du json"] {
-        let (status, _) = get(&s, &url, &data_url(f)).await;
-        assert_eq!(status, StatusCode::BAD_REQUEST, "{f}");
+    let s = live_with(config_for(&data_dss(sent.clone()).await));
+    for f in [r#"[{"column":"montant","op":"gt","value":"beaucoup"}]"#, r#"[{"column":"absente","op":"eq","value":"x"}]"#] {
+        assert!(matches!(read_d(&s, f).await, Err(RowsError::Refused(_))), "{f}");
     }
     assert_eq!(*sent.lock().unwrap(), None, "DSS was asked");
 }
@@ -104,9 +115,8 @@ async fn table_dss(sent: Arc<Mutex<Vec<String>>>) -> String {
 #[tokio::test]
 async fn a_filtered_read_of_a_table_goes_to_its_database() {
     let sent = Arc::new(Mutex::new(Vec::new()));
-    let (s, url) = live_with(config_for(&table_dss(sent.clone()).await)).await;
-    let (status, got) = get(&s, &url, &data_url(r#"{"filter":[{"column":"statut","op":"eq","value":"ACTIF"}],"sort":{"column":"montant","desc":true}}"#)).await;
-    assert_eq!(status, StatusCode::OK, "{got}");
+    let s = live_with(config_for(&table_dss(sent.clone()).await));
+    let got = read(read_d(&s, r#"{"filter":[{"column":"statut","op":"eq","value":"ACTIF"}],"sort":{"column":"montant","desc":true}}"#).await);
     let q = sent.lock().unwrap().clone();
     assert!(
         got["source"]["kind"] == "sql" && got["sorted"].is_object() && got["queryable"] == true && q.len() == 1 && q[0].contains(r#"WHERE "statut" = 'ACTIF'"#) && q[0].contains(r#""montant" DESC"#),
@@ -114,20 +124,20 @@ async fn a_filtered_read_of_a_table_goes_to_its_database() {
         got["source"],
         got["sorted"]
     );
-    let (status, n) = get(&s, &url, "/api/dataset/count?instance=dev&project=P&name=d").await;
+    let (status, n) = answered(s.dataset_count(&dev(&s), "P", "d", &[]).await);
     assert!(status == StatusCode::OK && n["count"] == 42, "count {status}: {n}");
 }
 
 /// When the database cannot be asked, the read goes through DSS and says why.
 #[tokio::test]
 async fn a_read_the_database_refuses_falls_back_to_dss() {
-    let (s, url) = live_with(config_for(&data_dss(Default::default()).await)).await;
-    let (status, got) = get(&s, &url, &data_url(r#"{"filter":[{"column":"statut","op":"eq","value":"ACTIF"}]}"#)).await;
+    let s = live_with(config_for(&data_dss(Default::default()).await));
+    let got = read(read_d(&s, r#"{"filter":[{"column":"statut","op":"eq","value":"ACTIF"}]}"#).await);
     let src = &got["source"];
-    assert!(status == StatusCode::OK && src["kind"] == "dss" && src["fallback"].as_str().is_some_and(|f| !f.is_empty()) && got["queryable"] != true, "{status} {src}");
+    assert!(src["kind"] == "dss" && src["fallback"].as_str().is_some_and(|f| !f.is_empty()) && got["queryable"] != true, "{src}");
     // A draw at random with a filter has no single meaning through DSS.
-    let (status, _) = get(&s, &url, &data_url(r#"{"filter":[{"column":"statut","op":"eq","value":"ACTIF"}],"random":true}"#)).await;
-    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "random with a filter through DSS");
+    let random = read_d(&s, r#"{"filter":[{"column":"statut","op":"eq","value":"ACTIF"}],"random":true}"#).await;
+    assert!(matches!(random, Err(RowsError::Refused(_))), "random with a filter through DSS");
 }
 
 /// Two instances' rows are matched by key; a key read on one side only is
@@ -161,9 +171,8 @@ async fn rows_are_compared_across_instances_and_looked_up() {
     let prod = serve(HashMap::from([("1", "a"), ("2", "B"), ("4", "d")])).await;
     let inst = |name: &str, url: String, role| Instance { name: name.into(), url, role, api_key: "k".into(), ..Default::default() };
     let cfg = Config { default_instance: "dev".into(), instances: vec![inst("dev", dev, Role::design()), inst("prod", prod, Role::automation())], ..Default::default() };
-    let (s, url) = live_with(cfg).await;
-    let (status, got) = get(&s, &url, "/api/diff/data?instance=dev&project=P&name=d&against=prod").await;
-    assert_eq!(status, StatusCode::OK, "{got}");
+    let s = live_with(cfg);
+    let got = val(&s.data_diff(&s.client("dev").unwrap(), &s.client("prod").unwrap(), "P", "d", ReadSpec::default(), String::new()).await.unwrap_or_else(|e| panic!("{}", e.said())));
     assert!(
         got["key"] == "id" && got["same"] == 1 && got["changed"] == 1 && got["hereOnly"] == 1 && got["thereOnly"] == 1 && got["unknown"] == 0,
         "{got}"
@@ -177,10 +186,10 @@ async fn rows_are_compared_across_instances_and_looked_up() {
 async fn a_dss_read_says_why_it_was_not_direct() {
     let mut cfg = config_for(&table_dss(Default::default()).await);
     cfg.snowflake = Snowflake { account: "acme".into(), connections: vec!["autre".into()], token: "pat".into(), ..Default::default() };
-    let (s, url) = live_with(cfg).await;
-    let (status, got) = get(&s, &url, &data_url("")).await;
+    let s = live_with(cfg);
+    let got = read(read_d(&s, "").await);
     let src = &got["source"];
-    assert!(status == StatusCode::OK && src["kind"] == "dss" && src["why"].as_str().is_some_and(|w| w.contains("sf")), "{status} {src}");
+    assert!(src["kind"] == "dss" && src["why"].as_str().is_some_and(|w| w.contains("sf")), "{src}");
 }
 
 // The Rust's own case before the port.

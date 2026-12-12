@@ -24,15 +24,13 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use axum::extract::State;
-use axum::http::StatusCode;
-use axum::response::Response;
+use reqwest::StatusCode;
 use futures::StreamExt;
 use serde::{Deserialize, Serialize};
 
 use super::loading::{Progress, details_label};
 use super::recipes::uneditable;
-use super::{ErrorResponse, Params, Server, bad, failure, json, ok, param, project_key, safe_name, within};
+use super::{ErrorResponse, Server, failure, project_key, safe_name, within};
 use crate::dss::history::{Commit, FilePatch, GitPatch, object_files, reverse_file};
 use crate::dss::timeline::timeline_people;
 use crate::dss::{self, Client};
@@ -420,31 +418,6 @@ pub(crate) struct BundlePoint {
     pub(crate) since: usize,
 }
 
-/// The object a history request is about, or the refusal to send.
-fn history_target(q: &HashMap<String, String>) -> Option<(&str, &str, &str, &str)> {
-    let (project, kind, name) = (param(q, "project").trim(), param(q, "kind").trim(), param(q, "name").trim());
-    (!project.is_empty() && !kind.is_empty() && !name.is_empty()).then_some((project, kind, name, param(q, "type")))
-}
-
-pub(crate) async fn handle_history(State(s): State<Server>, q: Params) -> Response {
-    let Some((project, kind, name, recipe_type)) = history_target(&q) else {
-        return bad(tr("project, kind and name parameters required", "paramètres project, kind et name requis"));
-    };
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    answer(s.object_history(&client, project, kind, name, recipe_type).await)
-}
-
-/// A route's answer, or its refusal.
-pub(crate) fn answer<T: Serialize>(got: Answer<T>) -> Response {
-    match got {
-        Ok(r) => ok(&r),
-        Err((status, e)) => json(status, &e),
-    }
-}
-
 /// What a history question answers, or the status and words of its refusal.
 pub(crate) type Answer<T> = Result<T, (StatusCode, ErrorResponse)>;
 
@@ -539,19 +512,6 @@ pub(crate) struct HistoryDiffResponse {
     pub(crate) others: usize,
 }
 
-pub(crate) async fn handle_history_diff(State(s): State<Server>, q: Params) -> Response {
-    let from = param(&q, "from").trim();
-    let Some((project, kind, name, recipe_type)) = history_target(&q).filter(|_| !from.is_empty()) else {
-        return bad(tr("project, kind, name and from parameters required", "paramètres project, kind, name et from requis"));
-    };
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    let more: Vec<String> = param(&q, "files").split(',').filter(|f| !f.is_empty()).map(String::from).collect();
-    answer(history_diff(&client, project, kind, name, recipe_type, from, param(&q, "to").trim(), &more).await)
-}
-
 /// What changed in an object from `from` to `to`, or in `from` alone when
 /// `to` is empty. `more` are the files the history was read on, renames
 /// included — only ever narrowed to the project's object folders.
@@ -578,26 +538,6 @@ pub(crate) struct RestoreResponse {
     /// back, and the page says so.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) settings_changed: bool,
-}
-
-/// Reads a recipe's code as it stood after a save.
-///
-/// DSS has no endpoint for a file at a commit, only for patches, so the old
-/// text is the current one with the patch from that save to the newest commit
-/// undone. That is exact only if the code on DSS is the newest commit's, hence
-/// the two refusals: a project with changes not yet committed, and a file
-/// whose lines are not the ones the patch was made on. Either would give a
-/// text nobody ever saved.
-pub(crate) async fn handle_history_restore(State(s): State<Server>, q: Params) -> Response {
-    let (project, name, version) = (param(&q, "project").trim(), param(&q, "name").trim(), param(&q, "version").trim());
-    if project.is_empty() || name.is_empty() || version.is_empty() {
-        return bad(tr("project, name and version parameters required", "paramètres project, name et version requis"));
-    }
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    answer(restore_version(&client, project, name, param(&q, "type"), version).await)
 }
 
 /// A recipe's code as the save `version` left it; nothing is written.

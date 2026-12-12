@@ -7,18 +7,12 @@
 //! Values are strings the frontend encodes itself — the server has no opinion
 //! on what a width or a recents list looks like.
 
-use crate::i18n::tr;
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::sync::Mutex;
 
-use axum::body::Bytes;
-use axum::extract::State;
-use axum::http::{Method, StatusCode};
-use axum::response::Response;
-use serde::Deserialize;
 
-use super::{Server, bad, ok, plain};
+use super::Server;
 
 #[derive(Default)]
 pub(crate) struct Prefs(Mutex<Kept>);
@@ -102,28 +96,4 @@ impl Server {
             })
             .collect()
     }
-}
-
-#[derive(Deserialize)]
-struct PrefUpdate {
-    #[serde(default)]
-    key: String,
-    #[serde(default)]
-    value: Option<String>,
-}
-
-/// PUT {key, value}; a null value forgets the key.
-pub(crate) async fn handle_prefs(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    if method != Method::PUT {
-        return plain(StatusCode::METHOD_NOT_ALLOWED, "method not allowed");
-    }
-    let update = (raw.len() <= 64 << 10).then(|| serde_json::from_slice::<PrefUpdate>(&raw).ok()).flatten();
-    let Some(update) = update.filter(|u| !u.key.is_empty()) else {
-        return bad(tr("Invalid request: missing key.", "Requête invalide : clé manquante."));
-    };
-    if let Err(e) = s.prefs.set(&update.key, update.value) {
-        // Not worth failing the gesture over: the value holds for this session.
-        crate::journal!("ui: keeping preference {:?}: {e:#}", update.key);
-    }
-    ok(&serde_json::json!({"ok": true}))
 }

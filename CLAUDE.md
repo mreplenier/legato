@@ -30,8 +30,7 @@ is a chance to optimise with what Rust allows.
   rather than invent.
 - Code, comments and docs in English. The interface is in English by default
   and in French when the settings say so (`language: "fr"`): every text
-  carries both, `tr("Delete", "Supprimer")` (`src/i18n.rs`, `i18n.js` for the
-  web page). Tests run in French, the language the golden files were recorded
+  carries both, `tr("Delete", "Supprimer")` (`src/i18n.rs`). Tests run in French, the language the golden files were recorded
   in.
 - The interface says « script » (« un script », masculine) for what DSS calls
   a recipe, in both languages; the code, the API and DSS's own messages keep
@@ -40,22 +39,21 @@ is a chance to optimise with what Rust allows.
 - Commits on `main`, the only branch, messages prefixed `feat:` / `fix:`; the
   Go stays readable at the `go` tag.
 - Pure logic checked by golden files (`testdata/golden`, recorded from Go);
-  HTTP server checked by a Go/Rust JSON diff on the demo DSS.
+  the server's methods tested in process against a fake DSS.
 - rustfmt and clippy are not installed.
 
 ## Front end
 
-Native only, no web (neither WebView nor embedded HTML/JS) in the end.
+Native only: no WebView, no embedded HTML/JS, no local HTTP server.
 Toolkit: egui/eframe (wgpu), chosen on prototypes against iced (reasons and
 measures in the plan). The interface calls `dss`/`layout` in process, with no
 HTTP nor JSON between computing and rendering; the code editor is a home-made
 widget on the `Painter`. The migration plan is in `PLAN-MIGRATION.md`: what is
 done, what is left, the next step.
 
-- No visual regression: a native screen is only done once its capture has
-  been compared with the page's on the demo (`tools/compare/README.md`).
-  Sizes and colours come from `src/ui/assets` (app.css, *.js), never
-  invented; a remaining gap is said and noted in the plan.
-- Animations are ported too: app.css's `transition`/`animation` on the
-  screen's selectors, motion.js's morphs (`--dur` 130 ms, `--dur-morph`
-  420 ms); shared helpers in `src/app/kit.rs`.
+- No visual regression: a screen that changes is captured on the demo before
+  and after (`tools/compare/README.md`). Sizes and colours come from the
+  theme (`src/app/theme.rs`) and the neighbouring screens, never invented; a
+  remaining gap is said and noted in the plan.
+- Motion follows the same durations everywhere (`DUR` 130 ms, `DUR_MORPH`
+  420 ms) through the shared helpers of `src/app/kit.rs`.

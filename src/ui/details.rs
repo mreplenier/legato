@@ -17,14 +17,11 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use axum::extract::State;
-use axum::http::Method;
-use axum::response::Response;
 use futures::StreamExt;
 use serde::Serialize;
 
 use super::loading::Progress;
-use super::{CACHE_TTL, FireOnDrop, Params, Server, Signal, bad, elapsed_ms, fail, not_allowed, ok, param, project_key, within};
+use super::{CACHE_TTL, FireOnDrop, Server, Signal, elapsed_ms, project_key, within};
 use crate::dss::build::DatasetMetrics;
 use crate::dss::timing::{ObjectTiming, Timing};
 use crate::dss::{self, Client};
@@ -315,27 +312,6 @@ impl Server {
 
     pub(crate) fn details_job(&self, key: &str) -> Option<Arc<DetailsJob>> {
         self.cache.read().unwrap().details.get(key).cloned()
-    }
-}
-
-/// The project's details, waiting for the reading the flow fetch started when
-/// it is still running.
-pub(crate) async fn handle_flow_details(State(s): State<Server>, method: Method, q: Params) -> Response {
-    if method != Method::GET {
-        return not_allowed("GET");
-    }
-    let project = param(&q, "project").trim().to_string();
-    if project.is_empty() {
-        return bad(tr("project parameter required", "paramètre project requis"));
-    }
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    match s.details(&client, &project, param(&q, "object")).await {
-        Ok(Some(resp)) => ok(&*resp),
-        Ok(None) => ok(&serde_json::Value::Null),
-        Err(e) => fail(&e),
     }
 }
 

@@ -13,17 +13,13 @@
 //! slower one.
 
 use crate::i18n::tr;
-use axum::body::Bytes;
-use axum::extract::State;
-use axum::http::{Method, StatusCode};
-use axum::response::Response;
+use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 
-use super::changes::split_list;
 use super::datasets::{DatasetResponse, dataset_read_only, saved_response};
-use super::history::{Answer, answer, failed};
+use super::history::{Answer, failed};
 use super::flow::unique_non_empty;
-use super::{ErrorResponse, Params, Server, bad, body, dss_message, fail, not_allowed, ok, param, project_key, within};
+use super::{ErrorResponse, Server, dss_message, project_key, within};
 use crate::dss::create::{NewDataset, NewDerivation};
 use crate::dss::datasets::DatasetField;
 use crate::dss::draft::Draft;
@@ -110,44 +106,6 @@ pub(crate) struct CreateResponse {
 
 fn is_zero(n: &usize) -> bool {
     *n == 0
-}
-
-/// What this would look like.
-pub(crate) async fn handle_draft(State(s): State<Server>, method: Method, q: Params) -> Response {
-    if method != Method::GET {
-        return not_allowed("GET");
-    }
-    let project = param(&q, "project").trim();
-    if project.is_empty() {
-        return bad(tr("project parameter required", "paramètre project requis"));
-    }
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    match s.create_draft(&client, project, param(&q, "kind"), &split_list(param(&q, "inputs")), param(&q, "connection").trim()).await {
-        Ok(r) => ok(&r),
-        Err(e) => fail(&e),
-    }
-}
-
-/// Writes it.
-pub(crate) async fn handle_create(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    if method != Method::POST {
-        return not_allowed("POST");
-    }
-    let req: CreateRequest = match body(&raw) {
-        Ok(r) => r,
-        Err(r) => return r,
-    };
-    if req.project.trim().is_empty() || req.name.trim().is_empty() {
-        return bad(tr("project and name fields required", "champs project et name requis"));
-    }
-    let client = match s.client(&req.instance) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    answer(s.create(&client, &req).await)
 }
 
 impl Server {
@@ -273,48 +231,6 @@ impl Server {
             Err(_) => VarSources { project: project.into(), ..Default::default() },
         }
     }
-}
-
-#[derive(Deserialize)]
-struct SchemaRequest {
-    #[serde(default)]
-    instance: String,
-    #[serde(default)]
-    project: String,
-    #[serde(default)]
-    name: String,
-    #[serde(default)]
-    preview: bool,
-    #[serde(default)]
-    token: String,
-}
-
-/// Reads a dataset's columns from its table. Three asks on one route, because
-/// they are one act at three stages: with neither preview nor token it
-/// declares the columns of a dataset that has none, as on creation; with
-/// preview it compares a declared schema with the table and writes nothing;
-/// with the token that comparison answered, it replaces the schema, provided
-/// the comparison still holds.
-pub(crate) async fn handle_dataset_schema(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    if method != Method::POST {
-        return not_allowed("POST");
-    }
-    let req: SchemaRequest = match body(&raw) {
-        Ok(r) => r,
-        Err(r) => return r,
-    };
-    let (project, name) = (req.project.trim(), req.name.trim());
-    if project.is_empty() || name.is_empty() {
-        return bad(tr("project and name fields required", "champs project et name requis"));
-    }
-    let client = match s.client(&req.instance) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    if req.preview {
-        return answer(s.preview_dataset_schema(&client, project, name).await);
-    }
-    answer(s.write_dataset_schema(&client, project, name, &req.token).await)
 }
 
 impl Server {

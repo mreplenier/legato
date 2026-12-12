@@ -9,7 +9,6 @@ mkdir -p "$W"
 PATH="$HOME/.cargo/bin:/opt/homebrew/opt/rustup/bin:$PATH"
 # macOS has no timeout(1): an alarm, then the command in its place.
 command -v timeout > /dev/null || timeout() { perl -e 'alarm shift; exec @ARGV' "$@"; }
-# Ports of one's own, so that several worktrees compare at once: the Go
-# demo, legato serve, headless Chrome's debugging port.
-GO_PORT=${GO_PORT:-7799}; RS_PORT=${RS_PORT:-7800}; CDP_PORT=${CDP_PORT:-9333}
-export GO_PORT RS_PORT CDP_PORT
+# A port of one's own for the demo, so that several worktrees capture at once.
+GO_PORT=${GO_PORT:-7799}
+export GO_PORT

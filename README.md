@@ -159,7 +159,6 @@ or in French if you choose it in the settings.
 | `legato instances` | Configured instances and the state of their keys |
 | `legato projects` | Projects visible with the current key |
 | `legato check` | Check API access and rights |
-| `legato serve` | Local HTTP server only (used for testing) |
 
 Environment variables override everything: `LEGATO_<INSTANCE>_API_KEY`,
 `LEGATO_GITLAB_TOKEN`, `LEGATO_CONFIG_DIR`.
@@ -259,12 +258,12 @@ legato/
 │   ├── layout/         flow layout: layered graph, zones, colour lanes, column tables
 │   ├── app/            native UI (egui on wgpu): canvas, panels, code editor, motion
 │   ├── doc/            project documentation: pictures of the flow, HTML and Markdown
-│   ├── ui/             local HTTP server, kept as the reference for the port
+│   ├── ui/             what the window asks of DSS: caches, background reads, writes
 │   ├── model.rs        flow objects, independent of the REST payloads
 │   ├── config.rs       instances and settings; secret.rs keeps the API keys
 │   └── snowflake.rs    the SQL console's Snowflake client
 ├── testdata/golden/    outputs recorded from the Go client
-├── tools/compare/      pixel comparison with the web page, the README's GIFs
+├── tools/compare/      drives and films the window: captures, the README's GIFs
 ├── packaging/          icons, macOS signing, Linux installer
 ├── vendor/             the patched egui-wgpu
 └── build.sh            release builds for every platform into dist/
@@ -301,12 +300,12 @@ A rewrite is only useful if nothing regresses. Three safety nets:
 
 1. **Golden files** recorded from the Go implementation for the pure logic
    (`testdata/golden`).
-2. **JSON diffing** of the Go and Rust servers on the same synthetic DSS:
-   1,900+ reads and 55 replayed writes, identical outputs.
-3. **Pixel comparison** of every native screen against the web page it
-   replaces, at rest and frame by frame through animations, with a fixed clock
-   ([`tools/compare`](tools/compare/README.md)). Remaining differences are
-   written down, never hidden.
+2. **JSON diffing** of the Go and Rust answers on the same synthetic DSS
+   during the port: 1,900+ reads and 55 replayed writes, identical outputs.
+3. **Captures** of every screen at rest and frame by frame through
+   animations, with a fixed clock ([`tools/compare`](tools/compare/README.md)),
+   compared with the prototype's while it was being replaced. Remaining
+   differences are written down, never hidden.
 
 </details>
 

@@ -16,45 +16,17 @@
 use crate::i18n::tr;
 use std::collections::HashMap;
 
-use axum::body::Bytes;
-use axum::extract::State;
-use axum::http::{Method, StatusCode};
-use axum::response::Response;
-use serde::{Deserialize, Serialize};
+use reqwest::StatusCode;
+use serde::Serialize;
 
-use super::changes::split_list;
 use super::datasets::dataset_read_only;
-use super::flow::{Forbidden, Refusal, unique_non_empty};
-use super::history::{Answer, answer};
-use super::{ErrorResponse, Params, Server, bad, body, fail, failure, not_allowed, ok, param, project_key, refuse, within};
+use super::flow::{Forbidden, Refusal};
+use super::history::Answer;
+use super::{ErrorResponse, Server, failure, project_key, within};
 use crate::dss::Client;
-use crate::dss::delete::{Removal, RemovalItem};
+use crate::dss::delete::RemovalItem;
 use crate::dss::zones::{self, ZoneRef};
 use crate::model::DEFAULT_ZONE_ID;
-
-/// What a deletion would do, with what the panel needs around it.
-#[derive(Serialize)]
-struct RemovalResponse {
-    project: String,
-    plan: Removal,
-    editable: bool,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    reason: String,
-}
-
-/// A plan that has been looked at.
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct RemoveRequest {
-    #[serde(default)]
-    instance: String,
-    #[serde(default)]
-    project: String,
-    #[serde(default, deserialize_with = "crate::dss::nullable")]
-    objects: Vec<RemovalItem>,
-    #[serde(default)]
-    drop_data: bool,
-}
 
 /// What is gone.
 #[derive(Serialize)]
@@ -63,52 +35,6 @@ pub(crate) struct RemoveResult {
     pub project: String,
     pub deleted: Vec<String>,
     pub drop_data: bool,
-}
-
-/// What this would actually delete.
-pub(crate) async fn handle_removal_plan(State(s): State<Server>, method: Method, q: Params) -> Response {
-    if method != Method::GET {
-        return not_allowed("GET");
-    }
-    let project = param(&q, "project").trim();
-    if project.is_empty() {
-        return bad(tr("project parameter required", "paramètre project requis"));
-    }
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    match within(30, client.plan_removal(project, &split_list(param(&q, "objects")))).await {
-        Ok(plan) => {
-            let reason = dataset_read_only(client.instance()).unwrap_or_default();
-            ok(&RemovalResponse { project: project.into(), plan, editable: reason.is_empty(), reason })
-        }
-        Err(e) => fail(&e),
-    }
-}
-
-/// Carries a plan out.
-pub(crate) async fn handle_remove(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    if method != Method::POST {
-        return not_allowed("POST");
-    }
-    let mut req: RemoveRequest = match body(&raw) {
-        Ok(r) => r,
-        Err(r) => return r,
-    };
-    req.project = req.project.trim().to_string();
-    if req.project.is_empty() || req.objects.is_empty() {
-        return bad(tr("project and objects fields required", "champs project et objects requis"));
-    }
-    let client = match s.client(&req.instance) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    match s.remove(&client, &req.project, &req.objects, req.drop_data).await {
-        Ok(result) => ok(&result),
-        Err(e) if e.is::<Forbidden>() => refuse(StatusCode::FORBIDDEN, format!("{e:#}")),
-        Err(e) => fail(&e),
-    }
 }
 
 impl Server {
@@ -133,22 +59,6 @@ impl Server {
 
 // ---- zones ----
 
-/// Objects to move into a zone, named either by id or by a name to create.
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct ZoneMoveRequest {
-    #[serde(default)]
-    instance: String,
-    #[serde(default)]
-    project: String,
-    #[serde(default)]
-    zone: String,
-    #[serde(default)]
-    new_zone: String,
-    #[serde(default, deserialize_with = "crate::dss::nullable")]
-    objects: Vec<String>,
-}
-
 /// What moved, and where to.
 #[derive(Serialize)]
 pub(crate) struct ZoneMoveResult {
@@ -156,35 +66,6 @@ pub(crate) struct ZoneMoveResult {
     pub zone: String,
     pub name: String,
     pub moved: Vec<String>,
-}
-
-/// Puts objects in a zone, creating it first when asked to.
-pub(crate) async fn handle_zone_move(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    if method != Method::POST {
-        return not_allowed("POST");
-    }
-    let req: ZoneMoveRequest = match body(&raw) {
-        Ok(r) => r,
-        Err(r) => return r,
-    };
-    let (project, zone, new_zone) = (req.project.trim(), req.zone.trim(), req.new_zone.trim());
-    let objects = unique_non_empty(&req.objects);
-    if project.is_empty() || objects.is_empty() {
-        return bad(tr("project and objects fields required", "champs project et objects requis"));
-    }
-    if zone.is_empty() && new_zone.is_empty() {
-        return bad(tr("no target zone", "aucune zone cible"));
-    }
-    let client = match s.client(&req.instance) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    match s.move_to_zone(&client, project, zone, new_zone, &objects).await {
-        Ok(result) => ok(&result),
-        Err(e) if e.is::<Forbidden>() => refuse(StatusCode::FORBIDDEN, format!("{e:#}")),
-        Err(e) if e.is::<Refusal>() => bad(format!("{e:#}")),
-        Err(e) => fail(&e),
-    }
 }
 
 impl Server {
@@ -225,24 +106,6 @@ impl Server {
     }
 }
 
-/// What moving these objects into this zone would do, moving nothing. The
-/// move is then asked with exactly the objects the plan says will move.
-pub(crate) async fn handle_zone_plan(State(s): State<Server>, method: Method, q: Params) -> Response {
-    if method != Method::GET {
-        return not_allowed("GET");
-    }
-    let project = param(&q, "project").trim();
-    let objects = split_list(param(&q, "objects"));
-    if project.is_empty() || objects.is_empty() {
-        return bad(tr("project and objects parameters required", "paramètres project et objects requis"));
-    }
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    answer(s.zone_plan(&client, project, param(&q, "zone"), param(&q, "newZone"), &objects).await)
-}
-
 impl Server {
     /// What moving `objects` into `zone`, or into a new zone `new_zone`,
     /// would do, read off the project's graph.
@@ -250,26 +113,6 @@ impl Server {
         let graph = within(60, self.graph_for(client, project)).await.map_err(|e| failure(&e, format!("{e:#}")))?;
         zones::plan_zone_move(&graph, zone, new_zone, objects).or_else(|e| said(StatusCode::BAD_REQUEST, format!("{e:#}")))
     }
-}
-
-/// Renames or recolours zones, or — on DELETE — removes them. `zone` names
-/// one; `zones` several, which is what a selection of zones on the map sends.
-/// A name is only ever given to one zone: two zones of the same name would be
-/// two boxes nobody can tell apart.
-#[derive(Deserialize)]
-struct ZoneEdit {
-    #[serde(default)]
-    instance: String,
-    #[serde(default)]
-    project: String,
-    #[serde(default)]
-    zone: String,
-    #[serde(default, deserialize_with = "crate::dss::nullable")]
-    zones: Vec<String>,
-    #[serde(default)]
-    name: String,
-    #[serde(default)]
-    color: String,
 }
 
 /// What was done, zone by zone, in the order asked.
@@ -282,35 +125,6 @@ pub(crate) struct ZoneEditResult {
     pub color: String,
     pub changed: bool,
     pub done: Vec<String>,
-}
-
-/// Edits zones, or deletes them. The checks on the request are the route's;
-/// what may be done to the zones is the methods'.
-pub(crate) async fn handle_zone(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    if method != Method::PUT && method != Method::DELETE {
-        return not_allowed("PUT, DELETE");
-    }
-    let req: ZoneEdit = match body(&raw) {
-        Ok(r) => r,
-        Err(r) => return r,
-    };
-    let project = req.project.trim();
-    let ids = unique_non_empty(&[&[req.zone.trim().to_string()], req.zones.as_slice()].concat());
-    if project.is_empty() || ids.is_empty() {
-        return bad(tr("project and zone fields required", "champs project et zone requis"));
-    }
-    if ids.len() > 1 && !req.name.trim().is_empty() {
-        return bad(tr("a name is given to one zone at a time", "un nom ne se donne qu'à une zone à la fois"));
-    }
-    let client = match s.client(&req.instance) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    if method == Method::DELETE {
-        answer(s.delete_zones(&client, project, &ids).await)
-    } else {
-        answer(s.edit_zones(&client, project, &ids, &req.name, &req.color).await)
-    }
 }
 
 fn said<T>(status: StatusCode, error: String) -> Answer<T> {

@@ -7,5 +7,3 @@ secrets.json
 .DS_Store
 /.claude/worktrees/
 __pycache__/
-# The headless Chrome profile cdp.py makes for the captures.
-/tools/compare/chrome-cdp/

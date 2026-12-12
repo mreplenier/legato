@@ -14,13 +14,10 @@
 use crate::i18n::tr;
 use std::collections::HashMap;
 
-use axum::body::Bytes;
-use axum::extract::State;
-use axum::http::{Method, StatusCode};
-use axum::response::Response;
+use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 
-use super::{ErrorResponse, Params, Server, bad, body, dss_message, failure, json, not_allowed, ok, param, within};
+use super::{ErrorResponse, Server, dss_message, failure, within};
 use crate::config::Snowflake;
 use crate::dss::completion::{InputSchema, input_schemas};
 use crate::dss::data::{
@@ -108,13 +105,6 @@ fn failed(e: &anyhow::Error) -> (StatusCode, RunError) {
     (status, RunError { error: r.error, hint: r.hint, place: None })
 }
 
-fn answer(ran: Ran) -> Response {
-    match ran {
-        Ok(r) => ok(&r),
-        Err((status, e)) => json(status, &e),
-    }
-}
-
 /// A run's text: as typed, and with its variables replaced.
 struct TypedText {
     typed: String,
@@ -144,26 +134,6 @@ fn missing_values(missing: &[String], what: &str) -> (StatusCode, RunError) {
             )
         },
     )
-}
-
-/// `run_recipe`, for the page.
-pub(crate) async fn handle_recipe_run(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    if method != Method::POST {
-        return not_allowed("POST");
-    }
-    let req: RunRequest = match body(&raw) {
-        Ok(b) => b,
-        Err(r) => return r,
-    };
-    let (project, name) = (req.project.trim().to_string(), req.name.trim().to_string());
-    if project.is_empty() || name.is_empty() {
-        return bad("champs project et name requis");
-    }
-    let client = match s.client(&req.instance) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    answer(s.run_recipe(&client, &project, &name, req.unbounded, req.writes, req.statement).await)
 }
 
 impl Server {
@@ -356,17 +326,6 @@ impl Server {
     }
 }
 
-/// `console`, for the page.
-pub(crate) async fn handle_console(State(s): State<Server>, method: Method, q: Params) -> Response {
-    if method != Method::GET {
-        return not_allowed("GET");
-    }
-    match s.console(param(&q, "instance"), param(&q, "project"), param(&q, "connection")).await {
-        Ok(r) => ok(&r),
-        Err(e) => bad(e),
-    }
-}
-
 impl Server {
     /// Whether the console can run, and with a project, what it can
     /// complete. Without one it reads nothing from DSS: the button asks it on
@@ -449,33 +408,6 @@ fn console_inputs(listing: &[Obj], connection: &str, src: &VarSources) -> Vec<In
     input_schemas(&names, &defs, src)
 }
 
-/// A text to run on one of the connections read directly.
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct ConsoleRunRequest {
-    instance: String,
-    project: String,
-    connection: String,
-    sql: String,
-    unbounded: bool,
-    writes: bool,
-}
-
-/// `run_console`, for the page.
-pub(crate) async fn handle_console_run(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    if method != Method::POST {
-        return not_allowed("POST");
-    }
-    if raw.len() > 8 << 20 {
-        return bad(tr("unreadable request body: http: request body too large", "corps de requête illisible: http: request body too large"));
-    }
-    let req: ConsoleRunRequest = match body(&raw) {
-        Ok(b) => b,
-        Err(r) => return r,
-    };
-    answer(s.run_console(&req.instance, &req.project, &req.connection, &req.sql, req.unbounded, req.writes).await)
-}
-
 impl Server {
     /// Runs what was typed on one of the connections read directly. The
     /// answer is a recipe run's, including the two questions it can ask
@@ -535,17 +467,6 @@ impl Server {
 pub(crate) struct ConsoleTable {
     pub(crate) connection: String,
     pub(crate) sql: String,
-}
-
-/// `console_table`, for the page.
-pub(crate) async fn handle_console_table(State(s): State<Server>, method: Method, q: Params) -> Response {
-    if method != Method::GET {
-        return not_allowed("GET");
-    }
-    match s.console_table(param(&q, "instance"), param(&q, "project"), param(&q, "name")).await {
-        Ok(t) => ok(&t),
-        Err((status, e)) => json(status, &e),
-    }
 }
 
 impl Server {

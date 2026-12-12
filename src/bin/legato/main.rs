@@ -1,10 +1,8 @@
 //! legato: seamless data flows, backed by Git, in a native window. It
 //! talks to DSS instances through their public API.
 //!
-//! By default it opens its native window, which calls DSS in process. `legato
-//! flow` runs instead a loopback HTTP server that talks to the DSS public API
-//! and serves an embedded frontend, opens it in the default browser, and
-//! stops by itself once no page holds it.
+//! Without a command it opens its native window, which calls DSS in process;
+//! the other commands read the configuration and the instances from a terminal.
 
 // A GUI-subsystem executable on Windows, so that a double-click opens the
 // window and no console beside it; started from a terminal, `main` writes
@@ -13,7 +11,6 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::time::Duration;
 
 use anyhow::{Result, bail};
 use legato::config::{self, Config, Instance, Secrets};
@@ -45,7 +42,9 @@ fn main() {
     // and `legato help` still reaches it. `legato settings` opens it on them.
     let native = match args.first().map(String::as_str) {
         None => Some(vec![]),
-        Some("native") => Some(args[1..].to_vec()),
+        // `flow` was the page in the browser; a shortcut that still says it
+        // opens the window.
+        Some("native" | "flow") => Some(args[1..].to_vec()),
         Some("settings") => Some(std::iter::once("-settings".to_string()).chain(args[1..].iter().cloned()).collect()),
         _ => None,
     };
@@ -76,11 +75,10 @@ impl std::error::Error for BadFlag {}
 
 async fn run(args: Vec<String>) -> Result<()> {
     let Some((cmd, rest)) = args.split_first() else {
-        return cmd_flow(&[]).await;
+        usage();
+        return Ok(());
     };
     match cmd.as_str() {
-        "flow" | "ui" => cmd_flow(rest).await,
-        "serve" => cmd_serve(rest).await,
         "init" => cmd_init(rest),
         "instances" => cmd_instances(rest),
         "projects" => cmd_projects(rest).await,
@@ -105,9 +103,7 @@ fn usage() {
 Usage:
   legato                Opens the native window (as a double-click does)
   legato native [project[/object]]  Opens the native window on a project
-  legato flow [project[/object]]  Opens the flow in the browser
   legato settings       Opens the settings (instances, API keys, GitLab)
-  legato serve          Starts the local server only
   legato init           Creates a configuration file
   legato instances      Lists the configured instances and their keys' state
   legato projects       Lists the reachable projects
@@ -115,7 +111,6 @@ Usage:
 
 Common options:
   -instance <name>      Instance to use (default: defaultInstance)
-  -port <n>             Local port (default: 0, picked by the OS)
 
 API keys are entered in the settings; they are kept outside config.json,
 encrypted by DPAPI on Windows. Environment variables still win over
@@ -130,9 +125,7 @@ everything else:
 Usage:
   legato                Ouvre la fenêtre native (comme un double-clic)
   legato native [projet[/objet]]  Ouvre la fenêtre native sur un projet
-  legato flow [projet[/objet]]  Ouvre le flow dans le navigateur
   legato settings       Ouvre les réglages (instances, clés d'API, GitLab)
-  legato serve          Démarre seulement le serveur local
   legato init           Crée un fichier de configuration
   legato instances      Liste les instances configurées et l'état des clés
   legato projects       Liste les projets accessibles
@@ -140,7 +133,6 @@ Usage:
 
 Options communes:
   -instance <nom>       Instance à utiliser (défaut: defaultInstance)
-  -port <n>             Port local (défaut: 0, choisi par l'OS)
 
 Les clés d'API se saisissent dans les réglages ; elles sont conservées hors de
 config.json, chiffrées par DPAPI sous Windows. Les variables d'environnement
@@ -203,13 +195,6 @@ impl Flags {
     fn bool(&self, name: &str) -> bool {
         matches!(self.str(name), "true" | "1" | "t" | "T" | "TRUE" | "True")
     }
-
-    fn port(&self) -> Result<u16> {
-        match self.str("port") {
-            "" => Ok(0),
-            p => p.parse().map_err(|_| BadFlag(format!("invalid value {p:?} for flag -port")).into()),
-        }
-    }
 }
 
 /// The secret store. A failure here is reported but not fatal: the environment
@@ -251,28 +236,6 @@ fn load_config_for_ui() -> (Config, bool) {
             (fallback, true)
         }
     }
-}
-
-/// Which screen the frontend opens on. The fragment never reaches the server,
-/// so it costs nothing on the API side.
-///
-/// Settings win over a named project: with no usable configuration there is
-/// nothing to open the project with, and landing on a failed flow would hide
-/// the form that fixes it.
-fn start_fragment(target: &str, settings: bool, project: &str, object: &str) -> String {
-    if settings {
-        return format!("{target}#settings");
-    }
-    if project.is_empty() {
-        return target.to_string();
-    }
-    // Path escaping rather than query escaping: a space must arrive as %20,
-    // which is what decodeURIComponent on the other side expects.
-    let mut out = format!("{target}#project={}", dss::escape(project));
-    if !object.is_empty() {
-        out.push_str(&format!("&object={}", dss::escape(object)));
-    }
-    out
 }
 
 fn journal_path() -> PathBuf {
@@ -321,74 +284,7 @@ async fn interrupted() {
     }
 }
 
-async fn cmd_serve(args: &[String]) -> Result<()> {
-    let flags = Flags::parse("serve", args, &["port"], &[])?;
-    journal::divert(&journal_path());
-    let (cfg, first_run) = load_config_for_ui();
-    let srv = new_server(cfg)?;
-    let ln = ui::listen(flags.port()?).await?;
-    let url = start_fragment(&format!("http://{}/", ln.local_addr()?), first_run, "", "");
-    if first_run {
-        println!("{}", tr("No usable configuration: the page will open on the settings.", "Aucune configuration utilisable : la page s'ouvrira sur les réglages."));
-    }
-    println!("{} {url}", tr("Local server:", "Serveur local :"));
-    println!("{}", tr("Ctrl+C to stop.", "Ctrl+C pour arrêter."));
-    srv.serve(ln, interrupted()).await
-}
-
-/// A browser tab, unlike a window, does not end the process when it closes,
-/// and legato started from its icon has no terminal to Ctrl+C: the server stops
-/// by itself once no page holds it. The first wait covers a browser starting
-/// cold; the grace after the last page leaves covers a reload.
-const FIRST_PAGE_WAIT: Duration = Duration::from_secs(120);
-const LAST_PAGE_GRACE: Duration = Duration::from_secs(15);
-
-async fn cmd_flow(args: &[String]) -> Result<()> {
-    let flags = Flags::parse("flow", args, &["port", "instance"], &["browser", "chromium", "window", "settings"])?;
-    // A project named on the command line opens straight onto its flow, which
-    // is what a desktop shortcut per project needs. PROJET/objet lands on one
-    // of its objects: what "Copy the legato link" puts in the clipboard.
-    let target = flags.args.first().map(|s| s.trim()).unwrap_or("");
-    let (project, object) = target.split_once('/').unwrap_or((target, ""));
-
-    journal::divert(&journal_path());
-    let (mut cfg, first_run) = load_config_for_ui();
-    let instance = flags.str("instance");
-    if !instance.is_empty() {
-        cfg.instance(instance)?;
-        cfg.default_instance = instance.to_string();
-    }
-    let srv = new_server(cfg)?;
-    let ln = ui::listen(flags.port()?).await?;
-    // With no usable configuration, land on the settings panel rather than on
-    // an empty flow view with no way to explain itself.
-    let url = start_fragment(&format!("http://{}/", ln.local_addr()?), first_run || flags.bool("settings"), project, object);
-
-    let left = srv.abandoned(FIRST_PAGE_WAIT, LAST_PAGE_GRACE);
-    let opened = ui::open_in_browser(&url);
-    if let Err(e) = &opened {
-        eprintln!("legato: {}", tr(format!("cannot open the browser ({e:#})"), format!("impossible d'ouvrir le navigateur ({e:#})")));
-        println!("Ouvrez manuellement : {url}");
-    }
-    let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
-    let serving = tokio::spawn({
-        let srv = srv.clone();
-        async move { srv.serve(ln, async move { let _ = stop_rx.await; }).await }
-    });
-    tokio::select! {
-        _ = interrupted() => {}
-        // Pasting an address by hand can take longer than the wait for a first
-        // page, and this was started from a terminal that has Ctrl+C.
-        _ = left.wait(), if opened.is_ok() => {
-            journal!("legato: no page open any more, stopping the local server");
-        }
-    }
-    let _ = stop_tx.send(());
-    serving.await?
-}
-
-/// The native window, opened on a project's flow or on the projects. It
-/// grows screen by screen until it replaces the page.
+/// The native window, opened on a project's flow or on the projects.
 fn cmd_native(args: &[String]) -> Result<()> {
     let flags = Flags::parse("native", args, &["instance"], &["settings"])?;
     journal::divert(&journal_path());
@@ -400,10 +296,13 @@ fn cmd_native(args: &[String]) -> Result<()> {
     }
     let srv = new_server(cfg)?;
     srv.warm();
-    // PROJET/objet lands on one of its objects, as `legato flow` does.
+    // A project named on the command line opens straight onto its flow, which
+    // is what a desktop shortcut per project needs. PROJET/objet lands on one
+    // of its objects: what "Copy the legato link" puts in the clipboard.
     let target = flags.args.first().map(|s| s.trim()).unwrap_or("");
     let (project, object) = target.split_once('/').unwrap_or((target, ""));
-    // With no usable configuration, the settings first, as `legato flow`.
+    // With no usable configuration, the settings first, rather than an empty
+    // home with no way to explain itself.
     let settings = first_run || flags.bool("settings");
     legato::app::run(srv, legato::app::Start { instance: instance.to_string(), project: project.into(), object: object.into(), settings })
 }
@@ -541,25 +440,6 @@ async fn cmd_check(args: &[String]) -> Result<()> {
 mod tests {
     use super::*;
 
-    /// The fragment is the only channel between the command line and the
-    /// opening screen, so its precedence and escaping are worth pinning down.
-    #[test]
-    fn a_project_and_an_object_land_in_the_fragment_escaped_as_a_path() {
-        const BASE: &str = "http://127.0.0.1:5000/";
-        let cases = [
-            ("nothing named opens the landing page", false, "", "", BASE.to_string()),
-            ("a project opens its flow", false, "MYPROJ", "", format!("{BASE}#project=MYPROJ")),
-            ("an object lands on its card", false, "MYPROJ", "compute_x", format!("{BASE}#project=MYPROJ&object=compute_x")),
-            ("an object without a project is nothing", false, "", "compute_x", BASE.to_string()),
-            ("settings win over a project", true, "MYPROJ", "compute_x", format!("{BASE}#settings")),
-            ("settings alone", true, "", "", format!("{BASE}#settings")),
-            ("a space arrives percent-encoded", false, "MY PROJ", "my obj", format!("{BASE}#project=MY%20PROJ&object=my%20obj")),
-        ];
-        for (name, settings, project, object, want) in cases {
-            assert_eq!(start_fragment(BASE, settings, project, object), want, "{name}");
-        }
-    }
-
     /// The window's log goes to the journal, not to the terminal it was
     /// started from.
     #[test]
@@ -581,12 +461,11 @@ mod tests {
 
     #[test]
     fn flags_are_read_as_go_reads_them() {
-        let args: Vec<String> = ["-port=8080", "--instance", "dev", "-settings", "P/o"].map(String::from).to_vec();
-        let f = Flags::parse("flow", &args, &["port", "instance"], &["settings"]).unwrap();
-        assert_eq!(f.port().unwrap(), 8080);
+        let args: Vec<String> = ["-instance=dev", "--settings", "P/o"].map(String::from).to_vec();
+        let f = Flags::parse("native", &args, &["instance"], &["settings"]).unwrap();
         assert_eq!(f.str("instance"), "dev");
         assert!(f.bool("settings"));
         assert_eq!(f.args, vec!["P/o"]);
-        assert!(Flags::parse("flow", &["-nope".into()], &[], &[]).is_err());
+        assert!(Flags::parse("native", &["-nope".into()], &[], &[]).is_err());
     }
 }

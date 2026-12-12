@@ -12,16 +12,12 @@
 //! editor, where the blob *is* the user's edit.
 
 use crate::i18n::tr;
-use axum::body::Bytes;
-use axum::extract::State;
-use axum::http::{Method, StatusCode};
-use axum::response::Response;
+use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::flow::flow_scale;
-use super::history::{Answer, answer, failed};
-use super::{ErrorResponse, Params, Server, bad, fail, not_allowed, ok, param, within};
+use super::history::{Answer, failed};
+use super::{ErrorResponse, Server, within};
 use crate::config::Instance;
 use crate::dss::Client;
 use crate::dss::codesearch::Unread;
@@ -50,21 +46,6 @@ pub(crate) struct ScenarioListResponse {
     /// What sets off what between the scenarios, laid out here like the flow
     /// is: the panel draws coordinates.
     pub map: ScenarioMap,
-}
-
-pub(crate) async fn handle_scenarios(State(s): State<Server>, q: Params) -> Response {
-    let project = param(&q, "project").trim();
-    if project.is_empty() {
-        return bad(tr("project parameter required", "paramètre project requis"));
-    }
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    match s.scenarios(&client, project, flow_scale(param(&q, "em"))).await {
-        Ok(resp) => ok(&resp),
-        Err(e) => fail(&e),
-    }
 }
 
 impl Server {
@@ -182,30 +163,6 @@ pub(crate) struct ScenarioResponse {
 /// next deployment silently loses the change.
 fn uneditable(inst: &Instance) -> Option<&'static str> {
     (!inst.writable()).then(|| tr("This instance is read-only: a scenario is changed there by deployment, not by hand.", "Cette instance est en lecture seule : un scénario s'y modifie par déploiement, pas à la main."))
-}
-
-pub(crate) async fn handle_scenario(State(s): State<Server>, method: Method, q: Params, raw: Bytes) -> Response {
-    match method {
-        Method::GET => read_one(s, q).await,
-        Method::PUT => write_one(s, raw).await,
-        _ => not_allowed("GET, PUT"),
-    }
-}
-
-async fn read_one(s: Server, q: Params) -> Response {
-    let project = param(&q, "project").trim();
-    let id = param(&q, "id").trim();
-    if project.is_empty() || id.is_empty() {
-        return bad(tr("project and id parameters required", "paramètres project et id requis"));
-    }
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    match s.scenario(&client, project, id).await {
-        Ok(resp) => ok(&resp),
-        Err(e) => fail(&e),
-    }
 }
 
 /// One named change to one scenario.
@@ -347,21 +304,6 @@ fn refusal(msg: String) -> Refused {
 
 fn reopen() -> &'static str {
     tr("Reopen the scenario to start again from what DSS holds.", "Rouvrez le scénario pour repartir de ce que DSS contient.")
-}
-
-async fn write_one(s: Server, raw: Bytes) -> Response {
-    let req: ScenarioUpdate = match serde_json::from_slice(&raw) {
-        Ok(b) => b,
-        Err(e) => return bad(tr(format!("unreadable request body: {e}"), format!("corps de requête illisible : {e}"))),
-    };
-    if req.project.trim().is_empty() || req.id.trim().is_empty() {
-        return bad(tr("project and id fields required", "champs project et id requis"));
-    }
-    let client = match s.client(&req.instance) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    answer(s.save_scenario(&client, &req).await)
 }
 
 /// A refusal in the route's words.
@@ -740,63 +682,6 @@ pub(crate) struct ScenarioRunResponse {
     /// leaving as an empty id the panel would poll forever.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub note: String,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct ScenarioTarget {
-    instance: String,
-    project: String,
-    id: String,
-    from: String,
-    name: String,
-}
-
-fn scenario_target(raw: &Bytes) -> Result<ScenarioTarget, Response> {
-    let mut req: ScenarioTarget = serde_json::from_slice(raw).map_err(|e| bad(tr(format!("unreadable request body: {e}"), format!("corps de requête illisible : {e}"))))?;
-    req.project = req.project.trim().into();
-    req.id = req.id.trim().into();
-    req.from = req.from.trim().into();
-    req.name = req.name.trim().into();
-    if req.project.is_empty() || req.id.is_empty() {
-        return Err(bad(tr("project and id fields required", "champs project et id requis")));
-    }
-    Ok(req)
-}
-
-pub(crate) async fn handle_scenario_run(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    if method != Method::POST {
-        return not_allowed("POST");
-    }
-    let req = match scenario_target(&raw) {
-        Ok(r) => r,
-        Err(r) => return r,
-    };
-    let client = match s.client(&req.instance) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    answer(s.run_scenario(&client, &req.project, &req.id).await)
-}
-
-/// A new scenario, asked for as a copy of one that already works on this
-/// instance.
-pub(crate) async fn handle_scenario_create(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    if method != Method::POST {
-        return not_allowed("POST");
-    }
-    let mut req = match scenario_target(&raw) {
-        Ok(r) => r,
-        Err(r) => return r,
-    };
-    if req.name.is_empty() {
-        req.name = req.id.clone();
-    }
-    let client = match s.client(&req.instance) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    answer(s.create_scenario(&client, &req.project, &req.from, &req.id, &req.name).await)
 }
 
 #[cfg(test)]

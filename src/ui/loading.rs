@@ -14,12 +14,9 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::time::{Duration, Instant};
 
-use axum::extract::State;
-use axum::http::Method;
-use axum::response::Response;
 use serde::Serialize;
 
-use super::{Params, Server, bad, not_allowed, ok, param, project_key};
+use super::{Server, project_key};
 use crate::dss::Client;
 
 /// One background reading's counters. `total` is zero while what there is to
@@ -155,28 +152,6 @@ fn is_zero(n: &i64) -> bool {
 /// Also what the history says it waits behind.
 pub(crate) fn details_label() -> &'static str {
     tr("Metrics and durations", "Métriques et durées")
-}
-
-/// Every background reading of one project.
-#[derive(Serialize)]
-struct LoadingResponse {
-    project: String,
-    tasks: Vec<LoadTask>,
-}
-
-pub(crate) async fn handle_flow_loading(State(s): State<Server>, method: Method, q: Params) -> Response {
-    if method != Method::GET {
-        return not_allowed("GET");
-    }
-    let project = param(&q, "project").trim();
-    if project.is_empty() {
-        return bad(tr("project parameter required", "paramètre project requis"));
-    }
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    ok(&LoadingResponse { project: project.to_string(), tasks: s.flow_loading(&client, project) })
 }
 
 impl Server {

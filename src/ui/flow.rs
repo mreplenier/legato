@@ -8,13 +8,9 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use anyhow::{Result, anyhow};
-use axum::body::Bytes;
-use axum::extract::State;
-use axum::http::{Method, StatusCode};
-use axum::response::Response;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
-use super::{CACHE_TTL, Params, Server, bad, body, elapsed_ms, fail, not_allowed, now_rfc3339, ok, param, project_key, refuse, within};
+use super::{CACHE_TTL, Server, elapsed_ms, now_rfc3339, project_key, within};
 use crate::config::Instance;
 use crate::dss::build::{Activity, BuildMode, BuildTarget, Failure, build_target_type};
 use crate::dss::projects::{DatasetSchema, ObjectTypes};
@@ -302,26 +298,6 @@ pub fn build_flow_response(
     }
 }
 
-fn client_or_bad(s: &Server, name: &str) -> std::result::Result<Client, Response> {
-    s.client(name).map_err(|e| bad(format!("{e:#}")))
-}
-
-pub(crate) async fn handle_flow(State(s): State<Server>, q: Params) -> Response {
-    let project = param(&q, "project").trim().to_string();
-    if project.is_empty() {
-        return bad("missing project parameter");
-    }
-    let client = match client_or_bad(&s, param(&q, "instance")) {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let scale = flow_scale(param(&q, "em"));
-    match s.flow(&client, &project, scale, param(&q, "refresh") == "1").await {
-        Ok(resp) => ok(&*resp),
-        Err(e) => fail(&e),
-    }
-}
-
 impl Server {
     /// A project's flow, laid out for names of width `scale`: from the cache
     /// unless `refresh` says the project may have changed. What a fresh read
@@ -376,49 +352,6 @@ impl Server {
         // not aged.
         s.fill_history(&key, client, project, graph);
         Ok(resp)
-    }
-}
-
-/// The objects to lay out on their own. A POST rather than a query: a lineage
-/// on a real project runs to hundreds of objects, and their names do not fit
-/// in a URL.
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct SubflowRequest {
-    instance: String,
-    project: String,
-    only: Vec<String>,
-    /// The page's measurement of the calibration string, so that an isolated
-    /// subflow gets cards sized like the flow it was cut out of.
-    em: String,
-}
-
-/// Part of a project's flow, laid out on its own.
-///
-/// The layout of a subset is a different picture, not a filter over the same
-/// one, so it is computed on the spot and not kept — and the flow it was cut
-/// out of stays cached exactly as it was, which is what makes going back
-/// instant.
-pub(crate) async fn handle_subflow(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    if method != Method::POST {
-        return not_allowed("POST");
-    }
-    let req: SubflowRequest = match body(&raw) {
-        Ok(b) => b,
-        Err(r) => return r,
-    };
-    let project = req.project.trim();
-    if project.is_empty() || req.only.is_empty() {
-        return bad(tr("project and only fields required", "champs project et only requis"));
-    }
-    let client = match client_or_bad(&s, &req.instance) {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let keep: HashSet<String> = req.only.into_iter().collect();
-    match s.subflow(&client, project, &keep, flow_scale(&req.em)).await {
-        Ok(resp) => ok(&resp),
-        Err(e) => fail(&e),
     }
 }
 
@@ -495,29 +428,6 @@ impl Server {
     }
 }
 
-/// The project's column index.
-///
-/// The flow reads the dataset listing that carries every schema, and keeps the
-/// index as it goes, so this is usually a cache hit. It stays a separate
-/// response because the index is as heavy as the flow and the flow is what has
-/// to draw first; the page asks for it right after. Reading it here is for
-/// what the flow did not cover: another project's dataset in the instance
-/// view, a listing that failed, an index past its TTL.
-pub(crate) async fn handle_columns(State(s): State<Server>, q: Params) -> Response {
-    let project = param(&q, "project").trim();
-    if project.is_empty() {
-        return bad("missing project parameter");
-    }
-    let client = match client_or_bad(&s, param(&q, "instance")) {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    match s.columns(&client, project, param(&q, "refresh") == "1").await {
-        Ok(resp) => ok(&*resp),
-        Err(e) => fail(&e),
-    }
-}
-
 impl Server {
     /// A project's column index: the one kept since the flow was read, or a
     /// fresh reading.
@@ -543,24 +453,6 @@ impl Server {
 // nothing else, because a build of anything real outlasts an HTTP request. The
 // frontend asks about the job afterwards, and the flow's cache is dropped when
 // the job finishes, since the states it holds have just stopped being true.
-
-/// One object, and how far upstream to go. What that resolves to is worked out
-/// here rather than sent, so that the list of things a request can build is
-/// the flow the server itself fetched.
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct BuildRequest {
-    instance: String,
-    project: String,
-    object: String,
-    mode: String,
-    /// How a build of several things at once is asked for — which is what
-    /// relaunching one is, since a job started from a recipe already has as
-    /// many targets as the recipe writes. One request and one job, rather than
-    /// one job per object: a retry that came back as three separate builds
-    /// would not be the same build.
-    objects: Vec<String>,
-}
 
 /// The job that was started and what it was pointed at.
 #[derive(Serialize)]
@@ -701,42 +593,6 @@ pub(crate) fn unique_non_empty(refs: &[String]) -> Vec<String> {
     refs.iter().map(|r| r.trim()).filter(|r| !r.is_empty() && seen.insert(r.to_string())).map(String::from).collect()
 }
 
-pub(crate) async fn handle_build(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    if method != Method::POST {
-        return not_allowed("POST");
-    }
-    let req: BuildRequest = match body(&raw) {
-        Ok(b) => b,
-        Err(r) => return r,
-    };
-    let project = req.project.trim().to_string();
-    let object = req.object.trim();
-    let mut refs = req.objects.clone();
-    if !object.is_empty() {
-        refs.insert(0, object.to_string());
-    }
-    let refs = unique_non_empty(&refs);
-    if project.is_empty() || refs.is_empty() {
-        return bad(tr("project and object fields required", "champs project et object requis"));
-    }
-    let mode = match BuildMode::parse(&req.mode) {
-        Ok(m) => m,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    let client = match client_or_bad(&s, &req.instance) {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    match s.build(&client, &project, &refs, mode).await {
-        Ok(resp) => ok(&resp),
-        Err(e) if e.is::<Refusal>() || e.is::<Forbidden>() => {
-            let status = if e.is::<Forbidden>() { StatusCode::FORBIDDEN } else { StatusCode::BAD_REQUEST };
-            refuse(status, format!("{e:#}"))
-        }
-        Err(e) => fail(&e),
-    }
-}
-
 impl Server {
     /// Starts a build of `refs` in `mode`, the output schemas brought up to
     /// date first. Refused, as a `Refusal` or a `Forbidden`, when the flow
@@ -799,22 +655,6 @@ impl std::fmt::Display for Refusal {
 }
 
 impl std::error::Error for Refusal {}
-
-pub(crate) async fn handle_job(State(s): State<Server>, q: Params) -> Response {
-    let project = param(&q, "project").trim();
-    let job_id = param(&q, "job").trim();
-    if project.is_empty() || job_id.is_empty() {
-        return bad(tr("project and job parameters required", "paramètres project et job requis"));
-    }
-    let client = match client_or_bad(&s, param(&q, "instance")) {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    match s.job(&client, project, job_id).await {
-        Ok(resp) => ok(&resp),
-        Err(e) => fail(&e),
-    }
-}
 
 impl Server {
     /// Where a build stands, its steps named as the flow on screen names them.

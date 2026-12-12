@@ -9,19 +9,16 @@
 //! which is exactly when a five-minute-old answer is worse than none.
 
 use crate::i18n::tr;
-use std::collections::HashMap;
 
-use axum::extract::State;
-use axum::http::{Method, StatusCode};
-use axum::response::Response;
+use reqwest::StatusCode;
 use serde::Serialize;
 
-use super::history::{Answer, answer, failed};
-use super::{ErrorResponse, Params, Server, bad, fail, not_allowed, ok, param, refuse, within};
+use super::history::{Answer, failed};
+use super::{ErrorResponse, Server, within};
 use crate::dss::diff::{self, FlowDiff, Snapshot};
 use crate::dss::projects::is_code_recipe;
 use crate::dss::scenariodiff::{self, DiffOptions, ScenarioDiff};
-use crate::dss::{Client, is_not_found, schema};
+use crate::dss::{Client, is_not_found};
 
 /// The comparison, with the two instances it was made between.
 #[derive(Serialize)]
@@ -69,13 +66,6 @@ pub(crate) struct Verdict<T> {
 impl Server {
     pub(crate) fn diff_options(&self) -> DiffOptions {
         DiffOptions { ignore_run_as: self.config().compare.ignore_run_as }
-    }
-
-    /// The two clients a comparison is between, or the refusal to send.
-    fn both(&self, q: &HashMap<String, String>) -> Result<(Client, Client), Response> {
-        let here = self.client(param(q, "instance")).map_err(|e| bad(format!("{e:#}")))?;
-        let there = self.client(param(q, "against").trim()).map_err(|e| bad(format!("{e:#}")))?;
-        Ok((here, there))
     }
 
     /// One scenario on both sides: its triggers, its steps and its script.
@@ -158,26 +148,6 @@ impl Server {
     }
 }
 
-/// Compares the project on two instances.
-pub(crate) async fn handle_diff(State(s): State<Server>, method: Method, q: Params) -> Response {
-    if method != Method::GET {
-        return not_allowed("GET");
-    }
-    let project = param(&q, "project").trim();
-    if project.is_empty() || param(&q, "against").trim().is_empty() {
-        return bad(tr("project and against parameters required", "paramètres project et against requis"));
-    }
-    let (here, there) = match s.both(&q) {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    if here.instance().name == there.instance().name {
-        return bad(tr("comparing an instance with itself says nothing", "comparer une instance à elle-même ne dit rien"));
-    }
-
-    answer(s.project_diff(&here, &there, project).await)
-}
-
 /// The recipes worth a second read: a code recipe, on both instances, of the
 /// same type on both — two recipes of different types sharing a name are
 /// already a difference, and comparing SQL to Python line by line would say
@@ -202,60 +172,4 @@ fn side_without_schemas<'a>(a: &'a Snapshot, b: &'a Snapshot) -> Option<&'a str>
         let datasets: Vec<_> = snap.objects.values().filter(|o| o.kind == "dataset").collect();
         (!datasets.is_empty() && datasets.iter().all(|o| o.columns.is_empty() && o.address.is_empty())).then_some(snap.instance.as_str())
     })
-}
-
-/// The parameters every drill-down takes, or the refusal to send.
-fn drill_down<'a>(q: &'a HashMap<String, String>, key: &str) -> Result<(&'a str, &'a str), Response> {
-    let (project, id) = (param(q, "project").trim(), param(q, key).trim());
-    if project.is_empty() || id.is_empty() || param(q, "against").trim().is_empty() {
-        return Err(bad(tr(format!("project, {key} and against parameters required"), format!("paramètres project, {key} et against requis"))));
-    }
-    Ok((project, id))
-}
-
-/// One recipe's code on both sides. Its own endpoint because it is one request
-/// per recipe per instance: asking it for every recipe of a real project would
-/// be hundreds of round trips to answer a question about one of them.
-pub(crate) async fn handle_recipe_diff(State(s): State<Server>, method: Method, q: Params) -> Response {
-    if method != Method::GET {
-        return not_allowed("GET");
-    }
-    let ((project, name), (here, there)) = match drill_down(&q, "name").and_then(|p| Ok((p, s.both(&q)?))) {
-        Ok(v) => v,
-        Err(r) => return r,
-    };
-    match within(60, diff::compare_recipe(&here, &there, project, name)).await {
-        Ok(d) => ok(&d),
-        Err(e) => fail(&e),
-    }
-}
-
-/// One dataset's schema on both sides, for the one on screen: the comparison
-/// of a whole project already says which datasets differ.
-pub(crate) async fn handle_dataset_diff(State(s): State<Server>, method: Method, q: Params) -> Response {
-    if method != Method::GET {
-        return not_allowed("GET");
-    }
-    let ((project, name), (here, there)) = match drill_down(&q, "name").and_then(|p| Ok((p, s.both(&q)?))) {
-        Ok(v) => v,
-        Err(r) => return r,
-    };
-    let (h, t) = (here.instance().name.clone(), there.instance().name.clone());
-    match within(60, schema::compare_dataset(&here, &there, project, name)).await {
-        Ok(d) => ok(&Verdict { summary: d.summary(&h, &t), diff: d, here: h, there: t }),
-        Err(e) if is_not_found(&e) => refuse(StatusCode::NOT_FOUND, tr(format!("dataset {name} cannot be found on {t}"), format!("le dataset {name} est introuvable sur {t}"))),
-        Err(e) => fail(&e),
-    }
-}
-
-/// One scenario on both sides: its triggers, its steps and its script.
-pub(crate) async fn handle_scenario_diff(State(s): State<Server>, method: Method, q: Params) -> Response {
-    if method != Method::GET {
-        return not_allowed("GET");
-    }
-    let ((project, id), (here, there)) = match drill_down(&q, "id").and_then(|p| Ok((p, s.both(&q)?))) {
-        Ok(v) => v,
-        Err(r) => return r,
-    };
-    answer(s.scenario_diff(&here, &there, project, id).await)
 }

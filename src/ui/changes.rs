@@ -7,11 +7,9 @@ use crate::i18n::tr;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 
-use axum::extract::State;
-use axum::response::Response;
 use serde::Serialize;
 
-use super::{Params, Server, bad, fail, ok, param, project_key, within};
+use super::{Server, project_key, within};
 use crate::dss::timeline::{self, CHANGE_DELETED, Changes, ObjectChange, TimelineWindow};
 use crate::dss::Client;
 use crate::model::{Graph, NodeKind};
@@ -55,27 +53,6 @@ pub(crate) struct ChangesResponse {
     pub me: String,
     #[serde(rename = "meUnread", skip_serializing_if = "String::is_empty")]
     pub me_unread: String,
-}
-
-/// A comma-separated list, blanks dropped.
-pub(crate) fn split_list(s: &str) -> Vec<String> {
-    s.split(',').map(str::trim).filter(|p| !p.is_empty()).map(String::from).collect()
-}
-
-pub(crate) async fn handle_changes(State(s): State<Server>, q: Params) -> Response {
-    let project = param(&q, "project").trim();
-    if project.is_empty() {
-        return bad(tr("project parameter required", "paramètre project requis"));
-    }
-    let days = param(&q, "days").parse::<i64>().ok().filter(|d| *d > 0).unwrap_or(7);
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    match s.changes(&client, project, days, split_list(param(&q, "hide"))).await {
-        Ok(c) => ok(&c),
-        Err(e) => fail(&e),
-    }
 }
 
 impl Server {
@@ -168,22 +145,6 @@ pub(crate) struct StaleResponse {
     /// made from here is counted with them.
     #[serde(rename = "meUnread", skip_serializing_if = "String::is_empty")]
     pub me_unread: String,
-}
-
-pub(crate) async fn handle_flow_stale(State(s): State<Server>, q: Params) -> Response {
-    let project = param(&q, "project").trim();
-    if project.is_empty() {
-        return bad(tr("project parameter required", "paramètre project requis"));
-    }
-    let since: i64 = param(&q, "since").parse().unwrap_or(0);
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    match s.flow_stale(&client, project, since).await {
-        Ok(resp) => ok(&resp),
-        Err(e) => fail(&e),
-    }
 }
 
 impl Server {

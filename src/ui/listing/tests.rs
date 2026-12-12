@@ -9,7 +9,7 @@ use axum::response::IntoResponse;
 
 use crate::dss::fake::{body, fake_dss};
 use crate::ui::Server;
-use crate::ui::tests::{call, config_for, live_with};
+use crate::ui::tests::{config_for, live_with, val};
 
 /// The read ahead serving starts, in a task of its own, once it has started.
 async fn read_ahead(s: &Server) -> Arc<super::Early> {
@@ -23,8 +23,8 @@ async fn read_ahead(s: &Server) -> Arc<super::Early> {
 }
 
 /// The listing read at start is the first request's answer, and only the
-/// first's: the next asks the instance again, since the page asking means it
-/// wants to know now.
+/// first's: the next asks the instance again, since the window asking means
+/// it wants to know now.
 #[tokio::test]
 async fn the_listing_read_ahead_serves_the_first_request_only() {
     let reads = Arc::new(AtomicUsize::new(0));
@@ -40,15 +40,16 @@ async fn the_listing_read_ahead_serves_the_first_request_only() {
         }
     }))
     .await;
-    let (s, url) = live_with(config_for(&dss)).await;
+    let s = live_with(config_for(&dss));
+    s.warm();
     read_ahead(&s).await;
-    let (_, first) = call(&s, &url, axum::http::Method::GET, "/api/projects", None).await;
+    let first = val(&s.projects("dev").await.unwrap()).to_string();
     assert!(first.contains(r#""P1""#) && reads.load(Ordering::SeqCst) == 1, "first request read again ({} reads): {first}", reads.load(Ordering::SeqCst));
-    let (_, second) = call(&s, &url, axum::http::Method::GET, "/api/projects", None).await;
+    let second = val(&s.projects("dev").await.unwrap()).to_string();
     assert!(second.contains(r#""P2""#), "second request was served the early listing: {second}");
 }
 
-/// A read ahead that failed is not the page's answer: its own request reads
+/// A read ahead that failed is not the window's answer: its own request reads
 /// again, so a failure it shows is one that happened when it asked.
 #[tokio::test]
 async fn a_failed_read_ahead_is_read_again() {
@@ -65,10 +66,11 @@ async fn a_failed_read_ahead_is_read_again() {
         }
     }))
     .await;
-    let (s, url) = live_with(config_for(&dss)).await;
+    let s = live_with(config_for(&dss));
+    s.warm();
     let early = read_ahead(&s).await;
     early.done.wait().await;
     fail.store(false, Ordering::SeqCst);
-    let (status, text) = call(&s, &url, axum::http::Method::GET, "/api/projects", None).await;
-    assert!(status == StatusCode::OK && text.contains(r#""P""#), "status {status}: {text}");
+    let text = val(&s.projects("dev").await.unwrap()).to_string();
+    assert!(text.contains(r#""P""#), "{text}");
 }

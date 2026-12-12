@@ -6,16 +6,12 @@
 use crate::i18n::tr;
 use std::collections::HashSet;
 
-use axum::body::Bytes;
-use axum::extract::State;
-use axum::http::{Method, StatusCode};
-use axum::response::Response;
-use serde::{Deserialize, Serialize};
+use reqwest::StatusCode;
+use serde::Serialize;
 
-use super::changes::split_list;
 use super::datasets::dataset_read_only;
-use super::history::{Answer, answer, failed};
-use super::{ErrorResponse, Params, Server, bad, body, not_allowed, param, project_key, within};
+use super::history::{Answer, failed};
+use super::{ErrorResponse, Server, project_key, within};
 use crate::dss::Client;
 use crate::dss::storage::{self, StorageEdit, StoragePlan, StorageResult, StorageWrite};
 use crate::model::NodeKind;
@@ -30,69 +26,12 @@ pub(crate) struct StoragePlanResponse {
     pub reason: String,
 }
 
-/// A plan that has been looked at.
-#[derive(Deserialize)]
-struct StorageRequest {
-    #[serde(default)]
-    instance: String,
-    #[serde(default)]
-    project: String,
-    #[serde(default, deserialize_with = "crate::dss::nullable")]
-    writes: Vec<StorageWrite>,
-}
-
 /// Dataset by dataset, how the write went.
 #[derive(Serialize)]
 pub(crate) struct StorageResultResponse {
     pub project: String,
     pub results: Vec<StorageResult>,
     pub done: usize,
-}
-
-/// What these edits would do to these datasets, writing nothing. Without
-/// edits it is the survey the panel opens on.
-pub(crate) async fn handle_storage_plan(State(s): State<Server>, method: Method, q: Params) -> Response {
-    if method != Method::GET {
-        return not_allowed("GET");
-    }
-    let project = param(&q, "project").trim();
-    let objects = split_list(param(&q, "objects"));
-    if project.is_empty() || objects.is_empty() {
-        return bad(tr("project and objects parameters required", "paramètres project et objects requis"));
-    }
-    let mut edits: Vec<StorageEdit> = vec![];
-    let raw = param(&q, "edits");
-    if !raw.is_empty() {
-        match serde_json::from_str::<Option<Vec<StorageEdit>>>(raw) {
-            Ok(e) => edits = e.unwrap_or_default(),
-            Err(e) => return bad(tr(format!("unreadable changes: {e}"), format!("modifications illisibles : {e}"))),
-        }
-    }
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    answer(s.storage_plan(&client, project, &objects, &edits).await)
-}
-
-/// Writes what a plan named.
-pub(crate) async fn handle_storage(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    if method != Method::POST {
-        return not_allowed("POST");
-    }
-    let mut req: StorageRequest = match body(&raw) {
-        Ok(r) => r,
-        Err(r) => return r,
-    };
-    req.project = req.project.trim().to_string();
-    if req.project.is_empty() || req.writes.is_empty() {
-        return bad(tr("project and writes fields required", "champs project et writes requis"));
-    }
-    let client = match s.client(&req.instance) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    answer(s.apply_storage(&client, &req.project, &req.writes).await)
 }
 
 fn said<T>(status: StatusCode, error: String) -> Answer<T> {

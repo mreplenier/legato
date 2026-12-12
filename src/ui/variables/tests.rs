@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use super::*;
 use crate::config::Role;
 use crate::dss::fake::{body, fake_dss};
-use crate::ui::tests::{call, config_for, get, live_with};
+use crate::ui::tests::{answered, config_for, dev, fetched, live_with};
 
 /// `variablesDSS`: one project's variables, with a field beside the two scopes
 /// that a write built from a struct would drop; the writes kept.
@@ -43,15 +43,21 @@ async fn variables_dss() -> (String, VariablesDss) {
     (url, VariablesDss { state, puts })
 }
 
-async fn put(s: &Server, url: &str, payload: Value) -> (StatusCode, String) {
-    call(s, url, Method::PUT, "/api/variables", Some(payload)).await
+/// P's local variables saved as `local`, on top of the `base` read.
+async fn put(s: &Server, local: &str, base: &Value) -> (StatusCode, Value) {
+    let base = HashMap::from([("local".to_string(), base.as_str().unwrap().to_string())]);
+    answered(s.save_variables(&dev(s), "P", None, Some(local.into()), &base).await)
+}
+
+async fn read(s: &Server) -> (StatusCode, Value) {
+    fetched(s.variables(&dev(s), "P").await)
 }
 
 #[tokio::test]
 async fn variables_say_what_wins_and_why_the_instance_is_missing() {
     let (dss, _) = variables_dss().await;
-    let (s, url) = live_with(config_for(&dss)).await;
-    let (status, v) = get(&s, &url, "/api/variables?project=P").await;
+    let s = live_with(config_for(&dss));
+    let (status, v) = read(&s).await;
     assert_eq!(status, StatusCode::OK, "{v}");
     let rows = v["rows"].as_array().cloned().unwrap_or_default();
     assert!(rows.len() == 1 && rows[0]["scope"] == "local" && rows[0]["shadows"].as_array().map_or(0, Vec::len) == 1, "rows = {rows:?}");
@@ -62,9 +68,9 @@ async fn variables_say_what_wins_and_why_the_instance_is_missing() {
 #[tokio::test]
 async fn a_variables_save_replaces_only_the_edited_scope() {
     let (dss, d) = variables_dss().await;
-    let (s, url) = live_with(config_for(&dss)).await;
-    let (_, read) = get(&s, &url, "/api/variables?project=P").await;
-    let (status, text) = put(&s, &url, json!({"project": "P", "local": r#"{"date_arrete": "2026-10-31"}"#, "base": {"local": read["local"]}})).await;
+    let s = live_with(config_for(&dss));
+    let (_, got) = read(&s).await;
+    let (status, text) = put(&s, r#"{"date_arrete": "2026-10-31"}"#, &got["local"]).await;
     assert_eq!(status, StatusCode::OK, "{text}");
     let puts = d.puts.lock().unwrap().clone();
     assert_eq!(puts.len(), 1, "writes");
@@ -77,19 +83,19 @@ async fn a_variables_save_replaces_only_the_edited_scope() {
 #[tokio::test]
 async fn a_variables_save_on_a_scope_changed_since_is_refused() {
     let (dss, d) = variables_dss().await;
-    let (s, url) = live_with(config_for(&dss)).await;
-    let (_, read) = get(&s, &url, "/api/variables?project=P").await;
+    let s = live_with(config_for(&dss));
+    let (_, got) = read(&s).await;
     d.state.lock().unwrap()["local"] = json!({"date_arrete": "changée ailleurs"});
-    let (status, text) = put(&s, &url, json!({"project": "P", "local": r#"{"date_arrete": "x"}"#, "base": {"local": read["local"]}})).await;
+    let (status, text) = put(&s, r#"{"date_arrete": "x"}"#, &got["local"]).await;
     assert!(status == StatusCode::CONFLICT && d.puts.lock().unwrap().is_empty(), "status {status}: {text}, want a refusal and nothing written");
 }
 
 #[tokio::test]
 async fn a_variables_save_with_broken_json_names_the_line() {
     let (dss, _) = variables_dss().await;
-    let (s, url) = live_with(config_for(&dss)).await;
-    let (status, text) = put(&s, &url, json!({"project": "P", "local": "{\n \"a\": ,\n}", "base": {"local": "{}"}})).await;
-    assert!(status == StatusCode::BAD_REQUEST && text.contains("ligne 2"), "status {status}: {text}");
+    let s = live_with(config_for(&dss));
+    let (status, text) = put(&s, "{\n \"a\": ,\n}", &json!("{}")).await;
+    assert!(status == StatusCode::BAD_REQUEST && text.to_string().contains("ligne 2"), "status {status}: {text}");
 }
 
 #[test]
@@ -101,8 +107,8 @@ fn an_automation_node_edits_its_locals_only() {
 #[tokio::test]
 async fn a_recipe_says_what_its_variables_resolve_to() {
     let (dss, _) = variables_dss().await;
-    let (s, url) = live_with(config_for(&dss)).await;
-    let (_, v) = get(&s, &url, "/api/recipe?project=P&name=r").await;
+    let s = live_with(config_for(&dss));
+    let (_, v) = fetched(s.recipe(&dev(&s), "P", "r").await);
     let vars = v["variables"].as_array().cloned().unwrap_or_default();
     assert!(vars.len() == 2 && vars[0]["value"] == "2026-09-30" && vars[1]["unknown"] == true, "variables = {vars:?}");
 }

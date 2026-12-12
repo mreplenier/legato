@@ -8,13 +8,10 @@
 use crate::i18n::tr;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use axum::extract::State;
-use axum::http::{Method, StatusCode};
-use axum::response::Response;
 use serde::Serialize;
 
 use super::flow::flow_scale;
-use super::{Params, Server, bad, fail, not_allowed, ok, param, project_key, refuse, within};
+use super::{Server, project_key, within};
 use crate::dss::Client;
 use crate::dss::coltrace::{DatasetLineage, LineageEnd};
 use crate::layout::columns::{ColBox, ColCell, ColPlacedBox, ColPlacedLane, ColPlacedWire, ColWire, layout_columns};
@@ -143,25 +140,6 @@ pub(crate) struct LineageLink {
 
 fn is_zero(n: &usize) -> bool {
     *n == 0
-}
-
-pub(crate) async fn handle_column_lineage(State(s): State<Server>, method: Method, q: Params) -> Response {
-    if method != Method::GET {
-        return not_allowed("GET");
-    }
-    let (project, dataset) = (param(&q, "project").trim(), param(&q, "dataset").trim());
-    if project.is_empty() || dataset.is_empty() {
-        return bad(tr("project and dataset parameters required", "paramètres project et dataset requis"));
-    }
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    match s.column_lineage(&client, project, dataset, param(&q, "em")).await {
-        Ok(Ok(l)) => ok(&l),
-        Ok(Err(why)) => refuse(StatusCode::NOT_FOUND, why),
-        Err(e) => fail(&e),
-    }
 }
 
 impl Server {

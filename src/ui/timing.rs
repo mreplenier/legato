@@ -6,17 +6,13 @@
 //! the timings of a project that is on screen costs the job history and
 //! nothing else.
 
-use crate::i18n::tr;
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
-use axum::extract::State;
-use axum::http::Method;
-use axum::response::Response;
 use serde::Serialize;
 use tokio::time::{Instant, timeout_at};
 
-use super::{Params, Server, bad, fail, not_allowed, ok, param, project_key};
+use super::{Server, project_key};
 use crate::dss::Client;
 use crate::dss::timing::{Timing, critical_path, humanise};
 use crate::model::{Graph, NodeKind};
@@ -70,27 +66,6 @@ pub(crate) struct ZoneTiming {
 
 fn is_zero(n: &i64) -> bool {
     *n == 0
-}
-
-/// How long each object takes, and what the build waits on.
-pub(crate) async fn handle_timing(State(s): State<Server>, method: Method, q: Params) -> Response {
-    if method != Method::GET {
-        return not_allowed("GET");
-    }
-    let project = param(&q, "project").trim();
-    if project.is_empty() {
-        return bad(tr("project parameter required", "paramètre project requis"));
-    }
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    // Go's Atoi: a negative count is the default, as zero is.
-    let jobs = param(&q, "jobs").parse::<i64>().unwrap_or(0).max(0) as usize;
-    match s.timing(&client, project, jobs, param(&q, "deep") == "1").await {
-        Ok(t) => ok(&t),
-        Err(e) => fail(&e),
-    }
 }
 
 impl Server {

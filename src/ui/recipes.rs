@@ -4,17 +4,13 @@
 use crate::i18n::tr;
 use std::collections::{HashMap, HashSet};
 
-use axum::body::Bytes;
-use axum::extract::State;
-use axum::http::{Method, StatusCode};
-use axum::response::Response;
-use serde::{Deserialize, Serialize};
+use reqwest::StatusCode;
+use serde::Serialize;
 
 use super::changes::STALE_COUNT;
-use super::flow::unbuildable;
 use super::variables::substitutes;
-use super::history::{Answer, answer, failed};
-use super::{ErrorResponse, Params, Server, bad, body, fail, json, not_allowed, now_rfc3339, ok, param, project_key, read_only, refuse, within};
+use super::history::{Answer, failed};
+use super::{ErrorResponse, Server, now_rfc3339, project_key, read_only, within};
 use crate::config::Instance;
 use crate::dss::completion::{InputSchema, input_schemas};
 use crate::dss::data::recipe_inputs;
@@ -68,22 +64,6 @@ pub(crate) struct RecipeResponse {
     pub known: Vec<VarRow>,
 }
 
-/// The body of a save.
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct RecipeUpdate {
-    instance: String,
-    project: String,
-    name: String,
-    payload: String,
-    /// The code the editor was working from: what the last read or save left
-    /// in DSS. A save that finds something else there is on top of someone
-    /// else's work, and says so instead of writing. Absent for a caller that
-    /// does not track one — the check is then not made. Asking again with the
-    /// code the refusal carried is how a save goes over it.
-    base: Option<String>,
-}
-
 /// Why a recipe may not be edited, in one place, so the refusal the editor
 /// shows and the refusal the save enforces can never disagree.
 pub(crate) fn uneditable(inst: &Instance, recipe_type: &str) -> Option<String> {
@@ -113,30 +93,6 @@ impl Server {
             }
         }
         Ok(out)
-    }
-}
-
-pub(crate) async fn handle_recipe(State(s): State<Server>, method: Method, q: Params, raw: Bytes) -> Response {
-    match method {
-        Method::GET => read_recipe(s, q).await,
-        Method::PUT => write_recipe(s, raw).await,
-        _ => not_allowed("GET, PUT"),
-    }
-}
-
-async fn read_recipe(s: Server, q: Params) -> Response {
-    let project = param(&q, "project").trim();
-    let name = param(&q, "name").trim();
-    if project.is_empty() || name.is_empty() {
-        return bad(tr("project and name parameters required", "paramètres project et name requis"));
-    }
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    match s.recipe(&client, project, name).await {
-        Ok(resp) => ok(&resp),
-        Err(e) => fail(&e),
     }
 }
 
@@ -184,33 +140,6 @@ impl Server {
     }
 }
 
-/// Saves a recipe's code.
-///
-/// The write is built on a fresh read rather than on whatever the editor was
-/// opened with: DSS requires an object obtained from a matching read, and the
-/// round trip is what keeps a save from reverting a change someone else made
-/// to a different part of the same recipe in the meantime.
-async fn write_recipe(s: Server, raw: Bytes) -> Response {
-    let req: RecipeUpdate = match body(&raw) {
-        Ok(b) => b,
-        Err(r) => return r,
-    };
-    let (project, name) = (req.project.trim(), req.name.trim());
-    if project.is_empty() || name.is_empty() {
-        return bad(tr("project and name fields required", "champs project et name requis"));
-    }
-    let client = match s.client(&req.instance) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    match s.save_code(&client, project, name, &req.payload, req.base.as_deref()).await {
-        Ok(Saved::Done(resp)) => ok(&resp),
-        Ok(Saved::Refused(reason)) => refuse(StatusCode::FORBIDDEN, reason),
-        Ok(Saved::Conflict(c)) => json(StatusCode::CONFLICT, &c),
-        Err(e) => fail(&e),
-    }
-}
-
 /// How a save of a recipe's code ended.
 pub(crate) enum Saved {
     Done(RecipeResponse),
@@ -224,6 +153,9 @@ impl Server {
     /// Saves a recipe's description and tags on its definition as DSS
     /// returns it; nothing is written when they are what DSS holds.
     pub(crate) async fn recipe_settings(&self, client: &Client, project: &str, name: &str, short_desc: &str, tags: &[String]) -> anyhow::Result<RecipeResponse> {
+        if let Some(reason) = super::read_only(client.instance()) {
+            return Err(super::flow::Forbidden(reason).into());
+        }
         let mut current: RecipeAndPayload = client.recipe(project, name).await?;
         let tags: Vec<String> = tags.iter().map(|t| t.trim()).filter(|t| !t.is_empty()).map(String::from).collect();
         let mut saved_at = String::new();
@@ -376,150 +308,9 @@ async fn last_hand(client: &Client, project: &str, name: &str) -> (String, i64) 
 
 // ---- labels ----
 
-/// The body of a save of a recipe's description and tags.
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct RecipeSettings {
-    instance: String,
-    project: String,
-    name: String,
-    short_desc: String,
-    tags: Vec<String>,
-}
-
-/// Saves a recipe's description and tags on a fresh read, with the code DSS
-/// holds and not the editor's: the buffer is saved by its own gesture, and a
-/// settings save that carried it would commit keystrokes nobody asked to send.
-pub(crate) async fn handle_recipe_settings(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    if method != Method::POST {
-        return not_allowed("POST");
-    }
-    let req: RecipeSettings = match body(&raw) {
-        Ok(b) => b,
-        Err(r) => return r,
-    };
-    let (project, name) = (req.project.trim(), req.name.trim());
-    if project.is_empty() || name.is_empty() {
-        return bad(tr("project and name fields required", "champs project et name requis"));
-    }
-    let client = match s.client(&req.instance) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    if let Some(reason) = read_only(client.instance()) {
-        return refuse(StatusCode::FORBIDDEN, reason);
-    }
-    match within(30, s.recipe_settings(&client, project, name, &req.short_desc, &req.tags)).await {
-        Ok(resp) => ok(&resp),
-        Err(e) => fail(&e),
-    }
-}
-
 // ---- the output schema ----
 
-/// The answer to the schema question: which outputs to update, and whether a
-/// table that cannot be altered in place may be dropped.
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct SchemaRequest {
-    instance: String,
-    project: String,
-    name: String,
-    objects: Vec<String>,
-    drop_and_recreate: bool,
-}
-
-/// What was done, object by object.
-#[derive(Serialize)]
-struct SchemaResponse {
-    updated: Vec<String>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pending: Vec<SchemaUpdate>,
-}
-
-/// The yes and the no of the question a save raises.
-///
-/// GET re-asks it — the editor needs that after reopening a recipe someone
-/// left with the question unanswered. POST applies it, to the outputs that
-/// were named and to no others: an update drops and recreates a managed table
-/// when the connection cannot alter it in place, and that is not something to
-/// do to an object nobody pointed at.
-pub(crate) async fn handle_recipe_schema(State(s): State<Server>, method: Method, q: Params, raw: Bytes) -> Response {
-    match method {
-        Method::GET => {
-            let (project, name) = (param(&q, "project").trim(), param(&q, "name").trim());
-            let client = match s.client(param(&q, "instance")) {
-                Ok(c) => c,
-                Err(e) => return bad(format!("{e:#}")),
-            };
-            if project.is_empty() || name.is_empty() {
-                return bad(tr("project and name parameters required", "paramètres project et name requis"));
-            }
-            match within(30, client.output_schema_updates(project, name)).await {
-                Ok(pending) => ok(&SchemaResponse { updated: vec![], pending }),
-                Err(e) => fail(&e),
-            }
-        }
-        Method::POST => {
-            let req: SchemaRequest = match body(&raw) {
-                Ok(b) => b,
-                Err(r) => return r,
-            };
-            let (project, name) = (req.project.trim(), req.name.trim());
-            if project.is_empty() || name.is_empty() {
-                return bad(tr("project and name fields required", "champs project et name requis"));
-            }
-            let client = match s.client(&req.instance) {
-                Ok(c) => c,
-                Err(e) => return bad(format!("{e:#}")),
-            };
-            // A schema update writes to the project, so it is refused on a
-            // read-only instance for the same reason a save is.
-            if let Some(reason) = unbuildable(client.instance()) {
-                return refuse(StatusCode::FORBIDDEN, reason);
-            }
-            let applied = within(60, async {
-                // Re-asked rather than taken from the request: the schema DSS
-                // wants is its answer, not the browser's, and the recipe may
-                // have been saved again since the question was put on screen.
-                let updates = client.output_schema_updates(project, name).await?;
-                let wanted: HashSet<&str> = req.objects.iter().map(String::as_str).collect();
-                let mut resp = SchemaResponse { updated: vec![], pending: vec![] };
-                for u in updates {
-                    if !wanted.is_empty() && !wanted.contains(u.object.as_str()) {
-                        resp.pending.push(u);
-                        continue;
-                    }
-                    client.apply_output_schema(project, name, &u, req.drop_and_recreate).await?;
-                    resp.updated.push(u.object);
-                }
-                if !resp.updated.is_empty() {
-                    crate::journal!("ui: schema updated on {}/{project}: {}", client.instance().name, resp.updated.join(", "));
-                }
-                Ok(resp)
-            })
-            .await;
-            match applied {
-                Ok(resp) => ok(&resp),
-                Err(e) => fail(&e),
-            }
-        }
-        _ => not_allowed("GET, POST"),
-    }
-}
-
 // ---- inputs ----
-
-/// Changes what a recipe reads.
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct InputsRequest {
-    instance: String,
-    project: String,
-    name: String,
-    add: Vec<String>,
-    remove: Vec<String>,
-}
 
 /// The recipe's inputs once written, and what the change leaves to do by hand.
 #[derive(Serialize)]
@@ -529,25 +320,6 @@ pub(crate) struct InputsResponse {
     /// and a dataset added is not read until the code reads it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,
-}
-
-pub(crate) async fn handle_recipe_inputs(State(s): State<Server>, method: Method, raw: Bytes) -> Response {
-    if method != Method::POST {
-        return not_allowed("POST");
-    }
-    let req: InputsRequest = match body(&raw) {
-        Ok(b) => b,
-        Err(r) => return r,
-    };
-    let (project, name) = (req.project.trim(), req.name.trim());
-    if project.is_empty() || name.is_empty() || req.add.len() + req.remove.len() == 0 {
-        return bad(tr("project, name and add or remove fields required", "champs project, name et add ou remove requis"));
-    }
-    let client = match s.client(&req.instance) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    answer(s.change_inputs(&client, project, name, &req.add, &req.remove).await)
 }
 
 impl Server {

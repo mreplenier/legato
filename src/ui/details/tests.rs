@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use crate::dss::fake::{Fake, body, fake_dss};
 use crate::ui::loading::{Progress, details_label};
-use crate::ui::tests::{config_for, get, live_with};
+use crate::ui::tests::{config_for, dev, fetched, live_with, val};
 
 const THREE: &str = r#"{"nodes":{
  "a":{"ref":"a","type":"COMPUTABLE_DATASET","predecessors":[],"successors":["r"]},
@@ -41,16 +41,26 @@ fn details_dss(metrics: Arc<AtomicUsize>) -> Fake {
     })
 }
 
-async fn details_server(metrics: Arc<AtomicUsize>) -> (crate::ui::Server, String) {
-    live_with(config_for(&fake_dss(details_dss(metrics)).await)).await
+async fn details_server(metrics: Arc<AtomicUsize>) -> crate::ui::Server {
+    live_with(config_for(&fake_dss(details_dss(metrics)).await))
+}
+
+/// The flow of P, read as the window reads it on opening.
+async fn open_flow(s: &crate::ui::Server) -> (StatusCode, Value) {
+    fetched(s.flow(&dev(s), "P", 1.0, false).await)
+}
+
+/// What the inspector reads: one object's, or the whole project's with "".
+async fn details_of(s: &crate::ui::Server, object: &str) -> (StatusCode, Value) {
+    fetched(s.details(&dev(s), "P", object).await)
 }
 
 /// The definition comes with the flow: selecting a dataset has nothing left
 /// to ask for its address.
 #[tokio::test]
 async fn the_flow_carries_each_datasets_lines() {
-    let (s, url) = details_server(Default::default()).await;
-    let (status, flow) = get(&s, &url, "/api/flow?project=P&instance=dev").await;
+    let s = details_server(Default::default()).await;
+    let (status, flow) = open_flow(&s).await;
     assert_eq!(status, StatusCode::OK, "{flow}");
     let a = flow["nodes"].as_array().and_then(|n| n.iter().find(|n| n["id"] == "a")).cloned().unwrap_or_default();
     let want = json!([
@@ -66,11 +76,11 @@ async fn the_flow_carries_each_datasets_lines() {
 #[tokio::test]
 async fn details_are_read_once_for_the_whole_project() {
     let hits = Arc::new(AtomicUsize::new(0));
-    let (s, url) = details_server(hits.clone()).await;
-    get(&s, &url, "/api/flow?project=P&instance=dev").await;
+    let s = details_server(hits.clone()).await;
+    open_flow(&s).await;
     let mut resp = Value::Null;
     for _ in 0..2 {
-        let (status, v) = get(&s, &url, "/api/flow/details?project=P&instance=dev").await;
+        let (status, v) = details_of(&s, "").await;
         assert_eq!(status, StatusCode::OK, "{v}");
         resp = v;
     }
@@ -89,14 +99,12 @@ async fn details_are_read_once_for_the_whole_project() {
 /// instance has neither a build history nor a Git repository to give.
 #[tokio::test]
 async fn loading_says_how_far_each_reading_got() {
-    let (s, url) = details_server(Default::default()).await;
-    get(&s, &url, "/api/flow?project=P&instance=dev").await;
-    get(&s, &url, "/api/flow/details?project=P&instance=dev").await;
+    let s = details_server(Default::default()).await;
+    open_flow(&s).await;
+    details_of(&s, "").await;
     let deadline = std::time::Instant::now() + Duration::from_secs(5);
     let tasks = loop {
-        let (status, v) = get(&s, &url, "/api/flow/loading?project=P&instance=dev").await;
-        assert_eq!(status, StatusCode::OK, "{v}");
-        let tasks = v["tasks"].as_array().cloned().unwrap_or_default();
+        let tasks = val(&s.flow_loading(&dev(&s), "P")).as_array().cloned().unwrap_or_default();
         if !tasks.iter().any(|t| t["running"] == true) || std::time::Instant::now() > deadline {
             break tasks;
         }
@@ -116,9 +124,9 @@ async fn loading_says_how_far_each_reading_got() {
 /// readings shown as waiting that nothing will fill.
 #[tokio::test]
 async fn loading_is_empty_before_the_flow() {
-    let (s, url) = details_server(Default::default()).await;
-    let (status, v) = get(&s, &url, "/api/flow/loading?project=P&instance=dev").await;
-    assert!(status == StatusCode::OK && v["tasks"].as_array().is_none_or(Vec::is_empty), "status {status}, tasks {}", v["tasks"]);
+    let s = details_server(Default::default()).await;
+    let tasks = s.flow_loading(&dev(&s), "P");
+    assert!(tasks.is_empty(), "tasks {}", val(&tasks));
 }
 
 /// A click on one object does not wait for the whole project: here b's
@@ -160,9 +168,9 @@ async fn one_object_is_answered_before_the_project() {
         *lock.lock().unwrap() = true;
         cv.notify_all();
     };
-    let (s, url) = live_with(config_for(&dss)).await;
-    get(&s, &url, "/api/flow?project=P&instance=dev").await;
-    let one = tokio::time::timeout(Duration::from_secs(5), get(&s, &url, "/api/flow/details?project=P&instance=dev&object=a")).await;
+    let s = live_with(config_for(&dss));
+    open_flow(&s).await;
+    let one = tokio::time::timeout(Duration::from_secs(5), details_of(&s, "a")).await;
     let Ok((_, resp)) = one else {
         release();
         panic!("one object waited for the whole project");
@@ -171,7 +179,7 @@ async fn one_object_is_answered_before_the_project() {
     assert!(resp["nodes"].get("b").is_none(), "the answer for a carried b");
 
     release();
-    let (_, full) = get(&s, &url, "/api/flow/details?project=P&instance=dev").await;
+    let (_, full) = details_of(&s, "").await;
     assert_eq!(full["nodes"]["a"]["metrics"]["records"], 7, "the project's answer lost a: {}", full["nodes"]["a"]);
     assert_eq!(a_hits.load(Ordering::SeqCst), 1, "a's metrics read, want once");
 }

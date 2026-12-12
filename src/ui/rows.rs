@@ -8,13 +8,11 @@
 //! endpoint, and the answer says which one it was and why.
 
 use crate::i18n::tr;
-use axum::extract::State;
-use axum::http::StatusCode;
-use axum::response::Response;
+use reqwest::StatusCode;
 use serde::Serialize;
 
 use super::history::{Answer, failed};
-use super::{ErrorResponse, Params, Server, bad, dss_message, fail, json, ok, param, within};
+use super::{ErrorResponse, Server, dss_message, within};
 use crate::dss::data::{DataSample, DatasetRead, ReadSource, SAMPLE_LIMIT};
 use crate::dss::datadiff::{DataDiff, compare_rows, key_candidates, missing_keys};
 use crate::dss::rowfilter::{FilterTerm, filter_formula};
@@ -22,9 +20,9 @@ use crate::dss::tablesql::{ReadSpec, SortKey, TablePlan, plan_table};
 use crate::dss::variables::VarSources;
 use crate::dss::{self, Client, Column};
 
-/// A refusal, with the status it is answered with, or a failure of DSS.
+/// A refusal, in words, or a failure of DSS.
 pub(crate) enum RowsError {
-    Refused(StatusCode, String),
+    Refused(String),
     Dss(anyhow::Error),
 }
 
@@ -38,16 +36,9 @@ impl RowsError {
     /// The words a panel says of it, with DSS's hint when it has one.
     pub(crate) fn said(&self) -> String {
         match self {
-            RowsError::Refused(_, msg) => msg.clone(),
+            RowsError::Refused(msg) => msg.clone(),
             RowsError::Dss(e) => super::failure(e, format!("{e:#}")).1.said(),
         }
-    }
-}
-
-fn answer(e: RowsError) -> Response {
-    match e {
-        RowsError::Refused(status, msg) => json(status, &ErrorResponse { error: msg, hint: String::new() }),
-        RowsError::Dss(e) => fail(&e),
     }
 }
 
@@ -138,11 +129,11 @@ impl Server {
         // A term that does not fit the schema is refused before anything is
         // sent, so that it reads as what it is rather than as DSS failing.
         if let Err(e) = filter_formula(&spec.filter, &src.schema) {
-            return Err(RowsError::Refused(StatusCode::BAD_REQUEST, format!("{e:#}")));
+            return Err(RowsError::Refused(format!("{e:#}")));
         }
         let missing = spec.sort.iter().map(|s| &s.column).chain(&spec.columns).find(|c| !has_column(&src.schema, c));
         if let Some(c) = missing {
-            return Err(RowsError::Refused(StatusCode::BAD_REQUEST, tr(format!("column {c} is not in the dataset's schema"), format!("la colonne {c} n'est pas dans le schéma du dataset"))));
+            return Err(RowsError::Refused(tr(format!("column {c} is not in the dataset's schema"), format!("la colonne {c} n'est pas dans le schéma du dataset"))));
         }
 
         // Without a schema in DSS, its data endpoint has nothing to read
@@ -192,9 +183,7 @@ impl Server {
         let mut dss_spec = spec.clone();
         dss_spec.sort = None;
         if spec.random && !spec.filter.is_empty() {
-            return Err(RowsError::Refused(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                tr(
+            return Err(RowsError::Refused(tr(
                     format!("Random draw and filter together: only when the database can be queried directly ({fallback})."),
                     format!("Tirage au hasard et filtre ensemble : seulement quand la base peut être interrogée directement ({fallback})."),
                 ),
@@ -204,9 +193,7 @@ impl Server {
             Ok(r) => r,
             Err(e) if src.schema.is_empty() => {
                 let why = if src.no_schema.is_empty() { &fallback } else { &src.no_schema };
-                return Err(RowsError::Refused(
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    {
+                return Err(RowsError::Refused({
                         let said = dss_message(&e);
                         tr(
                             format!("This dataset has no schema in DSS — it was never computed — and its table could not be read directly ({why}): DSS does not read its rows ({said}). Computing the schema from the script that writes it, or in DSS, will make it readable."),
@@ -250,55 +237,11 @@ impl Server {
     }
 }
 
-/// The spec a page sends: JSON in the `spec` parameter.
-fn read_spec_of(q: &Params) -> Result<ReadSpec, RowsError> {
-    match param(q, "spec") {
-        "" => Ok(ReadSpec::default()),
-        raw => serde_json::from_str(raw).map_err(|e| RowsError::Refused(StatusCode::BAD_REQUEST, format!("lecture illisible : {e}"))),
-    }
-}
-
-pub(crate) async fn handle_dataset_data(State(s): State<Server>, q: Params) -> Response {
-    let (project, name) = (param(&q, "project").trim(), param(&q, "name").trim());
-    if project.is_empty() || name.is_empty() {
-        return bad(tr("project and name parameters required", "paramètres project et name requis"));
-    }
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    let spec = match read_spec_of(&q) {
-        Ok(s) => s,
-        Err(e) => return answer(e),
-    };
-    match s.dataset_rows(&client, project, name, &spec).await {
-        Ok(res) => ok(&res),
-        Err(e) => answer(e),
-    }
-}
-
 /// How many rows pass a filter, counted by the database.
 #[derive(Serialize)]
 pub(crate) struct CountResponse {
     pub count: i64,
     sql: String,
-}
-
-/// Counts the rows of a dataset — those that pass the filter — in its
-/// database. Only there: DSS's data endpoint would have to stream the whole
-/// dataset to count it, and its own record count is a metric computed at some
-/// point in the past, which is another answer.
-pub(crate) async fn handle_dataset_count(State(s): State<Server>, q: Params) -> Response {
-    let (project, name) = (param(&q, "project").trim(), param(&q, "name").trim());
-    let client = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    let spec = match read_spec_of(&q) {
-        Ok(s) => s,
-        Err(e) => return answer(e),
-    };
-    super::history::answer(s.dataset_count(&client, project, name, &spec.filter).await)
 }
 
 impl Server {
@@ -333,33 +276,6 @@ pub(crate) struct DataDiffResponse {
     pub sources: [ReadSource; 2],
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,
-}
-
-/// Reads the same rows of one dataset on two instances and matches them by
-/// key. The rows read on one side only are then asked of the other directly,
-/// so that « missing » is said only of a row the other side, asked, did not
-/// have.
-pub(crate) async fn handle_data_diff(State(s): State<Server>, q: Params) -> Response {
-    let (project, name, against) = (param(&q, "project").trim(), param(&q, "name").trim(), param(&q, "against").trim());
-    if project.is_empty() || name.is_empty() || against.is_empty() {
-        return bad(tr("project, name and against parameters required", "paramètres project, name et against requis"));
-    }
-    let here = match s.client(param(&q, "instance")) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    let there = match s.client(against) {
-        Ok(c) => c,
-        Err(e) => return bad(format!("{e:#}")),
-    };
-    let spec = match read_spec_of(&q) {
-        Ok(s) => s,
-        Err(e) => return answer(e),
-    };
-    match s.data_diff(&here, &there, project, name, spec, param(&q, "key").trim().to_string()).await {
-        Ok(resp) => ok(&resp),
-        Err(e) => answer(e),
-    }
 }
 
 impl Server {
@@ -404,7 +320,7 @@ async fn diff_rows(
     let there_src = match there_src {
         Ok(src) => src,
         Err(e) if dss::is_not_found(&e) => {
-            return Err(RowsError::Refused(StatusCode::NOT_FOUND, tr(format!("dataset {name} cannot be found on {}", there.instance().name), format!("le dataset {name} est introuvable sur {}", there.instance().name))));
+            return Err(RowsError::Refused(tr(format!("dataset {name} cannot be found on {}", there.instance().name), format!("le dataset {name} est introuvable sur {}", there.instance().name))));
         }
         Err(e) => return Err(e.into()),
     };
@@ -415,7 +331,7 @@ async fn diff_rows(
     let at = Ctx { s, project, name, spec: &spec, both_tables };
     let (here_rows, there_rows) = if !key.is_empty() {
         if !has_column(&here_src.schema, &key) || !has_column(&there_src.schema, &key) {
-            return Err(RowsError::Refused(StatusCode::BAD_REQUEST, tr(format!("key {key} is not a column on both sides"), format!("la clé {key} n'est pas une colonne des deux côtés"))));
+            return Err(RowsError::Refused(tr(format!("key {key} is not a column on both sides"), format!("la clé {key} n'est pas une colonne des deux côtés"))));
         }
         at.read_both(here, &here_src, there, &there_src, &key).await?
     } else {
@@ -424,9 +340,7 @@ async fn diff_rows(
         let first = at.read(here, &here_src, "").await?;
         let candidates = key_candidates(&first.sample);
         let Some(k) = candidates.first() else {
-            return Err(RowsError::Refused(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                tr(
+            return Err(RowsError::Refused(tr(
                     "No column identifies the rows read (always filled, never the same value twice): pick a key.",
                     "Aucune colonne n'identifie les lignes lues (toujours remplie, jamais deux fois la même valeur) : choisir une clé.",
                 )
@@ -435,9 +349,7 @@ async fn diff_rows(
         };
         key = k.clone();
         if !has_column(&there_src.schema, &key) {
-            return Err(RowsError::Refused(
-                StatusCode::BAD_REQUEST,
-                tr(format!("key {key} is not a column on {}: pick another", there.instance().name), format!("la clé {key} n'est pas une colonne sur {} : en choisir une autre", there.instance().name)),
+            return Err(RowsError::Refused(tr(format!("key {key} is not a column on {}: pick another", there.instance().name), format!("la clé {key} n'est pas une colonne sur {} : en choisir une autre", there.instance().name)),
             ));
         }
         if both_tables {
@@ -451,7 +363,7 @@ async fn diff_rows(
     let (hh, mut hrows) = (header_of(&here_rows.sample), here_rows.sample.rows.clone());
     let (th, mut trows) = (header_of(&there_rows.sample), there_rows.sample.rows.clone());
     let (ask_there, ask_here) =
-        missing_keys(&hh, &hrows, &th, &trows, &key).map_err(|e| RowsError::Refused(StatusCode::UNPROCESSABLE_ENTITY, format!("{e:#}")))?;
+        missing_keys(&hh, &hrows, &th, &trows, &key).map_err(|e| RowsError::Refused(format!("{e:#}")))?;
 
     // The lookups: unfiltered, since a row that fails the filter on one side
     // only is a row that changed, not one that is missing.
@@ -464,7 +376,7 @@ async fn diff_rows(
         hrows.extend(reorder(&h, rows, &hh));
     }
     let diff = compare_rows(&hh, &hrows, &th, &trows, &key, &here_src.schema, ok_here, ok_there)
-        .map_err(|e| RowsError::Refused(StatusCode::UNPROCESSABLE_ENTITY, format!("{e:#}")))?;
+        .map_err(|e| RowsError::Refused(format!("{e:#}")))?;
     let mut notes = vec![];
     if !ok_there || !ok_here {
         notes.push(tr("The rows read on one side only could not be looked for on the other: they stay unchecked.", "Les lignes lues d'un seul côté n'ont pas pu être cherchées de l'autre : elles restent non vérifiées.").into());
@@ -541,7 +453,7 @@ impl Ctx<'_> {
             }
             Ok(_) => "<nil>".to_string(),
             Err(RowsError::Dss(e)) => format!("{e:#}"),
-            Err(RowsError::Refused(_, m)) => m,
+            Err(RowsError::Refused(m)) => m,
         };
         crate::journal!("ui: looking up the keys of {}/{} on {} impossible: {why}", self.project, self.name, client.instance().name);
         (None, false)

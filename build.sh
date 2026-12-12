@@ -6,7 +6,7 @@
 #   ./build.sh linux amd64  # anything matching "linux" OR "amd64"
 #
 # The app opens its native window by default: a double-click, or `legato`
-# alone (`legato flow` is the page in the browser).
+# alone.
 #
 # Unlike Go, Rust needs a standard library and a linker for each target, so
 # each one is built with what this machine has, and the others are skipped

@@ -4,10 +4,11 @@ Source: the Go client, frozen at the local tag `go` = 66026fa (671 tests; `main`
 2026-12-04, which carries the Rust since). Target: `main`
 (branch `rust` until 2026-12-04), which starts from it (the first Rust commit replaces the Go tree).
 Checking rule: pure logic = golden files (testdata/golden, recorded
-from Go); HTTP server = Go vs Rust JSON diff on the demo DSS; native
-front end = page / window captures compared (method and tools:
-`tools/compare/README.md`).
-Updated: 2026-12-11. Tick as we go.
+from Go); the server's methods = tests in process against a fake DSS; the
+window = captures and films on the demo (`tools/compare/README.md`). During the
+port, the HTTP routes were checked by a Go vs Rust JSON diff and each screen
+against the page's capture; both went with the page on 2026-12-12 (4.3).
+Updated: 2026-12-12. Tick as we go.
 Renamed from dku to legato on 2026-12-06 (the name always in lowercase, the user's wish, 2026-12-07; its mark, two cards flowing into one on a night tile, packaging/icon.svg, the bar reading as a path on every page, « [mark] legato / dev ▾ / PROJECT », 2026-12-08, nothing over the greeting): binary `legato`, `LEGATO_*` variables,
 configuration in `~/.config/legato` (the `dku` one is moved over on first launch),
 `legato.*` preferences (the `dku.*` ones carried over), SQL aliases `app_apercu` /
@@ -25,19 +26,14 @@ still names the screens as the code does (recipe editor, recipe history).
    `git tag go 66026fa` (the last Go commit, from which `setup.sh` takes the demo;
    `git worktree add ../dku-go go` to keep the Go beside).
 2. `sh tools/compare/setup.sh`: Go demo, venv, debug build.
-3. `cargo test`: everything passes (708 + 3 on 2026-12-11). On macOS, Rust through
+3. `cargo test`: everything passes (701 + 2 on 2026-12-12). On macOS, Rust through
    `brew install rustup` then `rustup default stable` (cargo in
    `/opt/homebrew/opt/rustup/bin`).
 4. Before building, `df -h .`: the disk is often nearly full. `target/debug/incremental`
    grows by gigabytes (7.5 GB on 2026-12-04) and can be deleted whole; the stale
    `target/debug/build/legato/*/out/*.rcgu.o` too.
-5. To compare a screen: `sh tools/compare/fresh.sh`, the page through `cdp.py`
-   (English labels to click; a key through
-   `document.dispatchEvent(new KeyboardEvent("keydown", {key, code, ctrlKey: true, metaKey: true, bubbles: true}))`),
-   the window through `native.sh`; on a Retina Mac the window's capture is 2800×1800,
-   brought down to 1400×900 with Pillow before pairing. To measure the page rather than
-   guess, `cdp.py` prints what the last JS returns (`getBoundingClientRect` of the
-   elements: that is how the palette's row heights were found). For blinks, a release
+5. To capture a screen: `sh tools/compare/fresh.sh`, then the window through
+   `native.sh`; on a Retina Mac the capture is 2800×1800. For blinks, a release
    build filmed with `LEGATO_SNAPSHOT_FILM=1 LEGATO_SNAPSHOT_HOLD=1` then `blink.py`: what it
    flags must be looked at frame by frame, a fast motion (camera, layout tween, morph)
    is flagged too.
@@ -54,7 +50,8 @@ bar's mark with no tile, in each theme's tones, 22 px in its 25 px button (kit.r
 `Icon::Brand`/`BrandLight`, index.html `#legato-mark`, app.css `--mark-*`), and
 recipe → script in the interface (above).
 Done: all the pure logic, every HTTP route, and every screen of the page in the native
-window (see 4.2). What is left, in the order to take it:
+window (see 4.2); then, on 2026-12-12, the page itself removed with its server (4.3).
+What is left, in the order to take it:
 1. **English captures (4.1bis)**: compared in English — dataset panel (Settings,
    Data), landing on a recipe, palette, editor, settings, console; on 2026-12-06 home
    page, scenarios (list, map, seat), composer, columns, fitted landing, durations,
@@ -80,10 +77,7 @@ window (see 4.2). What is left, in the order to take it:
    storage, zone, recipe history, project comparison, palette, settings and console
    compared on 2026-12-06, nothing left in English on either side (only the tour is
    not captured in French). To get there,
-   after `fresh.sh`, add `"language":"fr"` to `$W/rscfg/config.json` and start
-   `legato serve` again once the old one has freed port 7800 (the window reads the
-   same file). After moving the repository, `cargo clean -p legato`: a debug build
-   reads `src/ui/assets` at the path it was compiled at.
+   after `fresh.sh`, add `"language":"fr"` to `$W/rscfg/config.json`.
 4. **The gaps listed in each line of 4.2** (`[~]`): none notable left — a launch
    opens on the home page, never where the last session was (user decision,
    2026-12-12). Done on 2026-12-12: `prefers-reduced-motion`
@@ -133,7 +127,8 @@ window (see 4.2). What is left, in the order to take it:
    case, an input that would loop, the code notes, the listing read ahead, the changes
    and the stale flow, the scope). Not ported, on purpose: `zzprobe` (a real instance),
    internal/window (the native window replaces it), cmd/dku-demo (with the demo, §3).
-7. **Endgame (4.3)**: delete `assets/`, decide on `legato serve`, remove `--browser`.
+7. ~~**Endgame (4.3)**~~: done on 2026-12-12 (the user: « je ne veux plus de trace de
+   webview »): the page, its server and the browser mode are gone, see 4.3.
 8. **Optimisation leads** (« Goal to keep in mind »): measured on 2026-12-12 (see
    the first line of « Goal to keep in mind »); none taken yet. The native window
    already takes 35-40 % less memory than the Go one with its WebKit; the server's
@@ -143,7 +138,7 @@ window (see 4.2). What is left, in the order to take it:
 ## Goal to keep in mind
 A **fully native Rust** app, to control memory better and gain performance, above all on the front end (no more WebView nor JS). So it is not a mere Go → Rust rewrite: every step is a chance to optimise with what Rust allows. Functional parity first, but without reproducing by reflex the choices Go or the web imposed.
 Leads to examine along the port:
-- [x] Measure before optimising (2026-12-12, macOS M-series, release, the demo's SINISTRES repeated ×1 to ×100: 49 to 4,900 objects; `tools/compare/serve_bench.py`, `memory.sh`):
+- [x] Measure before optimising (2026-12-12, macOS M-series, release, the demo's SINISTRES repeated ×1 to ×100: 49 to 4,900 objects; `tools/compare/serve_bench.py`, `memory.sh`, removed with the server the same day and kept in git history):
   - Windows, resident 11 s in: native 150 MB (49 objects) and 217 MB (4,900), peak 209 / 276 MB; Go + WKWebView 124 + 124 = 248 MB and 156 + 184 = 340 MB. The native window takes 35-40 % less.
   - Native frames while open, 4,900 objects: 3.8 ms of CPU per frame (p95 4.6), 1.6 ms at 49 (`LEGATO_FRAMES`, under the capture driver).
   - Servers, `/api/flow` (ms, median of 5 where several): at 490 objects, cold Go 9.3 / Rust 17.5, cached 1.7 / 0.9, refreshed 11.1 / 7.8; at 4,900, cold 69 / 70-79, cached 9.5 / 4.5, refreshed 73 / 69; `/api/columns` 3.2 / 2.5. Memory of the server at 4,900: Go 83 MB, Rust 105 MB (at 1,960: 47 / 51).
@@ -311,14 +306,18 @@ Situation: the browser only paints; the layout is already computed on the server
 - [x] Storage (storage.js): storage.rs, its own line above (the rest of this old line is the one before).
 - [x] Guided tour (tour.js; src/app/tour.rs): `Server::tour` in process, taken out of `handle_tour` (compare.py: Go and Rust identical, without a project, SINISTRES, project not read yet, unknown instance); started by the home page's invitation, the shortcuts list's « Guided tour » and the palette; the page's card (counter with tabular figures, a bar with one box per step, full, current, hollow for what the project does not have, ×, title, text where [keys] and {names} are drawn like the page, broken after their separators, « Not on this project » frame, « Your turn. » / « That's it. », Skip, Next / Finish), ring (2 px of accent, 6 of its wash, three beats of 1.4 s), card and ring sliding from one step to the next over --dur-morph, appearing over --dur. The window says at each frame what it shows under the page's selectors (`Scene`: marks of the bar, the home page, the palette, the seat and the dock; open panels; fit / select / lineage signals of the flow); placement of `beside`/`bottom`, framing the step's object in the middle of the free canvas; resumed after a pass through the home page. Compared with the page: 3.2 % of pixels different in the opening card, step 2 at the same place. Gap: the page puts the card back 460 ms after a panel morph, the window follows it at every frame.
 - [x] Project documentation (docs.js; src/app/docs.rs): `Server::doc_export` and `Server::doc_open` in process, taken out of `handle_doc_export` / `handle_doc_open` (compare.py: Go and Rust identical — HTML, Markdown, unknown format, empty or unknown project, unknown instance, opening a file not written; only the root folder differs, the demo's being temporary); the settings' seat (morph from the inspector, « documentation » badge), opened by the palette (« Project documentation ») and the right click on the canvas; Format as a `.seg` across the width (`form::seg`, shared with the composer), kept under `legato.docs.format`; Content; Written to, notes, Open / Open the folder; Export / Export again, off during the export. The panel lives as long as the flow, like the page's module: closed then reopened, it shows its last export, and an export started completes even with the panel closed. Compared with the page before and after the export: 1.1 % and 1.0 % of pixels different (the glass, intended gap), rules on the same rows; filmed opening and closing from the inspector, 0 blink. Gap: the path in JetBrains Mono falls 1 to 2 px lower than in Chrome (egui centres the mono font in its line differently). In passing: the variables finally count in the seat's width (`seatWidth`, the flow's framing ignored them), and `LEGATO_SNAPSHOT` redraws until it receives its capture (on a still screen, the GPU readback never came: the window waited forever).
-- [ ] Window contract (window.js, `window.legatoHost` of window/frame.go): custom title bar, closing, server stopped on closing
+- [x] Window contract (window.js, `window.legatoHost` of window/frame.go): gone with the page (2026-12-12); the native window draws its own bar and the process ends with it
 - [~] Accessibility, DPI, IME, copy-paste, drag and drop: check on the 3 OSes. Copy-paste with the system (2026-11-29): eframe was taken without its `clipboard` feature (arboard, smithay-clipboard under Wayland), so the clipboard stayed internal to the window; enabled. Checked under Wayland: a field copied (Ctrl+C) reads back through `wl-paste`. Pasting from another application goes through egui-winit and could not be driven (`LEGATO_SNAPSHOT_KEYS` translates Ctrl+C / Ctrl+X into copy like egui-winit, not Ctrl+V): to try by hand. Case (`wireCaseKeys`): Alt+U / Alt+L and Ctrl+Shift+U / L in every one-line field and text area (`kit::case_keys`: kit's fields, the home page's search, the palette, new zone), the code field already had them; passwords excluded like the page; checked on the palette.
 - [~] Interface language (2026-12-04, user request): English by default, French by the Appearance setting (`language` in config.json), in the native window, the server's messages, the exported documentation, the command line and the web page (`i18n.js`; the page's markup is written in English and translated on load). Left: capture the compared screens again in English (4.1bis), and check the French by eye on every screen. Swept 2026-12-04 for literals left in French outside `tr` (a script over the string literals): scenarios' List/Map and the seat's Map, the composer's Output, the lists' Clear, the dataset's Storage, the documentation's Content, the tour's Skip, the console's stale band, the schema comparison's « Column position », a scenario step's « disabled », and three server messages (read-only instance for builds and variables, a write word in a read query). The console's dates were already per language (`when`).
 
 ### 4.3 Endgame
-- [ ] Delete `assets/` (1.4 MB of JS/CSS/fonts), `rust-embed`, `axum`/`hyper` if no more server
-- [ ] Keep `legato serve`? (useful in tests/CI) — decide
-- [ ] Remove the browser mode of `legato flow` (`--browser`, `--chromium`)
+Done on 2026-12-12 (user decision: no trace of the webview left, the HTTP server included).
+- [x] `src/ui/assets` deleted (the page's 46 JS modules, app.css, index.html), with `rust-embed`, `hyper`, `hyper-util`, `sha1`; the exported documentation keeps its fonts in `src/doc/fonts`
+- [x] `legato serve` removed, and the local HTTP server with it: the routes, the session token, the page's session (`presence`), `listen`/`serve`/`router`; `axum` stays only as a dev-dependency, for the fake DSS the client's tests talk to
+- [x] Browser mode removed: `legato flow` (and `ui`) opens the native window like `legato native`, `-port` is gone; `open_in_browser` stays for links to DSS and exported files
+- [x] The server's tests call its methods in process (`ui/tests.rs` helpers `live`, `dev`, `fetched`, `answered`); dropped with the routes: the token, origin, page and session tests, and the checks of what only a route parsed (missing parameters, unknown JSON fields, method not allowed)
+- [x] Guards that lived only in a route moved into their method: a recipe's rename and its labels refused on a read-only instance (`flow::Forbidden`)
+- [x] `tools/compare`: the page's captures (`cdp.py`, `web_*.sh`), the JSON diff (`compare.py`, `replay.py`) and the benchmarks against the Go client (`serve_bench.py`, `memory.sh`) removed; the window's captures, films and GIFs stay
 
 ## 5. Proposed order
 1. §1 remainder + tests (low risk, feeds everything else)
