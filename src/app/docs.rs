@@ -106,7 +106,7 @@ impl Docs {
         let (s, i, pr, f) = (server.clone(), instance.to_string(), self.project.clone(), FORMATS[self.format].0);
         self.status = (State::Plain, tr("Reading the project…", "Lecture du projet…").into());
         self.note = (String::new(), false);
-        self.running = Some((self.format, Task::spawn(ctx, async move { s.doc_export(&i, &pr, f).await.map_err(|(_, e)| e.said()) })));
+        self.running = Some((self.format, Task::spawn(ctx, async move { s.doc_export(&i, &pr, f).await.map_err(|e| e.said()) })));
     }
 
     fn settle(&mut self) {
@@ -278,7 +278,7 @@ impl Docs {
             }
             y += 13.0;
             // What the system refuses is said in the note.
-            if let Some(Err((_, e))) = open.map(|path| server.doc_open(&path)) {
+            if let Some(Err(e)) = open.map(|path| server.doc_open(&path)) {
                 self.note = (e.error, true);
             }
         }

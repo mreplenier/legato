@@ -390,7 +390,7 @@ impl Settings {
                 self.held = Some(h);
                 Some(saved)
             }
-            Err((_, e)) => {
+            Err(e) => {
                 let text = if e.hint.is_empty() { e.error } else { format!("{} — {}", e.error, e.hint) };
                 self.status = Some((text, Tone::Error));
                 None
@@ -769,7 +769,7 @@ impl Settings {
                         )],
                         Tone::Ok,
                     ),
-                    Some(Some(Err((_, e)))) => (vec![(e.error.clone(), false)], Tone::Warn),
+                    Some(Some(Err(e))) => (vec![(e.error.clone(), false)], Tone::Warn),
                     None => f.sf_token.state.clone(),
                 };
                 y += state_line(painter, p, x, y, w, &line, tone) + 4.0;

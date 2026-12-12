@@ -46,12 +46,12 @@ async fn details_server(metrics: Arc<AtomicUsize>) -> crate::ui::Server {
 }
 
 /// The flow of P, read as the window reads it on opening.
-async fn open_flow(s: &crate::ui::Server) -> (StatusCode, Value) {
+async fn open_flow(s: &crate::ui::Server) -> (bool, Value) {
     fetched(s.flow(&dev(s), "P", false).await)
 }
 
 /// What the inspector reads: one object's, or the whole project's with "".
-async fn details_of(s: &crate::ui::Server, object: &str) -> (StatusCode, Value) {
+async fn details_of(s: &crate::ui::Server, object: &str) -> (bool, Value) {
     fetched(s.details(&dev(s), "P", object).await)
 }
 
@@ -60,8 +60,8 @@ async fn details_of(s: &crate::ui::Server, object: &str) -> (StatusCode, Value) 
 #[tokio::test]
 async fn the_flow_carries_each_datasets_lines() {
     let s = details_server(Default::default()).await;
-    let (status, flow) = open_flow(&s).await;
-    assert_eq!(status, StatusCode::OK, "{flow}");
+    let (ok, flow) = open_flow(&s).await;
+    assert!(ok, "{flow}");
     let a = flow["nodes"].as_array().and_then(|n| n.iter().find(|n| n["id"] == "a")).cloned().unwrap_or_default();
     let want = json!([
         {"label": "Connexion", "value": "pg"},
@@ -80,8 +80,8 @@ async fn details_are_read_once_for_the_whole_project() {
     open_flow(&s).await;
     let mut resp = Value::Null;
     for _ in 0..2 {
-        let (status, v) = details_of(&s, "").await;
-        assert_eq!(status, StatusCode::OK, "{v}");
+        let (ok, v) = details_of(&s, "").await;
+        assert!(ok, "{v}");
         resp = v;
     }
     assert_eq!(hits.load(Ordering::SeqCst), 2, "metrics read, want once per dataset");

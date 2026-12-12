@@ -16,7 +16,6 @@
 use crate::i18n::tr;
 use std::collections::HashMap;
 
-use reqwest::StatusCode;
 use serde::Serialize;
 
 use super::datasets::dataset_read_only;
@@ -77,7 +76,7 @@ impl Server {
         }
         // The kinds come from the graph rather than from the request: what an
         // object is decides what DSS is told it is, and a caller should not
-        // be able to get that wrong from the other side of an HTTP boundary.
+        // be able to get that wrong.
         let graph = within(60, self.graph_for(client, project)).await?;
         let by_ref: HashMap<&str, _> = graph.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
         let mut refs: Vec<ZoneRef> = Vec::with_capacity(objects.len());
@@ -111,7 +110,7 @@ impl Server {
     /// would do, read off the project's graph.
     pub(crate) async fn zone_plan(&self, client: &Client, project: &str, zone: &str, new_zone: &str, objects: &[String]) -> Answer<zones::ZonePlan> {
         let graph = within(60, self.graph_for(client, project)).await.map_err(|e| failure(&e, format!("{e:#}")))?;
-        zones::plan_zone_move(&graph, zone, new_zone, objects).or_else(|e| said(StatusCode::BAD_REQUEST, format!("{e:#}")))
+        zones::plan_zone_move(&graph, zone, new_zone, objects).or_else(|e| said(format!("{e:#}")))
     }
 }
 
@@ -127,8 +126,8 @@ pub(crate) struct ZoneEditResult {
     pub done: Vec<String>,
 }
 
-fn said<T>(status: StatusCode, error: String) -> Answer<T> {
-    Err((status, ErrorResponse { error, hint: String::new() }))
+fn said<T>(error: String) -> Answer<T> {
+    Err(ErrorResponse { error, hint: String::new() })
 }
 
 impl Server {
@@ -142,7 +141,7 @@ impl Server {
     /// would be the wrong answer.
     pub(crate) async fn edit_zones(&self, client: &Client, project: &str, ids: &[String], name: &str, color: &str) -> Answer<ZoneEditResult> {
         if let Some(reason) = dataset_read_only(client.instance()) {
-            return said(StatusCode::FORBIDDEN, reason);
+            return said(reason);
         }
         let key = project_key(client, project);
         let mut result = ZoneEditResult { zone: ids[0].clone(), name: String::new(), color: String::new(), changed: false, done: vec![] };
@@ -165,7 +164,7 @@ impl Server {
             };
             match within(60, res).await {
                 Ok(Ok(())) => result.done.push(id.clone()),
-                Ok(Err(refused)) => return said(StatusCode::BAD_REQUEST, refused),
+                Ok(Err(refused)) => return said(refused),
                 Err(e) => {
                     self.forget(&key);
                     let n = result.done.len();
@@ -185,10 +184,10 @@ impl Server {
     /// default zone, which is never deleted: they would have nowhere to go.
     pub(crate) async fn delete_zones(&self, client: &Client, project: &str, ids: &[String]) -> Answer<ZoneEditResult> {
         if let Some(reason) = dataset_read_only(client.instance()) {
-            return said(StatusCode::FORBIDDEN, reason);
+            return said(reason);
         }
         if ids.iter().any(|id| id == DEFAULT_ZONE_ID) {
-            return said(StatusCode::BAD_REQUEST, tr("the default zone cannot be deleted: its objects would have nowhere to go", "la zone par défaut ne se supprime pas : ses objets n'auraient nulle part où aller").into());
+            return said(tr("the default zone cannot be deleted: its objects would have nowhere to go", "la zone par défaut ne se supprime pas : ses objets n'auraient nulle part où aller").into());
         }
         let key = project_key(client, project);
         let mut result = ZoneEditResult { zone: ids[0].clone(), name: String::new(), color: String::new(), changed: false, done: vec![] };

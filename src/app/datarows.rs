@@ -178,7 +178,7 @@ impl Rows {
         let (s, i, p, n, filter) = (server.clone(), self.instance.clone(), self.project.clone(), self.name.clone(), self.spec.filter.clone());
         let task = Task::spawn(ctx, async move {
             let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-            s.dataset_count(&client, &p, &n, &filter).await.map(|r| r.count).map_err(|(_, e)| e.error)
+            s.dataset_count(&client, &p, &n, &filter).await.map(|r| r.count).map_err(|e| e.error)
         });
         self.count = Some((key(&ReadSpec { filter: self.spec.filter.clone(), ..Default::default() }), Count::Reading(task)));
     }

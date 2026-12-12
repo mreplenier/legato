@@ -48,7 +48,7 @@ impl Compare {
         let (s, h, t, p, n) = (server.clone(), here.to_string(), self.instance.clone(), project.to_string(), name.to_string());
         self.read = Some(Task::spawn(ctx, async move {
             let (a, b) = (s.client(&h).map_err(|e| format!("{e:#}"))?, s.client(&t).map_err(|e| format!("{e:#}"))?);
-            within(60, compare_recipe(&a, &b, &p, &n)).await.map_err(|e| failure(&e, format!("{e:#}")).1.said())
+            within(60, compare_recipe(&a, &b, &p, &n)).await.map_err(|e| failure(&e, format!("{e:#}")).said())
         }));
         self.of = of.into();
         self.quiet = quiet;

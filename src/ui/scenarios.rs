@@ -12,7 +12,6 @@
 //! editor, where the blob *is* the user's edit.
 
 use crate::i18n::tr;
-use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -117,7 +116,7 @@ impl Server {
         // that moment, so the same rule as a build: an automation node is
         // where deployed things run on their own schedule.
         if !client.instance().writable() {
-            return Err((StatusCode::FORBIDDEN, ErrorResponse { error: tr("This instance is read-only: its scenarios trigger on their own there.", "Cette instance est en lecture seule : ses scénarios s'y déclenchent seuls.").into(), hint: String::new() }));
+            return Err(ErrorResponse { error: tr("This instance is read-only: its scenarios trigger on their own there.", "Cette instance est en lecture seule : ses scénarios s'y déclenchent seuls.").into(), hint: String::new() });
         }
         let run_id = within(30, client.run_scenario(project, id)).await.map_err(failed)?;
         let note = if run_id.is_empty() {
@@ -292,8 +291,8 @@ const BUILD_MODES: [&str; 3] = ["RECURSIVE_BUILD", "RECURSIVE_FORCED_BUILD", "NO
 enum Refused {
     /// The request asks for something this scenario cannot take.
     Bad(String),
-    /// What it was made against is no longer what DSS holds: answered 409
-    /// rather than 400, since the request was fine and the ground moved.
+    /// What it was made against is no longer what DSS holds: the request was
+    /// fine and the ground moved, so the refusal says to open it again.
     Stale(String),
 }
 
@@ -306,8 +305,8 @@ fn reopen() -> &'static str {
 }
 
 /// A refusal, in words.
-fn said<T>(status: StatusCode, error: String, hint: &str) -> Answer<T> {
-    Err((status, ErrorResponse { error, hint: hint.into() }))
+fn said<T>(error: String, hint: &str) -> Answer<T> {
+    Err(ErrorResponse { error, hint: hint.into() })
 }
 
 impl Server {
@@ -316,7 +315,7 @@ impl Server {
     pub(crate) async fn save_scenario(&self, client: &Client, req: &ScenarioUpdate) -> Answer<ScenarioResponse> {
         let (project, id) = (req.project.trim(), req.id.trim());
         if let Some(reason) = uneditable(client.instance()) {
-            return said(StatusCode::FORBIDDEN, reason.into(), "");
+            return said(reason.into(), "");
         }
         let saved = within(30, async {
             let mut current = client.scenario_def(project, id).await?;
@@ -334,13 +333,13 @@ impl Server {
                     if !current.payload_note.is_empty() {
                         msg.push_str(&format!(" ({})", current.payload_note));
                     }
-                    return Ok(said(StatusCode::CONFLICT, msg, ""));
+                    return Ok(said(msg, ""));
                 }
                 if let Some(was) = &req.payload_was
                     && *was != current.payload
                     && *payload != current.payload
                 {
-                    return Ok(said(StatusCode::CONFLICT, tr("the script was changed in DSS since it was opened: saving would overwrite that change.", "le script a été modifié dans DSS depuis son ouverture : enregistrer écraserait ce changement.").into(), reopen()));
+                    return Ok(said(tr("the script was changed in DSS since it was opened: saving would overwrite that change.", "le script a été modifié dans DSS depuis son ouverture : enregistrer écraserait ce changement.").into(), reopen()));
                 }
                 if *payload != current.payload {
                     if current.payload_from == SCRIPT_IN_SETTINGS {
@@ -365,8 +364,8 @@ impl Server {
                 let mut settings = current.settings;
                 match apply_change(&mut settings, req) {
                     Ok(named) => changed |= named,
-                    Err(Refused::Stale(msg)) => return Ok(said(StatusCode::CONFLICT, msg, reopen())),
-                    Err(Refused::Bad(msg)) => return Ok(said(StatusCode::BAD_REQUEST, msg, "")),
+                    Err(Refused::Stale(msg)) => return Ok(said(msg, reopen())),
+                    Err(Refused::Bad(msg)) => return Ok(said(msg, "")),
                 }
                 settings
             };
@@ -393,7 +392,7 @@ impl Server {
     /// off, as the instance kept it.
     pub(crate) async fn create_scenario(&self, client: &Client, project: &str, from: &str, id: &str, name: &str) -> Answer<ScenarioResponse> {
         if let Some(reason) = uneditable(client.instance()) {
-            return said(StatusCode::FORBIDDEN, reason.into(), "");
+            return said(reason.into(), "");
         }
         // Said by its outermost words, which already carry the rest.
         within(30, client.new_scenario(project, from, id, name)).await.map_err(|e| super::failure(&e, e.to_string()))?;

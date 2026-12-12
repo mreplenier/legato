@@ -42,7 +42,7 @@ impl Diff {
         let (s, h, t, p, i) = (server.clone(), here.to_string(), against.to_string(), project.to_string(), id.to_string());
         let read = Task::spawn(ctx, async move {
             let (a, b) = (s.client(&h).map_err(|e| format!("{e:#}"))?, s.client(&t).map_err(|e| format!("{e:#}"))?);
-            s.scenario_diff(&a, &b, &p, &i).await.map_err(|(_, e)| e.said())
+            s.scenario_diff(&a, &b, &p, &i).await.map_err(|e| e.said())
         });
         Diff { instance: against.into(), read: Some(read), got: None, folded: HashSet::new(), side: HashMap::new() }
     }

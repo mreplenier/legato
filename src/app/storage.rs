@@ -148,7 +148,7 @@ impl StoragePanel {
         let (s, i, p, refs, edits) = (server.clone(), instance.to_string(), project.to_string(), self.refs.clone(), self.edits());
         self.reading = Some(Task::spawn(ctx, async move {
             let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-            s.storage_plan(&client, &p, &refs, &edits).await.map_err(|(_, e)| e.said())
+            s.storage_plan(&client, &p, &refs, &edits).await.map_err(|e| e.said())
         }));
     }
 
@@ -170,7 +170,7 @@ impl StoragePanel {
         let (s, i, p) = (server.clone(), instance.to_string(), project.to_string());
         self.writing = Some(Task::spawn(ctx, async move {
             let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-            s.apply_storage(&client, &p, &writes).await.map_err(|(_, e)| e.said())
+            s.apply_storage(&client, &p, &writes).await.map_err(|e| e.said())
         }));
     }
 

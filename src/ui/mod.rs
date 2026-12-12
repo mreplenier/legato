@@ -35,7 +35,6 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, anyhow};
-use reqwest::StatusCode;
 use serde::Serialize;
 use tokio::sync::watch;
 
@@ -162,19 +161,16 @@ pub(crate) struct ErrorResponse {
     pub hint: String,
 }
 
-/// A failure reaching DSS, with the status and hint its kind calls for: a
-/// refused right says which one to ask for.
-pub(crate) fn failure(err: &anyhow::Error, msg: String) -> (StatusCode, ErrorResponse) {
-    let mut status = StatusCode::BAD_GATEWAY;
+/// A failure reaching DSS, with the hint its kind calls for: a refused right
+/// says which one to ask for.
+pub(crate) fn failure(err: &anyhow::Error, msg: String) -> ErrorResponse {
     let mut resp = ErrorResponse { error: msg, hint: String::new() };
     if dss::is_forbidden(err) {
-        status = StatusCode::FORBIDDEN;
         resp.hint = "The API key lacks permission. Reading a flow needs READ_CONF on the project.".into();
     } else if dss::is_not_found(err) {
-        status = StatusCode::NOT_FOUND;
         resp.hint = "Check the project key: DSS keys are case-sensitive and usually uppercase.".into();
     }
-    (status, resp)
+    resp
 }
 
 impl ErrorResponse {

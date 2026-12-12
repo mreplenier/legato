@@ -591,7 +591,7 @@ impl Editor {
                     label,
                     Task::spawn(ui.ctx(), async move {
                         let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-                        restore_version(&client, &pr, &n, &t, &version).await.map_err(|(_, e)| e.said())
+                        restore_version(&client, &pr, &n, &t, &version).await.map_err(|e| e.said())
                     }),
                 ));
             }
@@ -778,7 +778,7 @@ impl Editor {
         let (s, i, p, n) = (server.clone(), instance.to_string(), project.to_string(), self.name.clone());
         let send = move |statement, unbounded, writes| async move {
             let client = s.client(&i).map_err(|e| (format!("{e:#}"), None))?;
-            s.run_recipe(&client, &p, &n, unbounded, writes, statement).await.map_err(|(_, e)| run::refused(e))
+            s.run_recipe(&client, &p, &n, unbounded, writes, statement).await.map_err(|e| run::refused(e))
         };
         let Some(note) = self.run.tick(ctx, self.saving.is_some(), self.dirty(), text, send) else { return };
         self.note = note;

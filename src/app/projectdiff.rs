@@ -123,7 +123,7 @@ impl ProjectDiff {
         let task = Task::spawn(ctx, async move {
             let here = s.client(&i).map_err(|e| format!("{e:#}"))?;
             let there = s.client(&a).map_err(|e| format!("{e:#}"))?;
-            s.project_diff(&here, &there, &p).await.map_err(|(_, e)| e.error)
+            s.project_diff(&here, &there, &p).await.map_err(|e| e.error)
         });
         self.read = Some((task, self.pop.open));
         self.pair = (instance.to_string(), against.to_string());

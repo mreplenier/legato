@@ -318,7 +318,9 @@ Done on 2026-12-12 (user decision: no trace of the webview left, the HTTP server
 - [x] The server's tests call its methods in process (`ui/tests.rs` helpers `live`, `dev`, `fetched`, `answered`); dropped with the routes: the token, origin, page and session tests, and the checks of what only a route parsed (missing parameters, unknown JSON fields, method not allowed)
 - [x] Guards that lived only in a route moved into their method: a recipe's rename and its labels refused on a read-only instance (`flow::Forbidden`)
 - [x] Comments swept (2026-12-12): no more reference to the page, its JS/CSS files, its selectors and variables, its function names, the browser or Chrome
-- [ ] Left, if wanted: ~50 comment lines still use CSS vocabulary as a spec (`line-height: 1.45`, `flex: 1`, `min(46vw, 460px)`); the DSS layer still speaks UTF-16 offsets (goldens recorded from Go) and `Answer` still classes failures by HTTP status codes
+- [x] Comments in CSS terms (`line-height: 1.45`, `flex: 1`, animation names) said in the window's own (2026-12-12)
+- [x] HTTP status codes gone (2026-12-12): `Answer<T>` is `Result<T, ErrorResponse>`, `Ran` and `console_table` likewise; the window never read them, and the tests check that a call went through and what it said
+- Kept on purpose: the DSS layer speaks UTF-16 offsets, as the goldens recorded from Go have them; the editor converts
 - [x] `tools/compare`: the page's captures (`cdp.py`, `web_*.sh`), the JSON diff (`compare.py`, `replay.py`) and the benchmarks against the Go client (`serve_bench.py`, `memory.sh`) removed; the window's captures, films and GIFs stay
 
 ## 5. Proposed order

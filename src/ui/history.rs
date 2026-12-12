@@ -24,7 +24,6 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use reqwest::StatusCode;
 use futures::StreamExt;
 use serde::{Deserialize, Serialize};
 
@@ -418,14 +417,14 @@ pub(crate) struct BundlePoint {
     pub(crate) since: usize,
 }
 
-/// What a history question answers, or the status and words of its refusal.
-pub(crate) type Answer<T> = Result<T, (StatusCode, ErrorResponse)>;
+/// What a history question answers, or the words of its refusal.
+pub(crate) type Answer<T> = Result<T, ErrorResponse>;
 
 fn unprocessable<T>(msg: impl Into<String>) -> Answer<T> {
-    Err((StatusCode::UNPROCESSABLE_ENTITY, ErrorResponse { error: msg.into(), hint: String::new() }))
+    Err(ErrorResponse { error: msg.into(), hint: String::new() })
 }
 
-pub(crate) fn failed(e: anyhow::Error) -> (StatusCode, ErrorResponse) {
+pub(crate) fn failed(e: anyhow::Error) -> ErrorResponse {
     failure(&e, format!("{e:#}"))
 }
 
@@ -579,13 +578,10 @@ pub(crate) async fn restore_version(client: &Client, project: &str, name: &str, 
             match reverse_file(&recipe.payload, f) {
                 Ok(code) => (resp.unchanged, resp.code) = (code == recipe.payload, code),
                 Err(e) => {
-                    return Err((
-                        StatusCode::UNPROCESSABLE_ENTITY,
-                        ErrorResponse {
-                            error: tr(format!("This version cannot be rebuilt: {e:#}."), format!("Cette version ne peut pas être reconstruite : {e:#}.")),
-                            hint: tr("The code read in DSS is not the Git repository's at the last save.", "Le code lu dans DSS n'est pas celui du dépôt Git à la dernière sauvegarde.").into(),
-                        },
-                    ));
+                    return Err(ErrorResponse {
+                        error: tr(format!("This version cannot be rebuilt: {e:#}."), format!("Cette version ne peut pas être reconstruite : {e:#}.")),
+                        hint: tr("The code read in DSS is not the Git repository's at the last save.", "Le code lu dans DSS n'est pas celui du dépôt Git à la dernière sauvegarde.").into(),
+                    });
                 }
             }
         }

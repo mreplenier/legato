@@ -11,7 +11,6 @@ use crate::i18n::tr;
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
-use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 
 use super::flow::unique_non_empty;
@@ -301,8 +300,8 @@ fn known_ids(ids: &[String], known: fn(&str) -> bool, what: &str) -> Result<Vec<
     Ok(out)
 }
 
-fn refused(status: StatusCode, error: impl Into<String>) -> (StatusCode, ErrorResponse) {
-    (status, ErrorResponse { error: error.into(), hint: String::new() })
+fn refused(error: impl Into<String>) -> ErrorResponse {
+    ErrorResponse { error: error.into(), hint: String::new() }
 }
 
 /// The instance a secret name belongs to, as Instance::secret_name writes it.
@@ -337,7 +336,7 @@ impl Server {
             next.compare.ignore_run_as = v;
         }
         let pick = |v: &Option<String>, allowed: &[&str], what: &str, into: &mut String| match v {
-            Some(v) if !allowed.contains(&v.as_str()) => Err(refused(StatusCode::BAD_REQUEST, format!("{what}{} {v:?}", tr(":", " :")))),
+            Some(v) if !allowed.contains(&v.as_str()) => Err(refused(format!("{what}{} {v:?}", tr(":", " :")))),
             Some(v) => {
                 *into = v.clone();
                 Ok(())
@@ -355,13 +354,13 @@ impl Server {
         if let Some(ids) = &body.sql_format_off {
             match known_ids(ids, known_format_step, tr("unknown formatting step", "étape de formatage inconnue")) {
                 Ok(off) => next.sql_format_off = off,
-                Err(e) => return Err(refused(StatusCode::BAD_REQUEST, e)),
+                Err(e) => return Err(refused(e)),
             }
         }
         if let Some(ids) = &body.sql_lint_off {
             match known_ids(ids, known_lint_rule, tr("unknown linter rule", "règle du linter inconnue")) {
                 Ok(off) => next.sql_lint_off = off,
-                Err(e) => return Err(refused(StatusCode::BAD_REQUEST, e)),
+                Err(e) => return Err(refused(e)),
             }
         }
         if let Some(gl) = &body.gitlab {
@@ -389,7 +388,7 @@ impl Server {
             if let Some(text) = &u.variables {
                 match config::parse_declared(text) {
                     Ok(vars) => inst.variables = vars,
-                    Err(e) => return Err(refused(StatusCode::BAD_REQUEST, tr(format!("Instance variables of {}: {e:#}", inst.name), format!("Variables d'instance de {} : {e:#}", inst.name)))),
+                    Err(e) => return Err(refused(tr(format!("Instance variables of {}: {e:#}", inst.name), format!("Variables d'instance de {} : {e:#}", inst.name)))),
                 }
             }
             match &u.api_key {
@@ -438,19 +437,16 @@ impl Server {
         }
 
         if let Err(e) = next.validate() {
-            return Err((
-                StatusCode::BAD_REQUEST,
-                ErrorResponse {
-                    error: format!("{e:#}"),
-                    hint: tr("Each instance needs a name, an http(s) URL and a design or automation role.", "Chaque instance a besoin d'un nom, d'une URL en http(s) et d'un rôle design ou automation.").into(),
-                },
-            ));
+            return Err(ErrorResponse {
+                error: format!("{e:#}"),
+                hint: tr("Each instance needs a name, an http(s) URL and a design or automation role.", "Chaque instance a besoin d'un nom, d'une URL en http(s) et d'un rôle design ou automation.").into(),
+            });
         }
         if next.mirror_root.is_empty() {
             next.mirror_root = config::default_mirror_root().to_string_lossy().into_owned();
         }
         if let Err(e) = config::save(&next) {
-            return Err(refused(StatusCode::INTERNAL_SERVER_ERROR, format!("{e:#}")));
+            return Err(refused(format!("{e:#}")));
         }
         if let Some(store) = &self.store {
             for (name, value) in &pending {
@@ -463,7 +459,7 @@ impl Server {
                 }
             }
             if let Err(e) = store.save() {
-                return Err(refused(StatusCode::INTERNAL_SERVER_ERROR, tr(format!("configuration saved but the keychain failed: {e:#}"), format!("configuration enregistrée mais le trousseau a échoué : {e:#}"))));
+                return Err(refused(tr(format!("configuration saved but the keychain failed: {e:#}"), format!("configuration enregistrée mais le trousseau a échoué : {e:#}"))));
             }
         }
 
@@ -595,7 +591,7 @@ impl Server {
         if token.is_empty() {
             match self.config().snowflake.resolve_token(self.secrets()) {
                 Ok((t, _)) => token = t,
-                Err(e) => return Err(refused(StatusCode::BAD_REQUEST, format!("{e:#}"))),
+                Err(e) => return Err(refused(format!("{e:#}"))),
             }
         }
         let cfg = snowflake::Config {
@@ -606,17 +602,17 @@ impl Server {
             schema: u.schema,
             ..Default::default()
         };
-        let client = snowflake::Client::new(cfg, &token).map_err(|e| refused(StatusCode::BAD_REQUEST, format!("{e:#}")))?;
+        let client = snowflake::Client::new(cfg, &token).map_err(|e| refused(format!("{e:#}")))?;
         let asked = tokio::time::timeout(
             Duration::from_secs(30),
             client.query("SELECT CURRENT_USER(), CURRENT_ROLE(), CURRENT_WAREHOUSE()", 1, None),
         )
         .await
         .unwrap_or_else(|_| Err(anyhow::anyhow!("context deadline exceeded")));
-        let r = asked.map_err(|e| refused(StatusCode::BAD_GATEWAY, format!("{e:#}")))?;
+        let r = asked.map_err(|e| refused(format!("{e:#}")))?;
         match r.rows.first().filter(|row| row.len() >= 3) {
             Some(row) if r.rows.len() == 1 => Ok(SnowflakeTest { user: row[0].clone(), role: row[1].clone(), warehouse: row[2].clone() }),
-            _ => Err(refused(StatusCode::BAD_GATEWAY, tr("Snowflake answered without saying whom it saw", "Snowflake a répondu sans dire qui il voyait"))),
+            _ => Err(refused(tr("Snowflake answered without saying whom it saw", "Snowflake a répondu sans dire qui il voyait"))),
         }
     }
 }

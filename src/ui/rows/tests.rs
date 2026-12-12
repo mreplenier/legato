@@ -124,8 +124,8 @@ async fn a_filtered_read_of_a_table_goes_to_its_database() {
         got["source"],
         got["sorted"]
     );
-    let (status, n) = answered(s.dataset_count(&dev(&s), "P", "d", &[]).await);
-    assert!(status == StatusCode::OK && n["count"] == 42, "count {status}: {n}");
+    let (ok, n) = answered(s.dataset_count(&dev(&s), "P", "d", &[]).await);
+    assert!(ok && n["count"] == 42, "count {ok}: {n}");
 }
 
 /// When the database cannot be asked, the read goes through DSS and says why.

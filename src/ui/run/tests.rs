@@ -95,10 +95,10 @@ fn route_wh(s: &Server, runner: Arc<dyn DirectRunner>) {
 }
 
 /// A run's answer, or the status and words of its refusal.
-fn told(ran: super::Ran) -> (StatusCode, Value) {
+fn told(ran: super::Ran) -> (bool, Value) {
     match ran {
-        Ok(r) => (StatusCode::OK, val(&r)),
-        Err((status, e)) => (status, val(&e)),
+        Ok(r) => (true, val(&r)),
+        Err(e) => (false, val(&e)),
     }
 }
 
@@ -107,14 +107,14 @@ fn text_of(p: &Value, k: &str) -> String {
 }
 
 /// The editor's run of recipe `name`, as its panel asks it.
-async fn run_recipe(s: &Server, p: Value) -> (StatusCode, Value) {
+async fn run_recipe(s: &Server, p: Value) -> (bool, Value) {
     let (unbounded, writes) = (p["unbounded"] == true, p["writes"] == true);
     let statement = p["statement"].as_u64().unwrap_or(0) as usize;
     told(s.run_recipe(&dev(s), &text_of(&p, "project"), &text_of(&p, "name"), unbounded, writes, statement).await)
 }
 
 /// The console's run, as its panel asks it.
-async fn run_console(s: &Server, p: Value) -> (StatusCode, Value) {
+async fn run_console(s: &Server, p: Value) -> (bool, Value) {
     told(s.run_console("", &text_of(&p, "project"), &text_of(&p, "connection"), &text_of(&p, "sql"), p["unbounded"] == true, p["writes"] == true).await)
 }
 
@@ -130,8 +130,8 @@ async fn recipe_server(payload: &str, db_type: &str, via: Sent) -> Server {
 async fn a_recipe_runs_with_its_variables_substituted_and_bounded() {
     let via = Sent::default();
     let s = recipe_server("SELECT n FROM SRC WHERE d <= '${d}'", "Snowflake", via.clone()).await;
-    let (status, resp) = run_recipe(&s, json!({"project": "P", "name": "r"})).await;
-    assert_eq!(status, StatusCode::OK, "{resp}");
+    let (ok, resp) = run_recipe(&s, json!({"project": "P", "name": "r"})).await;
+    assert!(ok, "{resp}");
     assert!(resp["rows"].as_array().map_or(0, Vec::len) == 2 && resp["target"]["connection"] == "wh", "resp = {resp}");
     let sent = sent(&via);
     assert!(sent.len() == 1 && sent[0].contains("'2026-06-30'") && sent[0].contains("LIMIT"), "sent = {sent:?}");
@@ -141,8 +141,8 @@ async fn a_recipe_runs_with_its_variables_substituted_and_bounded() {
 async fn a_recipe_with_an_unknown_variable_is_not_run() {
     let via = Sent::default();
     let s = recipe_server("SELECT n FROM SRC WHERE d <= '${inconnue}'", "Snowflake", via.clone()).await;
-    let (status, resp) = run_recipe(&s, json!({"project": "P", "name": "r"})).await;
-    assert!(status == StatusCode::UNPROCESSABLE_ENTITY && sent(&via).is_empty() && resp.to_string().contains("inconnue"), "status {status}: {resp}");
+    let (ok, resp) = run_recipe(&s, json!({"project": "P", "name": "r"})).await;
+    assert!(!ok && sent(&via).is_empty() && resp.to_string().contains("inconnue"), "status {ok}: {resp}");
 }
 
 #[tokio::test]
@@ -151,8 +151,8 @@ async fn a_query_that_would_run_whole_is_asked_about_first() {
     let s = recipe_server("SELECT n FROM SRC", "SomeWarehouse", via.clone()).await;
     let (_, resp) = run_recipe(&s, json!({"project": "P", "name": "r"})).await;
     assert!(resp["needsConfirm"] == true && sent(&via).is_empty() && resp["why"].as_str().is_some_and(|w| !w.is_empty()), "first press ran something: {resp}");
-    let (status, resp) = run_recipe(&s, json!({"project": "P", "name": "r", "unbounded": true})).await;
-    assert!(status == StatusCode::OK && sent(&via).len() == 1 && resp["sent"]["bounded"] == false, "second press: status {status}: {resp}");
+    let (ok, resp) = run_recipe(&s, json!({"project": "P", "name": "r", "unbounded": true})).await;
+    assert!(ok && sent(&via).len() == 1 && resp["sent"]["bounded"] == false, "second press: status {ok}: {resp}");
 }
 
 #[tokio::test]
@@ -165,11 +165,11 @@ async fn without_a_direct_read_several_statements_are_listed_and_the_chosen_one_
         resp["why"].as_str().is_some_and(|w| !w.is_empty()) && st.len() == 3 && st[0]["read"] != true && st[2]["read"] == true && sent(&via).is_empty(),
         "nothing should run before the choice: {resp}"
     );
-    let (status, _) = run_recipe(&s, json!({"project": "P", "name": "r", "statement": 3})).await;
+    let (ok, _) = run_recipe(&s, json!({"project": "P", "name": "r", "statement": 3})).await;
     let got = sent(&via);
-    assert!(status == StatusCode::OK && got.len() == 1 && got[0].contains("SELECT m FROM SRC"), "status {status} sent {got:?}");
-    let (status, resp) = run_recipe(&s, json!({"project": "P", "name": "r", "statement": 1})).await;
-    assert!(status == StatusCode::UNPROCESSABLE_ENTITY && sent(&via).len() == 1, "a SET must not run: {status} {resp}");
+    assert!(ok && got.len() == 1 && got[0].contains("SELECT m FROM SRC"), "status {ok} sent {got:?}");
+    let (ok, resp) = run_recipe(&s, json!({"project": "P", "name": "r", "statement": 1})).await;
+    assert!(!ok && sent(&via).len() == 1, "a SET must not run: {ok} {resp}");
 }
 
 #[tokio::test]
@@ -177,11 +177,11 @@ async fn several_statements_run_in_one_request_when_the_connection_is_read_direc
     let (via, direct) = (Sent::default(), Sent::default());
     let s = recipe_server("SET x = 1;\nCREATE TEMP TABLE tmp AS SELECT 1 AS n;\nSELECT n FROM tmp;", "Snowflake", via.clone()).await;
     route_wh(&s, Arc::new(ScriptRunner(direct.clone())));
-    let (status, resp) = run_recipe(&s, json!({"project": "P", "name": "r"})).await;
+    let (ok, resp) = run_recipe(&s, json!({"project": "P", "name": "r"})).await;
     let got = sent(&direct);
     assert!(
-        status == StatusCode::OK && got.len() == 1 && sent(&via).is_empty() && resp["steps"].as_array().map_or(0, Vec::len) == 3,
-        "status {status}, sent {got:?}, via DSS {:?}: {resp}",
+        ok && got.len() == 1 && sent(&via).is_empty() && resp["steps"].as_array().map_or(0, Vec::len) == 3,
+        "status {ok}, sent {got:?}, via DSS {:?}: {resp}",
         sent(&via)
     );
     assert!(
@@ -196,12 +196,12 @@ async fn a_script_that_writes_asks_first_and_then_runs_as_written() {
     let (via, direct) = (Sent::default(), Sent::default());
     let s = recipe_server("DELETE FROM src;\nSELECT n FROM SRC;", "Snowflake", via).await;
     route_wh(&s, Arc::new(ScriptRunner(direct.clone())));
-    let (status, resp) = run_recipe(&s, json!({"project": "P", "name": "r"})).await;
+    let (ok, resp) = run_recipe(&s, json!({"project": "P", "name": "r"})).await;
     let w = resp["willWrite"].as_array().cloned().unwrap_or_default();
-    assert!(status == StatusCode::OK && sent(&direct).is_empty() && w.len() == 1 && w[0]["index"] == 1, "the first press must only say what would be written: {resp}");
-    let (status, resp) = run_recipe(&s, json!({"project": "P", "name": "r", "writes": true})).await;
+    assert!(ok && sent(&direct).is_empty() && w.len() == 1 && w[0]["index"] == 1, "the first press must only say what would be written: {resp}");
+    let (ok, resp) = run_recipe(&s, json!({"project": "P", "name": "r", "writes": true})).await;
     let got = sent(&direct);
-    assert!(status == StatusCode::OK && got.len() == 1 && resp["wrote"] == true && got[0].starts_with("DELETE FROM src;"), "the second press runs it: {got:?} {resp}");
+    assert!(ok && got.len() == 1 && resp["wrote"] == true && got[0].starts_with("DELETE FROM src;"), "the second press runs it: {got:?} {resp}");
 }
 
 // console_test.go: the console's text, run on Snowflake directly.
@@ -235,10 +235,10 @@ async fn console(s: &Server, project: &str, connection: &str) -> Value {
 }
 
 /// The table the console offers for one of P's datasets.
-async fn table(s: &Server, name: &str) -> (StatusCode, Value) {
+async fn table(s: &Server, name: &str) -> (bool, Value) {
     match s.console_table("", "P", name).await {
-        Ok(t) => (StatusCode::OK, val(&t)),
-        Err((status, e)) => (status, val(&e)),
+        Ok(t) => (true, val(&t)),
+        Err(e) => (false, val(&e)),
     }
 }
 
@@ -285,9 +285,9 @@ async fn the_console_knows_who_runs_and_which_tables_it_can_complete() {
 async fn the_console_runs_a_read_with_its_variables_and_the_limit() {
     let (direct, via) = (Sent::default(), Sent::default());
     let s = console_server(Role::design(), direct.clone(), via.clone()).await;
-    let (status, resp) = run_console(&s, json!({"project": "P", "connection": "wh", "sql": "SELECT n FROM src WHERE d <= '${d}'"})).await;
+    let (ok, resp) = run_console(&s, json!({"project": "P", "connection": "wh", "sql": "SELECT n FROM src WHERE d <= '${d}'"})).await;
     let got = sent(&direct);
-    assert!(status == StatusCode::OK && got.len() == 1 && sent(&via).is_empty() && resp.get("rows").is_some(), "status {status} sent {got:?}: {resp}");
+    assert!(ok && got.len() == 1 && sent(&via).is_empty() && resp.get("rows").is_some(), "status {ok} sent {got:?}: {resp}");
     assert!(got[0].contains("'2026-06-30'") && got[0].ends_with("LIMIT 101"), "variables replaced and the read limited: {:?}", got[0]);
 }
 
@@ -295,9 +295,9 @@ async fn the_console_runs_a_read_with_its_variables_and_the_limit() {
 async fn the_console_runs_the_catalogue_without_asking_and_without_wrapping() {
     let direct = Sent::default();
     let s = console_server(Role::design(), direct.clone(), Sent::default()).await;
-    let (status, resp) = run_console(&s, json!({"project": "P", "connection": "wh", "sql": "SHOW TABLES IN SCHEMA ANALYTICS.PUBLIC"})).await;
+    let (ok, resp) = run_console(&s, json!({"project": "P", "connection": "wh", "sql": "SHOW TABLES IN SCHEMA ANALYTICS.PUBLIC"})).await;
     let got = sent(&direct);
-    assert!(status == StatusCode::OK && got.len() == 1 && resp.get("willWrite").is_none() && resp.get("needsConfirm").is_none(), "status {status} sent {got:?}: {resp}");
+    assert!(ok && got.len() == 1 && resp.get("willWrite").is_none() && resp.get("needsConfirm").is_none(), "status {ok} sent {got:?}: {resp}");
     assert_eq!(got[0], "SHOW TABLES IN SCHEMA ANALYTICS.PUBLIC", "a SHOW cannot be a subquery, it is sent as typed");
 }
 
@@ -306,27 +306,27 @@ async fn the_console_names_a_write_before_sending_and_sends_it_when_asked_again(
     let direct = Sent::default();
     let s = console_server(Role::design(), direct.clone(), Sent::default()).await;
     let ask = json!({"project": "P", "connection": "wh", "sql": "DELETE FROM src WHERE n = 1"});
-    let (status, resp) = run_console(&s, ask.clone()).await;
+    let (ok, resp) = run_console(&s, ask.clone()).await;
     assert!(
-        status == StatusCode::OK && sent(&direct).is_empty() && resp["willWrite"].as_array().map_or(0, Vec::len) == 1,
+        ok && sent(&direct).is_empty() && resp["willWrite"].as_array().map_or(0, Vec::len) == 1,
         "the first press only says what it would do: {resp}"
     );
     let mut again = ask;
     again["writes"] = json!(true);
-    let (status, resp) = run_console(&s, again).await;
+    let (ok, resp) = run_console(&s, again).await;
     let got = sent(&direct);
-    assert!(status == StatusCode::OK && got.len() == 1 && resp["wrote"] == true && got[0] == "DELETE FROM src WHERE n = 1", "the second runs it as written: {got:?} {resp}");
+    assert!(ok && got.len() == 1 && resp["wrote"] == true && got[0] == "DELETE FROM src WHERE n = 1", "the second runs it as written: {got:?} {resp}");
 }
 
 #[tokio::test]
 async fn the_console_does_not_write_from_an_instance_kept_read_only() {
     let direct = Sent::default();
     let s = console_server(Role::automation(), direct.clone(), Sent::default()).await;
-    let (status, resp) = run_console(&s, json!({"project": "P", "connection": "wh", "sql": "DROP TABLE src", "writes": true})).await;
-    assert!(status == StatusCode::FORBIDDEN && sent(&direct).is_empty() && resp.to_string().contains("lecture seule"), "status {status}: {resp}");
+    let (ok, resp) = run_console(&s, json!({"project": "P", "connection": "wh", "sql": "DROP TABLE src", "writes": true})).await;
+    assert!(!ok && sent(&direct).is_empty() && resp.to_string().contains("lecture seule"), "status {ok}: {resp}");
     // A read is not a write, wherever it comes from.
-    let (status, resp) = run_console(&s, json!({"project": "P", "connection": "wh", "sql": "SELECT n FROM src"})).await;
-    assert!(status == StatusCode::OK && sent(&direct).len() == 1, "a read from a read-only instance: status {status}: {resp}");
+    let (ok, resp) = run_console(&s, json!({"project": "P", "connection": "wh", "sql": "SELECT n FROM src"})).await;
+    assert!(ok && sent(&direct).len() == 1, "a read from a read-only instance: status {ok}: {resp}");
 }
 
 #[tokio::test]
@@ -334,25 +334,25 @@ async fn the_console_refuses_a_connection_that_is_not_read_directly() {
     let (direct, via) = (Sent::default(), Sent::default());
     let s = console_server(Role::design(), direct.clone(), via.clone()).await;
     let none_sent = || sent(&direct).is_empty() && sent(&via).is_empty();
-    let (status, resp) = run_console(&s, json!({"project": "P", "connection": "other", "sql": "SELECT 1"})).await;
-    assert!(status == StatusCode::UNPROCESSABLE_ENTITY && none_sent() && resp.to_string().contains("other"), "status {status}: {resp}");
-    let (status, _) = run_console(&s, json!({"project": "P", "connection": "wh", "sql": "  \n "})).await;
-    assert!(status == StatusCode::UNPROCESSABLE_ENTITY && none_sent(), "an empty text is not sent: status {status}");
-    let (status, resp) = run_console(&s, json!({"project": "P", "connection": "wh", "sql": "SELECT '${inconnue}'"})).await;
-    assert!(status == StatusCode::UNPROCESSABLE_ENTITY && none_sent() && resp.to_string().contains("inconnue"), "an unknown variable is not sent: {status} {resp}");
+    let (ok, resp) = run_console(&s, json!({"project": "P", "connection": "other", "sql": "SELECT 1"})).await;
+    assert!(!ok && none_sent() && resp.to_string().contains("other"), "status {ok}: {resp}");
+    let (ok, _) = run_console(&s, json!({"project": "P", "connection": "wh", "sql": "  \n "})).await;
+    assert!(!ok && none_sent(), "an empty text is not sent: status {ok}");
+    let (ok, resp) = run_console(&s, json!({"project": "P", "connection": "wh", "sql": "SELECT '${inconnue}'"})).await;
+    assert!(!ok && none_sent() && resp.to_string().contains("inconnue"), "an unknown variable is not sent: {ok} {resp}");
 }
 
 #[tokio::test]
 async fn the_console_gives_a_datasets_table_and_refuses_what_it_cannot_name() {
     let s = console_server(Role::design(), Sent::default(), Sent::default()).await;
-    let (status, v) = table(&s, "src").await;
-    assert!(status == StatusCode::OK && v["connection"] == "wh" && v["sql"] == "SELECT *\nFROM \"SRC\"", "status {status}: {v}");
-    let (status, v) = table(&s, "inconnu").await;
-    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "a dataset that cannot be read has no table: {v}");
+    let (ok, v) = table(&s, "src").await;
+    assert!(ok && v["connection"] == "wh" && v["sql"] == "SELECT *\nFROM \"SRC\"", "status {ok}: {v}");
+    let (ok, v) = table(&s, "inconnu").await;
+    assert!(!ok, "a dataset that cannot be read has no table: {v}");
     // Not read directly: the same dataset on another connection.
     reconfigure(&s, |sf| sf.connections = vec!["autre".into()]);
-    let (status, v) = table(&s, "src").await;
-    assert!(status == StatusCode::UNPROCESSABLE_ENTITY && v.to_string().contains("wh"), "status {status}: {v}");
+    let (ok, v) = table(&s, "src").await;
+    assert!(!ok && v.to_string().contains("wh"), "status {ok}: {v}");
 }
 
 #[tokio::test]
@@ -360,9 +360,9 @@ async fn a_failed_run_says_where_in_the_typed_text_the_error_is() {
     let s = console_server(Role::design(), Sent::default(), Sent::default()).await;
     route_wh(&s, Arc::new(FailingRunner("FORM")));
     let typed = "-- ventes\nSELECT n\nFORM src WHERE d <= '${d}'";
-    let (status, resp) = run_console(&s, json!({"project": "P", "connection": "wh", "sql": typed})).await;
+    let (ok, resp) = run_console(&s, json!({"project": "P", "connection": "wh", "sql": typed})).await;
     let marks = resp["place"]["marks"].as_array().cloned().unwrap_or_default();
-    assert!(status == StatusCode::BAD_GATEWAY && marks.len() == 1, "status {status}: {resp}");
+    assert!(!ok && marks.len() == 1, "status {ok}: {resp}");
     let (from, to) = (marks[0]["from"].as_u64().unwrap() as usize, marks[0]["to"].as_u64().unwrap() as usize);
     assert!(&typed[from..to] == "FORM" && marks[0]["line"] == 3, "mark {} in {typed:?}", marks[0]);
 }

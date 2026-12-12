@@ -388,7 +388,7 @@ impl Dataset {
             self.status = (State::Saving, tr("Replacing…", "Remplacement…").into());
             self.schema = Some(Schema::Write(Some(summary), Task::spawn(ctx, async move {
                 let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-                s.write_dataset_schema(&client, &p, &n, &token).await.map_err(|(_, e)| e.said())
+                s.write_dataset_schema(&client, &p, &n, &token).await.map_err(|e| e.said())
             })));
             return;
         }
@@ -396,13 +396,13 @@ impl Dataset {
         if h.settings.columns.is_empty() {
             self.schema = Some(Schema::Write(None, Task::spawn(ctx, async move {
                 let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-                s.write_dataset_schema(&client, &p, &n, "").await.map_err(|(_, e)| e.said())
+                s.write_dataset_schema(&client, &p, &n, "").await.map_err(|e| e.said())
             })));
         } else {
             let name = n.clone();
             self.schema = Some(Schema::Preview(name, Task::spawn(ctx, async move {
                 let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-                s.preview_dataset_schema(&client, &p, &n).await.map_err(|(_, e)| e.said())
+                s.preview_dataset_schema(&client, &p, &n).await.map_err(|e| e.said())
             })));
         }
     }
@@ -814,7 +814,7 @@ impl Dataset {
         self.status = (State::Saving, tr("Saving…", "Enregistrement…").into());
         self.saving = Some(Task::spawn(ctx, async move {
             let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-            s.save_dataset(&client, &p, &n, &settings).await.map_err(|(_, e)| e.said())
+            s.save_dataset(&client, &p, &n, &settings).await.map_err(|e| e.said())
         }));
     }
 
@@ -828,7 +828,7 @@ impl Dataset {
             was,
             Task::spawn(ctx, async move {
                 let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-                s.rename_dataset(&client, &p, &n, &t).await.map_err(|(_, e)| e.said())
+                s.rename_dataset(&client, &p, &n, &t).await.map_err(|e| e.said())
             }),
         ));
     }

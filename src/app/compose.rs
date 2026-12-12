@@ -337,7 +337,7 @@ impl Compose {
         let s = server.clone();
         self.creating = Some(Task::spawn(ctx, async move {
             let client = s.client(&req.instance).map_err(|e| format!("{e:#}"))?;
-            s.create(&client, &req).await.map_err(|(_, e)| e.error)
+            s.create(&client, &req).await.map_err(|e| e.error)
         }));
     }
 

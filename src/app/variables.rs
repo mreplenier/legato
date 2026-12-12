@@ -164,7 +164,7 @@ impl Variables {
         self.note = (String::new(), false);
         self.saving = Some(Task::spawn(ctx, async move {
             let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-            s.save_variables(&client, &p, standard, local, &base).await.map_err(|(_, e)| e.said())
+            s.save_variables(&client, &p, standard, local, &base).await.map_err(|e| e.said())
         }));
     }
 

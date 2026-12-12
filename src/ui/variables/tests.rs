@@ -44,12 +44,12 @@ async fn variables_dss() -> (String, VariablesDss) {
 }
 
 /// P's local variables saved as `local`, on top of the `base` read.
-async fn put(s: &Server, local: &str, base: &Value) -> (StatusCode, Value) {
+async fn put(s: &Server, local: &str, base: &Value) -> (bool, Value) {
     let base = HashMap::from([("local".to_string(), base.as_str().unwrap().to_string())]);
     answered(s.save_variables(&dev(s), "P", None, Some(local.into()), &base).await)
 }
 
-async fn read(s: &Server) -> (StatusCode, Value) {
+async fn read(s: &Server) -> (bool, Value) {
     fetched(s.variables(&dev(s), "P").await)
 }
 
@@ -57,8 +57,8 @@ async fn read(s: &Server) -> (StatusCode, Value) {
 async fn variables_say_what_wins_and_why_the_instance_is_missing() {
     let (dss, _) = variables_dss().await;
     let s = live_with(config_for(&dss));
-    let (status, v) = read(&s).await;
-    assert_eq!(status, StatusCode::OK, "{v}");
+    let (ok, v) = read(&s).await;
+    assert!(ok, "{v}");
     let rows = v["rows"].as_array().cloned().unwrap_or_default();
     assert!(rows.len() == 1 && rows[0]["scope"] == "local" && rows[0]["shadows"].as_array().map_or(0, Vec::len) == 1, "rows = {rows:?}");
     assert!(v["instanceUnread"].as_str().is_some_and(|s| !s.is_empty()), "a 403 on the instance's variables must be said, not read as none: {v}");
@@ -70,8 +70,8 @@ async fn a_variables_save_replaces_only_the_edited_scope() {
     let (dss, d) = variables_dss().await;
     let s = live_with(config_for(&dss));
     let (_, got) = read(&s).await;
-    let (status, text) = put(&s, r#"{"date_arrete": "2026-10-31"}"#, &got["local"]).await;
-    assert_eq!(status, StatusCode::OK, "{text}");
+    let (ok, text) = put(&s, r#"{"date_arrete": "2026-10-31"}"#, &got["local"]).await;
+    assert!(ok, "{text}");
     let puts = d.puts.lock().unwrap().clone();
     assert_eq!(puts.len(), 1, "writes");
     let got = &puts[0];
@@ -86,16 +86,16 @@ async fn a_variables_save_on_a_scope_changed_since_is_refused() {
     let s = live_with(config_for(&dss));
     let (_, got) = read(&s).await;
     d.state.lock().unwrap()["local"] = json!({"date_arrete": "changée ailleurs"});
-    let (status, text) = put(&s, r#"{"date_arrete": "x"}"#, &got["local"]).await;
-    assert!(status == StatusCode::CONFLICT && d.puts.lock().unwrap().is_empty(), "status {status}: {text}, want a refusal and nothing written");
+    let (ok, text) = put(&s, r#"{"date_arrete": "x"}"#, &got["local"]).await;
+    assert!(!ok && d.puts.lock().unwrap().is_empty(), "status {ok}: {text}, want a refusal and nothing written");
 }
 
 #[tokio::test]
 async fn a_variables_save_with_broken_json_names_the_line() {
     let (dss, _) = variables_dss().await;
     let s = live_with(config_for(&dss));
-    let (status, text) = put(&s, "{\n \"a\": ,\n}", &json!("{}")).await;
-    assert!(status == StatusCode::BAD_REQUEST && text.to_string().contains("ligne 2"), "status {status}: {text}");
+    let (ok, text) = put(&s, "{\n \"a\": ,\n}", &json!("{}")).await;
+    assert!(!ok && text.to_string().contains("ligne 2"), "status {ok}: {text}");
 }
 
 #[test]

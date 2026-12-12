@@ -8,7 +8,6 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 
-use reqwest::StatusCode;
 use serde::Serialize;
 
 use super::flow::read_graph;
@@ -60,8 +59,8 @@ pub(crate) struct ExportResponse {
     pub notes: Vec<String>,
 }
 
-fn refused<T>(status: StatusCode, error: impl Into<String>) -> Answer<T> {
-    Err((status, ErrorResponse { error: error.into(), hint: String::new() }))
+fn refused<T>(error: impl Into<String>) -> Answer<T> {
+    Err(ErrorResponse { error: error.into(), hint: String::new() })
 }
 
 impl Server {
@@ -70,12 +69,12 @@ impl Server {
     /// folder per project and per format.
     pub(crate) async fn doc_export(&self, instance: &str, project: &str, format: &str) -> Answer<ExportResponse> {
         let Some(root) = self.exports.0.lock().unwrap().dir.clone() else {
-            return refused(StatusCode::SERVICE_UNAVAILABLE, tr("no export folder is configured for this server", "aucun dossier d'export n'est configuré pour ce serveur"));
+            return refused(tr("no export folder is configured for this server", "aucun dossier d'export n'est configuré pour ce serveur"));
         };
         if format != "html" && format != "markdown" {
-            return refused(StatusCode::BAD_REQUEST, format!("format {format:?} inconnu"));
+            return refused(format!("format {format:?} inconnu"));
         }
-        let client = self.client(instance).map_err(|e| (StatusCode::BAD_REQUEST, ErrorResponse { error: format!("{e:#}"), hint: String::new() }))?;
+        let client = self.client(instance).map_err(|e| ErrorResponse { error: format!("{e:#}"), hint: String::new() })?;
         let instance = client.instance().name.clone();
 
         // Read again rather than taken from the flow's cache: the document needs
@@ -121,7 +120,7 @@ impl Server {
 
         // One folder per format, so that exporting one never removes another.
         let dir = root.join(safe_name(project)).join(format);
-        let written = write_export(&dir, &files).or_else(|e| refused(StatusCode::INTERNAL_SERVER_ERROR, tr(format!("cannot write: {e}"), format!("écriture impossible : {e}"))))?;
+        let written = write_export(&dir, &files).or_else(|e| refused(tr(format!("cannot write: {e}"), format!("écriture impossible : {e}"))))?;
         let dir = dir.to_string_lossy().into_owned();
         let mut kept = self.exports.0.lock().unwrap();
         kept.written.extend(written.iter().cloned());
@@ -137,13 +136,13 @@ impl Server {
     pub(crate) fn doc_open(&self, path: &str) -> Answer<()> {
         let kept = self.exports.0.lock().unwrap();
         if !kept.written.contains(path) {
-            return refused(StatusCode::FORBIDDEN, tr("this file was not written by an export of this session", "ce fichier n'a pas été écrit par un export de cette session"));
+            return refused(tr("this file was not written by an export of this session", "ce fichier n'a pas été écrit par un export de cette session"));
         }
         let Some(open) = kept.opener else {
-            return refused(StatusCode::SERVICE_UNAVAILABLE, tr("this server does not open files", "ce serveur n'ouvre pas de fichiers"));
+            return refused(tr("this server does not open files", "ce serveur n'ouvre pas de fichiers"));
         };
         drop(kept);
-        open(path).or_else(|e| refused(StatusCode::INTERNAL_SERVER_ERROR, tr(format!("cannot open: {e:#}"), format!("ouverture impossible : {e:#}"))))
+        open(path).or_else(|e| refused(tr(format!("cannot open: {e:#}"), format!("ouverture impossible : {e:#}"))))
     }
 }
 

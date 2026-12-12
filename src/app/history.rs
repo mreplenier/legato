@@ -70,7 +70,7 @@ impl History {
         let (s, i, p, k, n, t) = (server.clone(), instance.to_string(), project.to_string(), kind.to_string(), name.to_string(), recipe_type.to_string());
         let read = Task::spawn(ctx, async move {
             let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-            s.object_history(&client, &p, &k, &n, &t).await.map_err(|(_, e)| e.said())
+            s.object_history(&client, &p, &k, &n, &t).await.map_err(|e| e.said())
         });
         History {
             instance: instance.into(),
@@ -98,7 +98,7 @@ impl History {
         let (from, to, files) = (from.to_string(), to.to_string(), h.files.clone());
         let task = Task::spawn(ctx, async move {
             let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-            history_diff(&client, &p, &k, &n, &t, &from, &to, &files).await.map_err(|(_, e)| e.error)
+            history_diff(&client, &p, &k, &n, &t, &from, &to, &files).await.map_err(|e| e.error)
         });
         self.patch = Patch::Reading(label, task, ctx.input(|i| i.time));
         self.scroll = Vec2::ZERO;

@@ -170,7 +170,7 @@ impl Console {
     /// with the reason it cannot name one.
     pub fn query_table(&mut self, server: &Server, ctx: &egui::Context, instance: &str, project: &str, name: &str) {
         let (s, i, p, n) = (server.clone(), instance.to_string(), project.to_string(), name.to_string());
-        self.table = Some((name.into(), Task::spawn(ctx, async move { s.console_table(&i, &p, &n).await.map_err(|(_, e)| e.said()) })));
+        self.table = Some((name.into(), Task::spawn(ctx, async move { s.console_table(&i, &p, &n).await.map_err(|e| e.said()) })));
     }
 
     /// Escape, when nothing is typed in: the history, then the result, then
@@ -288,7 +288,7 @@ impl Console {
             }
         }
         let (s, i, pr, c, sql) = (server.clone(), instance.to_string(), project.to_string(), self.connection(), self.pinned.0.clone());
-        let send = move |_, unbounded, writes| async move { s.run_console(&i, &pr, &c, &sql, unbounded, writes).await.map_err(|(_, e)| run::refused(e)) };
+        let send = move |_, unbounded, writes| async move { s.run_console(&i, &pr, &c, &sql, unbounded, writes).await.map_err(|e| run::refused(e)) };
         let Some(note) = self.run.tick(ctx, false, false, &self.pinned.0, send) else { return };
         self.note = note;
         // It ran — rows or a failure — so it is worth finding again. A

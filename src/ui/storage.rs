@@ -6,7 +6,6 @@
 use crate::i18n::tr;
 use std::collections::HashSet;
 
-use reqwest::StatusCode;
 use serde::Serialize;
 
 use super::datasets::dataset_read_only;
@@ -34,8 +33,8 @@ pub(crate) struct StorageResultResponse {
     pub done: usize,
 }
 
-fn said<T>(status: StatusCode, error: String) -> Answer<T> {
-    Err((status, ErrorResponse { error, hint: String::new() }))
+fn said<T>(error: String) -> Answer<T> {
+    Err(ErrorResponse { error, hint: String::new() })
 }
 
 impl Server {
@@ -53,7 +52,7 @@ impl Server {
         let (graph, defs, instance) = read.await.map_err(failed)?;
         let plan = match storage::plan_storage(&graph, &defs, objects, edits, &instance) {
             Ok(p) => p,
-            Err(e) => return said(StatusCode::BAD_REQUEST, format!("{e:#}")),
+            Err(e) => return said(format!("{e:#}")),
         };
         let reason = dataset_read_only(client.instance()).unwrap_or_default();
         Ok(StoragePlanResponse { plan, editable: reason.is_empty(), reason })
@@ -62,7 +61,7 @@ impl Server {
     /// Writes what a plan named, each name checked against the flow.
     pub(crate) async fn apply_storage(&self, client: &Client, project: &str, writes: &[StorageWrite]) -> Answer<StorageResultResponse> {
         if let Some(reason) = dataset_read_only(client.instance()) {
-            return said(StatusCode::FORBIDDEN, reason);
+            return said(reason);
         }
         let graph = within(300, self.graph_for(client, project)).await.map_err(failed)?;
         // What is written is one of this project's own datasets, whatever
@@ -72,10 +71,10 @@ impl Server {
         let mut seen = HashSet::new();
         for w in writes {
             if !own.contains(w.name.as_str()) {
-                return said(StatusCode::BAD_REQUEST, tr(format!("{} is not a dataset of this project", w.name), format!("{} n'est pas un dataset de ce projet", w.name)));
+                return said(tr(format!("{} is not a dataset of this project", w.name), format!("{} n'est pas un dataset de ce projet", w.name)));
             }
             if !seen.insert(&w.name) || w.fields.is_empty() {
-                return said(StatusCode::BAD_REQUEST, tr(format!("{}: empty or duplicate write", w.name), format!("{} : écriture vide ou en double", w.name)));
+                return said(tr(format!("{}: empty or duplicate write", w.name), format!("{} : écriture vide ou en double", w.name)));
             }
         }
 

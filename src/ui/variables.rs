@@ -11,7 +11,6 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::Instant;
 
-use reqwest::StatusCode;
 use serde::Serialize;
 
 use super::history::{Answer, failed};
@@ -173,10 +172,10 @@ impl Server {
     /// changed in DSS since the panel read it: overwriting it would revert a
     /// change nobody on this side has seen.
     pub(crate) async fn save_variables(&self, client: &Client, project: &str, standard: Option<String>, local: Option<String>, base: &HashMap<String, String>) -> Answer<VariablesResponse> {
-        let said = |status, error: String| Err((status, ErrorResponse { error, hint: String::new() }));
+        let said = |error: String| Err(ErrorResponse { error, hint: String::new() });
         let (can_standard, can_local, reason) = editability(client.instance());
         if (standard.is_some() && !can_standard) || (local.is_some() && !can_local) {
-            return said(StatusCode::FORBIDDEN, reason);
+            return said(reason);
         }
         // Parsed before anything is read: a typo is the typist's to fix, and
         // it costs DSS nothing to say so.
@@ -185,10 +184,10 @@ impl Server {
             let Some(text) = text else { continue };
             let parsed = match vars::parse_scope(text) {
                 Ok(p) => p,
-                Err(e) => return said(StatusCode::BAD_REQUEST, tr(format!("{}: {e:#}", scope_word(scope)), format!("Variables {} : {e:#}", scope_word(scope).trim_start_matches("variables ")))),
+                Err(e) => return said(tr(format!("{}: {e:#}", scope_word(scope)), format!("Variables {} : {e:#}", scope_word(scope).trim_start_matches("variables ")))),
             };
             if !base.contains_key(scope) {
-                return said(StatusCode::BAD_REQUEST, tr(format!("scope {scope} sent without the version read"), format!("portée {scope} envoyée sans la version lue")));
+                return said(tr(format!("scope {scope} sent without the version read"), format!("portée {scope} envoyée sans la version lue")));
             }
             edits.push((scope, parsed));
         }
@@ -232,7 +231,7 @@ impl Server {
                 }
                 Ok(resp)
             }
-            Ok(Err(conflict)) => Err((StatusCode::CONFLICT, conflict)),
+            Ok(Err(conflict)) => Err(conflict),
             Err(e) => Err(failed(e)),
         }
     }

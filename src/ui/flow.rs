@@ -618,7 +618,7 @@ impl std::fmt::Display for Forbidden {
 impl std::error::Error for Forbidden {}
 
 /// A request that names something the flow cannot build: the caller's
-/// mistake, answered 400 rather than as DSS failing.
+/// mistake, told apart from DSS failing.
 #[derive(Debug)]
 pub(crate) struct Refusal(pub anyhow::Error);
 

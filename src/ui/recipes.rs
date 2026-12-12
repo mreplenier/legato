@@ -4,7 +4,6 @@
 use crate::i18n::tr;
 use std::collections::{HashMap, HashSet};
 
-use reqwest::StatusCode;
 use serde::Serialize;
 
 use super::changes::STALE_COUNT;
@@ -326,9 +325,9 @@ impl Server {
     /// Adds and removes a recipe's inputs. The write is the recipe as just
     /// read, with only its inputs block changed.
     pub(crate) async fn change_inputs(&self, client: &Client, project: &str, name: &str, add: &[String], remove: &[String]) -> Answer<InputsResponse> {
-        let refused = |status, error| Err((status, ErrorResponse { error, hint: String::new() }));
+        let refused = |error| Err(ErrorResponse { error, hint: String::new() });
         if let Some(reason) = read_only(client.instance()) {
-            return refused(StatusCode::FORBIDDEN, reason);
+            return refused(reason);
         }
         let work = async {
             // An input read downstream of the recipe would make the flow a
@@ -337,12 +336,12 @@ impl Server {
             if let Ok(graph) = self.graph_for(client, project).await
                 && let Some(lp) = downstream_of(&graph, name, add)
             {
-                return Ok(refused(StatusCode::UNPROCESSABLE_ENTITY, tr(format!("{lp} is downstream of {name}: reading it would make a loop in the flow."), format!("{lp} est en aval de {name} : le lire ferait une boucle dans le flow."))));
+                return Ok(refused(tr(format!("{lp} is downstream of {name}: reading it would make a loop in the flow."), format!("{lp} est en aval de {name} : le lire ferait une boucle dans le flow."))));
             }
             let mut current = client.recipe(project, name).await?;
             let changed = match edit_recipe_inputs(&mut current.recipe, add, remove) {
                 Ok(c) => c,
-                Err(e) => return Ok(refused(StatusCode::UNPROCESSABLE_ENTITY, format!("{e:#}"))),
+                Err(e) => return Ok(refused(format!("{e:#}"))),
             };
             let mut resp = InputsResponse { inputs: recipe_inputs(&current.recipe), notes: vec![] };
             if !changed {

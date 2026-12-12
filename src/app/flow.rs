@@ -1663,7 +1663,7 @@ impl FlowView {
                         if kind == "recipe" {
                             s.rename_recipe(&client, &proj, &name, &t).await.map_err(|e| crate::ui::dss_message(&e))
                         } else {
-                            s.rename_dataset(&client, &proj, &name, &t).await.map(|_| ()).map_err(|(_, e)| e.error)
+                            s.rename_dataset(&client, &proj, &name, &t).await.map(|_| ()).map_err(|e| e.error)
                         }
                     });
                     self.renaming = Some((n.name.clone(), to, task));
@@ -1684,7 +1684,7 @@ impl FlowView {
                     let (s, inst, proj, id) = (server.clone(), self.instance.clone(), self.project.clone(), n.id.clone());
                     let task = Task::spawn(ui.ctx(), async move {
                         let client = s.client(&inst).map_err(|e| format!("{e:#}"))?;
-                        s.change_inputs(&client, &proj, &id, &add, &remove).await.map_err(|(_, e)| e.error)
+                        s.change_inputs(&client, &proj, &id, &add, &remove).await.map_err(|e| e.error)
                     });
                     self.changing = Some((n.name.clone(), what, task));
                 }

@@ -11,7 +11,6 @@ use crate::i18n::tr;
 use std::collections::HashSet;
 use std::time::Instant;
 
-use reqwest::StatusCode;
 use serde::Serialize;
 
 use super::history::Answer;
@@ -81,13 +80,13 @@ impl Server {
         if project.is_empty() {
             return Ok(TourResponse { project: String::new(), steps: vec![open_step()] });
         }
-        let client = self.client(instance).map_err(|e| (StatusCode::BAD_REQUEST, ErrorResponse { error: format!("{e:#}"), hint: String::new() }))?;
+        let client = self.client(instance).map_err(|e| ErrorResponse { error: format!("{e:#}"), hint: String::new() })?;
         let key = project_key(&client, project);
         // The tour starts on a flow already on screen, so its graph is in the
         // cache whatever its age: which object makes a good example does not go
         // stale in a minute the way a build state does.
         let Some(graph) = self.graph_for_names(&key) else {
-            return Err((StatusCode::CONFLICT, ErrorResponse { error: tr("This project's flow is not read yet: open it before the tour.", "Le flow de ce projet n'est pas encore lu : ouvrez-le avant la visite.").into(), hint: String::new() }));
+            return Err(ErrorResponse { error: tr("This project's flow is not read yet: open it before the tour.", "Le flow de ce projet n'est pas encore lu : ouvrez-le avant la visite.").into(), hint: String::new() });
         };
         // The schemas are read with the flow and kept a minute; past that they are
         // read again, since the column step is the one choice they decide.

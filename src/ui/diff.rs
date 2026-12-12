@@ -10,7 +10,6 @@
 
 use crate::i18n::tr;
 
-use reqwest::StatusCode;
 use serde::Serialize;
 
 use super::history::{Answer, failed};
@@ -73,7 +72,7 @@ impl Server {
         let (h, t) = (here.instance().name.clone(), there.instance().name.clone());
         match within(60, scenariodiff::compare_scenario(here, there, project, id, self.diff_options())).await {
             Ok(d) => Ok(Verdict { summary: d.summary(&h, &t), diff: d, here: h, there: t }),
-            Err(e) if is_not_found(&e) => Err((StatusCode::NOT_FOUND, ErrorResponse { error: tr(format!("scenario {id} cannot be found on {t}"), format!("le scénario {id} est introuvable sur {t}")), hint: String::new() })),
+            Err(e) if is_not_found(&e) => Err(ErrorResponse { error: tr(format!("scenario {id} cannot be found on {t}"), format!("le scénario {id} est introuvable sur {t}")), hint: String::new() }),
             Err(e) => Err(failed(e)),
         }
     }
@@ -90,7 +89,7 @@ impl Server {
             // The instance that could not be read is named: "the project does not
             // exist on prod" is the most common answer here, and it is an answer.
             let b = b.map_err(|e| match is_not_found(&e) {
-                true => (StatusCode::NOT_FOUND, ErrorResponse { error: tr(format!("project {project} cannot be found on {}", there.instance().name), format!("le projet {project} est introuvable sur {}", there.instance().name)), hint: String::new() }),
+                true => ErrorResponse { error: tr(format!("project {project} cannot be found on {}", there.instance().name), format!("le projet {project} est introuvable sur {}", there.instance().name)), hint: String::new() },
                 false => failed(e),
             })?;
             let opts = self.diff_options();

@@ -169,7 +169,7 @@ impl ZonePanel {
         let (s, i, p, ids, color) = (server.clone(), instance.to_string(), project.to_string(), self.editable(), self.chosen.clone());
         self.saving = Some(Task::spawn(ctx, async move {
             let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-            s.edit_zones(&client, &p, &ids, &name, &color).await.map_err(|(_, e)| e.said())
+            s.edit_zones(&client, &p, &ids, &name, &color).await.map_err(|e| e.said())
         }));
     }
 
@@ -198,7 +198,7 @@ impl ZonePanel {
         let (s, i, p) = (server.clone(), instance.to_string(), project.to_string());
         self.deleting = Some(Task::spawn(ctx, async move {
             let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-            s.delete_zones(&client, &p, &ids).await.map_err(|(_, e)| e.said())
+            s.delete_zones(&client, &p, &ids).await.map_err(|e| e.said())
         }));
     }
 

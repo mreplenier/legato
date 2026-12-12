@@ -1,7 +1,6 @@
 //! A dataset's settings, and the renames of datasets and recipes.
 
 use crate::i18n::tr;
-use reqwest::StatusCode;
 use serde::Serialize;
 
 use super::history::{Answer, failed};
@@ -87,7 +86,7 @@ impl Server {
     /// Writes a dataset's settings and answers them as DSS then holds them.
     pub(crate) async fn save_dataset(&self, client: &crate::dss::Client, project: &str, name: &str, settings: &DatasetSettings) -> Answer<DatasetResponse> {
         if let Some(reason) = dataset_read_only(client.instance()) {
-            return Err((StatusCode::FORBIDDEN, ErrorResponse { error: reason, hint: String::new() }));
+            return Err(ErrorResponse { error: reason, hint: String::new() });
         }
         within(30, client.save_dataset_settings(project, name, settings)).await.map_err(failed)?;
         // A connection change shows in the flow — it is what a dataset's card
@@ -102,7 +101,7 @@ impl Server {
     /// Renames a dataset and everything that points at it.
     pub(crate) async fn rename_dataset(&self, client: &crate::dss::Client, project: &str, name: &str, new_name: &str) -> Answer<DatasetResponse> {
         if let Some(reason) = dataset_read_only(client.instance()) {
-            return Err((StatusCode::FORBIDDEN, ErrorResponse { error: reason, hint: String::new() }));
+            return Err(ErrorResponse { error: reason, hint: String::new() });
         }
         within(60, client.rename_dataset(project, name, new_name)).await.map_err(failed)?;
         // Every recipe around it has just been rewritten, so nothing cached

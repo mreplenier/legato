@@ -8,7 +8,6 @@
 //! endpoint, and the answer says which one it was and why.
 
 use crate::i18n::tr;
-use reqwest::StatusCode;
 use serde::Serialize;
 
 use super::history::{Answer, failed};
@@ -37,7 +36,7 @@ impl RowsError {
     pub(crate) fn said(&self) -> String {
         match self {
             RowsError::Refused(msg) => msg.clone(),
-            RowsError::Dss(e) => super::failure(e, format!("{e:#}")).1.said(),
+            RowsError::Dss(e) => super::failure(e, format!("{e:#}")).said(),
         }
     }
 }
@@ -248,18 +247,18 @@ impl Server {
     /// How many rows of a dataset pass `filter`, counted in its database.
     pub(crate) async fn dataset_count(&self, client: &Client, project: &str, name: &str, filter: &[FilterTerm]) -> Answer<CountResponse> {
         let src = within(120, self.dataset_source(client, project, name)).await.map_err(failed)?;
-        let refuse = |status, error| Err((status, ErrorResponse { error, hint: String::new() }));
+        let refuse = |error| Err(ErrorResponse { error, hint: String::new() });
         let Some(plan) = &src.plan else {
-            return refuse(StatusCode::UNPROCESSABLE_ENTITY, tr(format!("Count impossible: {}.", src.why), format!("Comptage impossible : {}.", src.why)));
+            return refuse(tr(format!("Count impossible: {}.", src.why), format!("Comptage impossible : {}.", src.why)));
         };
         if let Err(e) = filter_formula(filter, &src.schema) {
-            return refuse(StatusCode::BAD_REQUEST, format!("{e:#}"));
+            return refuse(format!("{e:#}"));
         }
         let (n, sql) = client.table_count(project, plan, filter).await;
         match n {
             Ok(count) => Ok(CountResponse { count, sql }),
             Err(e) if dss::is_forbidden(&e) => Err(failed(e)),
-            Err(e) => Err((StatusCode::BAD_GATEWAY, ErrorResponse { error: tr(format!("The count failed: {}", dss_message(&e)), format!("Le comptage a échoué : {}", dss_message(&e))), hint: sql })),
+            Err(e) => Err(ErrorResponse { error: tr(format!("The count failed: {}", dss_message(&e)), format!("Le comptage a échoué : {}", dss_message(&e))), hint: sql }),
         }
     }
 }

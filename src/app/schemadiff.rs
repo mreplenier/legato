@@ -41,7 +41,7 @@ impl SchemaDiff {
                     Ok((d, summary))
                 }
                 Err(e) if is_not_found(&e) => Err(tr(format!("dataset {n} cannot be found on {t}"), format!("le dataset {n} est introuvable sur {t}"))),
-                Err(e) => Err(failure(&e, format!("{e:#}")).1.said()),
+                Err(e) => Err(failure(&e, format!("{e:#}")).said()),
             }
         });
         SchemaDiff { instance: against.into(), read: Some(read), got: None, stale: false, scroll: Vec2::ZERO }

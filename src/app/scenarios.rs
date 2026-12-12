@@ -505,7 +505,7 @@ impl Panel {
                 let from = models[form.from].0.to_string();
                 form.creating = Some(Task::spawn(ui.ctx(), async move {
                     let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-                    s.create_scenario(&client, &pr, &from, &new_id, &new_id).await.map_err(|(_, e)| e.said())
+                    s.create_scenario(&client, &pr, &from, &new_id, &new_id).await.map_err(|e| e.said())
                 }));
             }
         }
@@ -773,7 +773,7 @@ impl Scenario {
         let (s, i, ctx) = (self.server.clone(), self.instance.clone(), self.ctx.clone());
         tokio::spawn(async move {
             let got = match s.client(&i) {
-                Ok(client) => s.save_scenario(&client, &req).await.map_err(|(_, e)| e.said()),
+                Ok(client) => s.save_scenario(&client, &req).await.map_err(|e| e.said()),
                 Err(e) => Err(format!("{e:#}")),
             };
             if let Err(Err(e)) = tx.send(got) {
@@ -985,7 +985,7 @@ impl Scenario {
                 self.note = None;
                 self.run = Some(Task::spawn(ui.ctx(), async move {
                     let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-                    s.run_scenario(&client, &project, &id).await.map_err(|(_, e)| e.error)
+                    s.run_scenario(&client, &project, &id).await.map_err(|e| e.error)
                 }));
             }
             by += 29.0 + 6.0;

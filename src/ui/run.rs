@@ -14,7 +14,6 @@
 use crate::i18n::tr;
 use std::collections::HashMap;
 
-use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 
 use super::{ErrorResponse, Server, dss_message, failure, within};
@@ -93,16 +92,16 @@ pub(crate) struct RunError {
     pub(crate) place: Option<ErrorPlace>,
 }
 
-/// A run's answer, or why there is none, with the status that classes it.
-pub(crate) type Ran = Result<RunResponse, (StatusCode, RunError)>;
+/// A run's answer, or why there is none.
+pub(crate) type Ran = Result<RunResponse, RunError>;
 
-fn no(status: StatusCode, msg: impl Into<String>) -> (StatusCode, RunError) {
-    (status, RunError { error: msg.into(), hint: String::new(), place: None })
+fn no(msg: impl Into<String>) -> RunError {
+    RunError { error: msg.into(), hint: String::new(), place: None }
 }
 
-fn failed(e: &anyhow::Error) -> (StatusCode, RunError) {
-    let (status, r) = failure(e, format!("{e:#}"));
-    (status, RunError { error: r.error, hint: r.hint, place: None })
+fn failed(e: &anyhow::Error) -> RunError {
+    let r = failure(e, format!("{e:#}"));
+    RunError { error: r.error, hint: r.hint, place: None }
 }
 
 /// A run's text: as typed, and with its variables replaced.
@@ -123,9 +122,8 @@ fn unrunnable(recipe_type: &str) -> Option<String> {
     })
 }
 
-fn missing_values(missing: &[String], what: &str) -> (StatusCode, RunError) {
+fn missing_values(missing: &[String], what: &str) -> RunError {
     no(
-        StatusCode::UNPROCESSABLE_ENTITY,
         {
             let vars = missing.join("}, ${");
             tr(
@@ -145,14 +143,14 @@ impl Server {
         let ran = within(120, async {
             let recipe = client.recipe(project, name).await?;
             if let Some(reason) = unrunnable(recipe.r#type()) {
-                return Ok(Err(no(StatusCode::UNPROCESSABLE_ENTITY, reason)));
+                return Ok(Err(no(reason)));
             }
             let (inputs, outputs) = (recipe_inputs(&recipe.recipe), recipe_outputs(&recipe.recipe));
             let all: Vec<String> = inputs.iter().chain(&outputs).cloned().collect();
             let defs = self.definitions_of(client, project, &all).await?;
             let target = match query_target_of(&inputs, &outputs, &defs) {
                 Ok(t) => t,
-                Err(e) => return Ok(Err(no(StatusCode::UNPROCESSABLE_ENTITY, format!("{e:#}")))),
+                Err(e) => return Ok(Err(no(format!("{e:#}")))),
             };
             let vars = self.variable_sources(client, project, false).await?;
             let (text, refs, missing) = substitute(&recipe.payload, &vars.src);
@@ -202,7 +200,7 @@ async fn run_text(
             sent = (0..stmts.len()).collect();
             let (p, writes) = match prepare_script(&stmts, &target.r#type, SAMPLE_LIMIT) {
                 Ok(got) => got,
-                Err(e) => return Err(no(StatusCode::UNPROCESSABLE_ENTITY, format!("{e:#}"))),
+                Err(e) => return Err(no(format!("{e:#}"))),
             };
             wrote = !writes.is_empty();
             // An instance kept read-only is read-only for the warehouse too:
@@ -212,7 +210,6 @@ async fn run_text(
             if wrote && !inst.writable() {
                 let names: Vec<String> = writes.iter().map(|st| format!("{} {}", tr("no.", "n°"), st.index)).collect();
                 return Err(no(
-                    StatusCode::FORBIDDEN,
                     {
                         let (name, role, which) = (&inst.name, inst.role.as_str(), names.join(", "));
                         tr(
@@ -248,7 +245,7 @@ async fn run_text(
         Some(p) => p,
         None => match prepare_query(&text, &target.r#type, SAMPLE_LIMIT) {
             Ok(p) => p,
-            Err(e) => return Err(no(StatusCode::UNPROCESSABLE_ENTITY, format!("{e:#}"))),
+            Err(e) => return Err(no(format!("{e:#}"))),
         },
     };
     if !prepared.bounded && !req.unbounded {
@@ -264,7 +261,7 @@ async fn run_text(
             }
             let msg = dss_message(&e);
             let place = locate_error(&RunText { typed: tt.typed, vars: tt.vars, substituted: tt.text, sql, sent }, &msg);
-            Err((StatusCode::BAD_GATEWAY, RunError { error: tr(format!("The query failed: {msg}"), format!("La requête a échoué : {msg}")), hint: String::new(), place }))
+            Err(RunError { error: tr(format!("The query failed: {msg}"), format!("La requête a échoué : {msg}")), hint: String::new(), place })
         }
     }
 }
@@ -415,15 +412,15 @@ impl Server {
     pub(crate) async fn run_console(&self, instance: &str, project: &str, connection: &str, sql: &str, unbounded: bool, writes: bool) -> Ran {
         let (project, connection) = (project.trim(), connection.trim());
         if project.is_empty() || connection.is_empty() {
-            return Err(no(StatusCode::BAD_REQUEST, tr("project and connection fields required", "champs project et connection requis")));
+            return Err(no(tr("project and connection fields required", "champs project et connection requis")));
         }
         if sql.trim().is_empty() {
-            return Err(no(StatusCode::UNPROCESSABLE_ENTITY, tr("Nothing to run: the text is empty.", "Rien à exécuter : le texte est vide.")));
+            return Err(no(tr("Nothing to run: the text is empty.", "Rien à exécuter : le texte est vide.")));
         }
-        let client = self.client(instance).map_err(|e| no(StatusCode::BAD_REQUEST, format!("{e:#}")))?;
+        let client = self.client(instance).map_err(|e| no(format!("{e:#}")))?;
         let (_, why) = self.console_config();
         if !why.is_empty() {
-            return Err(no(StatusCode::UNPROCESSABLE_ENTITY, why));
+            return Err(no(why));
         }
         // Asked of the client rather than of the settings: it is the client's
         // routing that decides where a query goes, and a console that read the
@@ -431,7 +428,6 @@ impl Server {
         let target = QueryTarget { connection: connection.to_string(), r#type: "Snowflake".into(), ..Default::default() };
         if client.direct_name(&target).is_empty() {
             return Err(no(
-                StatusCode::UNPROCESSABLE_ENTITY,
                 tr(
                     format!("Connection {connection} is not read directly in Snowflake (settings): the console only talks to those."),
                     format!("La connexion {connection} n'est pas lue en direct dans Snowflake (réglages) : la console ne s'adresse qu'à celles-là."),
@@ -443,7 +439,6 @@ impl Server {
             let (text, refs, missing) = substitute(sql, &vars.src);
             if !missing.is_empty() {
                 return Ok(Err(no(
-                    StatusCode::UNPROCESSABLE_ENTITY,
                     {
                         let vars = missing.join("}, ${");
                         tr(
@@ -475,16 +470,16 @@ impl Server {
     /// writing a name that is not one — a dataset defined by a query, a table
     /// that needs a variable this window cannot read, a connection that is
     /// not read directly.
-    pub(crate) async fn console_table(&self, instance: &str, project: &str, name: &str) -> Result<ConsoleTable, (StatusCode, ErrorResponse)> {
-        let said = |status, error: String| (status, ErrorResponse { error, hint: String::new() });
+    pub(crate) async fn console_table(&self, instance: &str, project: &str, name: &str) -> Result<ConsoleTable, ErrorResponse> {
+        let said = |error: String| ErrorResponse { error, hint: String::new() };
         let (project, name) = (project.trim(), name.trim());
         if project.is_empty() || name.is_empty() {
-            return Err(said(StatusCode::BAD_REQUEST, tr("project and name parameters required", "paramètres project et name requis").into()));
+            return Err(said(tr("project and name parameters required", "paramètres project et name requis").into()));
         }
-        let client = self.client(instance).map_err(|e| said(StatusCode::BAD_REQUEST, format!("{e:#}")))?;
+        let client = self.client(instance).map_err(|e| said(format!("{e:#}")))?;
         let (cfg, why) = self.console_config();
         if !why.is_empty() {
-            return Err(said(StatusCode::UNPROCESSABLE_ENTITY, why));
+            return Err(said(why));
         }
         let read = within(30, async {
             let defs = self.definitions_of(&client, project, &[name.to_string()]).await?;
@@ -494,13 +489,12 @@ impl Server {
         .await;
         let (defs, vars) = read.map_err(|e| failure(&e, format!("{e:#}")))?;
         let Some(def) = defs.get(name) else {
-            return Err(said(StatusCode::UNPROCESSABLE_ENTITY, tr(format!("The definition of {name} could not be read."), format!("La définition de {name} n'a pas pu être lue."))));
+            return Err(said(tr(format!("The definition of {name} could not be read."), format!("La définition de {name} n'a pas pu être lue."))));
         };
-        let plan = plan_table(def, &vars.src).map_err(|reason| said(StatusCode::UNPROCESSABLE_ENTITY, tr(format!("{name} has no table to query: {reason}."), format!("{name} n'a pas de table à interroger : {reason}."))))?;
+        let plan = plan_table(def, &vars.src).map_err(|reason| said(tr(format!("{name} has no table to query: {reason}."), format!("{name} n'a pas de table à interroger : {reason}."))))?;
         let named = cfg.connections.iter().any(|c| c.trim().eq_ignore_ascii_case(&plan.target.connection));
         if !plan.target.r#type.eq_ignore_ascii_case("Snowflake") || !named {
             return Err(said(
-                StatusCode::UNPROCESSABLE_ENTITY,
                 {
                     let (conn, ty) = (&plan.target.connection, &plan.target.r#type);
                     tr(

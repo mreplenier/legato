@@ -13,7 +13,6 @@
 //! slower one.
 
 use crate::i18n::tr;
-use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 
 use super::datasets::{DatasetResponse, dataset_read_only, saved_response};
@@ -130,12 +129,12 @@ impl Server {
     /// A draft, as looked at, written; `req`'s project and name are not
     /// empty.
     pub(crate) async fn create(&self, client: &Client, req: &CreateRequest) -> Answer<CreateResponse> {
-        let said = |status, error: &str| (status, ErrorResponse { error: error.into(), hint: String::new() });
+        let said = |error: &str| ErrorResponse { error: error.into(), hint: String::new() };
         let (project, name) = (req.project.trim(), req.name.trim());
         // Checked here as well as in the panel, because a request can arrive
         // without one.
         if let Some(reason) = dataset_read_only(client.instance()) {
-            return Err(said(StatusCode::FORBIDDEN, &reason));
+            return Err(said(&reason));
         }
         let key = project_key(client, project);
         let output = NewDataset { name: name.into(), r#type: req.r#type.clone(), storage: req.storage.clone(), managed: false };
@@ -159,7 +158,7 @@ impl Server {
                 resp.kind = "recipe".into();
                 let inputs = unique_non_empty(&req.inputs);
                 if inputs.is_empty() {
-                    return Err(said(StatusCode::BAD_REQUEST, tr("no input: a script is created from what it reads", "aucune entrée : un script se crée à partir de ce qu'il lit")));
+                    return Err(said(tr("no input: a script is created from what it reads", "aucune entrée : un script se crée à partir de ce qu'il lit")));
                 }
                 let derivation = NewDerivation {
                     inputs,
@@ -183,7 +182,7 @@ impl Server {
                 resp.recipe = recipe;
                 resp.reused = req.reuse_output;
             }
-            _ => return Err(said(StatusCode::BAD_REQUEST, tr("kind must be dataset or recipe", "kind doit être dataset ou recipe"))),
+            _ => return Err(said(tr("kind must be dataset or recipe", "kind doit être dataset ou recipe"))),
         }
 
         // Into the zone its inputs are in. Best effort, and after the fact: a
@@ -237,7 +236,7 @@ impl Server {
     /// A dataset's declared schema read against its table, nothing written.
     pub(crate) async fn preview_dataset_schema(&self, client: &Client, project: &str, name: &str) -> Answer<SchemaRefresh> {
         if let Some(reason) = dataset_read_only(client.instance()) {
-            return Err((StatusCode::FORBIDDEN, ErrorResponse { error: reason, hint: String::new() }));
+            return Err(ErrorResponse { error: reason, hint: String::new() });
         }
         let vars = self.table_vars(client, project).await;
         within(60, client.preview_schema(project, name, &vars)).await.map_err(unreadable)
@@ -248,7 +247,7 @@ impl Server {
     /// still holds. Answers the settings as DSS then holds them.
     pub(crate) async fn write_dataset_schema(&self, client: &Client, project: &str, name: &str, token: &str) -> Answer<DatasetResponse> {
         if let Some(reason) = dataset_read_only(client.instance()) {
-            return Err((StatusCode::FORBIDDEN, ErrorResponse { error: reason, hint: String::new() }));
+            return Err(ErrorResponse { error: reason, hint: String::new() });
         }
         let key = project_key(client, project);
         if !token.is_empty() {
@@ -256,7 +255,7 @@ impl Server {
             match within(60, client.replace_schema(project, name, &vars, token)).await {
                 Ok(r) if !r.identical => self.invalidate(&key),
                 Ok(_) => {}
-                Err(e) if e.to_string() == schema_moved() => return Err((StatusCode::CONFLICT, ErrorResponse { error: schema_moved().into(), hint: String::new() })),
+                Err(e) if e.to_string() == schema_moved() => return Err(ErrorResponse { error: schema_moved().into(), hint: String::new() }),
                 Err(e) => return Err(unreadable(e)),
             }
         } else {
@@ -271,6 +270,6 @@ impl Server {
 }
 
 /// A table that could not be read, in DSS's words.
-fn unreadable(e: anyhow::Error) -> (StatusCode, ErrorResponse) {
-    (StatusCode::UNPROCESSABLE_ENTITY, ErrorResponse { error: dss_message(&e), hint: String::new() })
+fn unreadable(e: anyhow::Error) -> ErrorResponse {
+    ErrorResponse { error: dss_message(&e), hint: String::new() }
 }

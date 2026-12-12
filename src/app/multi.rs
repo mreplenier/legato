@@ -144,7 +144,7 @@ impl Multi {
         let (s, i, p, ids) = (server.clone(), instance.to_string(), project.to_string(), self.ids.clone());
         self.asking = Some(Task::spawn(ctx, async move {
             let client = s.client(&i).map_err(|e| format!("{e:#}"))?;
-            s.zone_plan(&client, &p, &zone, &new_zone, &ids).await.map_err(|(_, e)| e.said())
+            s.zone_plan(&client, &p, &zone, &new_zone, &ids).await.map_err(|e| e.said())
         }));
     }
 

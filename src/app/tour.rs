@@ -98,7 +98,7 @@ impl Tour {
     fn load(&mut self, server: &Server, ctx: &egui::Context, flow: Option<(&str, &str)>, at: Option<String>) {
         let (s, i, p) = (server.clone(), flow.map_or("", |f| f.0).to_string(), flow.map_or("", |f| f.1).to_string());
         self.project = flow.map(|(i, p)| (i.to_string(), p.to_string()));
-        self.read = Some((Task::spawn(ctx, async move { s.tour(&i, &p).await.map_err(|(_, e)| e.error) }), at));
+        self.read = Some((Task::spawn(ctx, async move { s.tour(&i, &p).await.map_err(|e| e.error) }), at));
     }
 
     fn step(&self) -> Option<&TourStep> {
