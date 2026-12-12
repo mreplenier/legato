@@ -154,3 +154,16 @@ check these coordinates again before relying on them.
   TARIFICATION/compute_modele_tarif differ between dev and prod
   (`cmd/dku-demo/drift.go`); contrats_enrichis, contrats_par_agence,
   sinistres_scores, portefeuille_tarife have different schemas on prod.
+
+## Memory and latency against the Go client
+
+`serve_bench.py SCALE` runs the Go client's server and `legato serve` in turn
+on the demo with SINISTRES repeated SCALE times, and prints the flow read
+cold, cached and refreshed, the column index and the memory; `memory.sh
+SCALE` opens both windows and prints their resident memory 11 s in, the Go
+one's WebKit processes counted. Both need a release build and the Go client
+built from the `go` tag:
+
+    git worktree add ../dku-go go && (cd ../dku-go && go build -o "$PWD/../legato/target/compare/dku" ./cmd/dku)
+    python3 tools/compare/serve_bench.py 100
+    sh tools/compare/memory.sh 100
