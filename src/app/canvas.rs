@@ -403,7 +403,9 @@ pub fn paint(painter: &egui::Painter, p: &Palette, s: &Scene) {
 fn shown_amount(painter: &egui::Painter, target: f32, now: f64) -> f32 {
     let ctx = painter.ctx();
     let id = painter.layer_id().id.with("flow-amount");
-    let Some((mut from, mut to, mut at)) = ctx.data(|d| d.get_temp::<(f32, f32, f64)>(id)) else {
+    let kept = ctx.data(|d| d.get_temp::<(f32, f32, f64)>(id)).filter(|_| !kit::still());
+    // Under reduced motion the step is taken at once.
+    let Some((mut from, mut to, mut at)) = kept else {
         ctx.data_mut(|d| d.insert_temp(id, (target, target, now)));
         return target;
     };
