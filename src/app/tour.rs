@@ -77,7 +77,7 @@ pub struct Tour {
     from: Option<(Pos2, Option<Rect>)>,
     /// As drawn last frame; none before the first.
     last: Option<(Pos2, Option<Rect>)>,
-    /// When the card first appeared (`fade-in`).
+    /// When the card first appeared.
     appeared: Option<f64>,
     /// The step's object to be framed, once.
     frame: bool,
@@ -314,7 +314,7 @@ impl Tour {
                 Some(k) => tr(format!("{} of {}", k + 1, counted.len()), format!("{} sur {}", k + 1, counted.len())),
                 None => tr("To begin", "Pour commencer").into(),
             };
-            // `font-variant-numeric: tabular-nums`: every digit as wide as 0.
+            // Tabular figures: every digit as wide as 0.
             let font = sans(11.0, 400);
             let zero = painter.layout_no_wrap("0".into(), font.clone(), p.text_faint).size().x;
             let mut cw = 0.0;

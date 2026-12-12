@@ -53,7 +53,7 @@ pub enum Ask {
     Map(String),
 }
 
-/// `min(46vw, 460px)`.
+/// 46 % of the window, 460 px at most.
 fn panel_width(full: f32) -> f32 {
     (full * 0.46).min(460.0)
 }

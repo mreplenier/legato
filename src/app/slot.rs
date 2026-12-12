@@ -15,7 +15,7 @@ use eframe::egui::{self, Rect};
 use super::theme::Palette;
 use crate::ui::Server;
 
-/// What is left to the flow, and the panels' `max-width: calc(100vw - 360px)`.
+/// What is left to the flow, and the panels' greatest width: the window less 360 px.
 const KEEP: f32 = 360.0;
 
 /// One width, and the floor under which it is not taken.

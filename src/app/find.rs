@@ -47,7 +47,7 @@ pub struct Find {
     /// The input to give the focus to, its text selected: 0 the query, 1 the
     /// replacement.
     focus: Option<usize>,
-    /// When the bar last opened: `lint-tip-in` fades it in.
+    /// When the bar last opened: it fades in from there.
     opened_at: f64,
 }
 

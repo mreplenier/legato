@@ -16,15 +16,15 @@ use super::kit::{self, Head};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Kind {
-    /// From an empty seat: `morph-open`, in from 14 px to the right.
+    /// From an empty seat: in from 14 px to the right.
     Open,
     /// To another panel, of another size: the box changes shape, the old
-    /// contents go first (`morph-out`), the new come in late (`morph-in`),
+    /// contents go first, the new come in late,
     /// the head travels.
     Shape,
     /// The same panel with other contents: a crossfade of 170 ms.
     Swap,
-    /// To an empty seat: `seat-close`, the opening backwards.
+    /// To an empty seat: the opening backwards.
     Close,
 }
 
@@ -42,23 +42,23 @@ pub struct Look {
     pub shift: Vec2,
     /// In the panel's own place, before the shift.
     pub clip: Option<Rect>,
-    /// `filter: blur()`, in points.
+    /// The blur, in points.
     pub blur: f32,
 }
 
 pub const STILL: Look = Look { opacity: 1.0, shift: Vec2::ZERO, clip: None, blur: 0.0 };
 
-/// `morph-out`: 4 px of blur as the picture fades out.
+/// Leaving: 4 px of blur as the picture fades out.
 pub fn out(opacity: f32) -> f32 {
     4.0 * (1.0 - opacity)
 }
 
-/// `morph-in`, `morph-open`, `rise`, `console-up`: out of 8 px as it fades in.
+/// Arriving, opening, rising: out of 8 px as it fades in.
 pub fn into(opacity: f32) -> f32 {
     8.0 * (1.0 - opacity)
 }
 
-/// A `pop`'s blur: `morph-out` on the picture leaving, `morph-in` on the
+/// A `pop`'s blur: the leaving one on the picture leaving, the arriving one on the
 /// one arriving — the island leaves on the way out and comes back on the
 /// way back.
 pub fn pop_blur(closing: bool, island: bool, opacity: f32) -> f32 {
@@ -137,7 +137,7 @@ impl Morph {
         }
     }
 
-    /// `seat-title` and `seat-kind`: the badge and the name of the panel
+    /// The badge and the name of the panel
     /// left travel to where the new one writes them, each picture as wide
     /// as the group, the old fading out as the new fades in.
     pub fn heads(&self, ui: &Ui, old: &Head, new: &Head) {
@@ -218,7 +218,7 @@ pub struct Painted {
     layer: egui::LayerId,
     start: ShapeIdx,
     look: Look,
-    /// The picture's box (the transition group's `overflow: clip`), before
+    /// The picture's box, which clips it, before
     /// the shift.
     clip: Rect,
     /// Drawn sharp and whole, then blurred and faded as one picture: faded

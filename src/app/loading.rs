@@ -41,7 +41,7 @@ pub(crate) struct Loading {
     pub open: bool,
 }
 
-/// `data-state`.
+/// The box's state.
 #[derive(Clone, Copy, PartialEq)]
 enum State {
     Running,
@@ -195,7 +195,7 @@ impl Loading {
             State::Done => (p.ok, 1.0),
             _ => (p.warn, 1.0),
         };
-        // `stroke-dasharray` moves over `DUR`.
+        // The arc's length moves over `DUR`.
         let share = ui.ctx().animate_value_with_time(ui.scope_id().with("loading-arc"), share, kit::dur());
         // Under reduced motion an arc of unknown length stands still.
         let indeterminate = indeterminate && !kit::still();
@@ -279,7 +279,7 @@ impl Loading {
             }
             y += row.height();
         }
-        // Outside the box too (`inside: "#loading"`): its own click toggles.
+        // Outside the box too: its own click toggles.
         if resp.clicked_elsewhere() && ui.input(|i| i.pointer.interact_pos()).is_some_and(|q| !at.contains(q)) {
             self.open = false;
         }
@@ -323,7 +323,7 @@ fn ring(painter: &egui::Painter, c: egui::Pos2, radius: f32, width: f32, track: 
     let from = -std::f32::consts::FRAC_PI_2 + start;
     let n = (48.0 * share).ceil().max(2.0) as usize;
     let pts: Vec<egui::Pos2> = (0..=n).map(|k| from + std::f32::consts::TAU * share * k as f32 / n as f32).map(|a| c + vec2(a.cos(), a.sin()) * radius).collect();
-    // `stroke-linecap: round`.
+    // Round ends.
     if share < 1.0 {
         for e in [pts[0], pts[pts.len() - 1]] {
             painter.circle_filled(e, width / 2.0, arc);

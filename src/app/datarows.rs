@@ -799,7 +799,7 @@ enum Count {
     Failed,
 }
 
-/// `flex-wrap: wrap` from (`x`, `top`) in `w`, 6 px apart either way:
+/// Items wrapped from (`x`, `top`) in `w`, 6 px apart either way:
 /// items are (basis, grow, height), each line's room left shared by grow
 /// and its items centred on it. Answers their places and where it ends.
 fn flex(x: f32, top: f32, w: f32, items: &[(f32, f32, f32)]) -> (Vec<Rect>, f32) {

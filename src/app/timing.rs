@@ -17,7 +17,7 @@ use super::views::{Ask, Pop, ramp};
 use crate::ui::Server;
 use crate::ui::timing::TimingResponse;
 
-/// `line-height: 1.45` and `1.5` at 12 px.
+/// Lines 1.45 and 1.5 apart at 12 px.
 const LINE: f32 = 12.0 * 1.45;
 const LINE_15: f32 = 12.0 * 1.5;
 

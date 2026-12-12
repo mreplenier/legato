@@ -310,8 +310,8 @@ fn table(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, view: Rect, d:
     painter.hline(corner.x_range(), corner.bottom() - 0.5, Stroke::new(1.0, p.border));
 }
 
-/// A cell's lines cut to its max width, `cw` a character's, as
-/// `text-overflow: ellipsis` has them.
+/// A cell's lines cut to its max width, `cw` a character's, with an
+/// ellipsis.
 fn clip(v: &str, cw: f32) -> String {
     v.split('\n').map(|l| clip_chars(l, (CELL_MAX / cw) as usize)).collect::<Vec<_>>().join("\n")
 }

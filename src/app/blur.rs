@@ -1,4 +1,4 @@
-//! `filter: blur()`, natively. egui has no blur, so a picture to blur is
+//! Blur, natively. egui has no blur, so a picture to blur is
 //! tessellated as egui would draw it, rendered by egui's own renderer into a
 //! texture of its own, blurred there in two Gaussian passes (across, then
 //! down, `blur(n)` being a deviation of n px), and put back in its layer as

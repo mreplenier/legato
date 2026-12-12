@@ -13,7 +13,7 @@ use super::scenarios::paint;
 use super::theme::{Palette, sans};
 use crate::dss::scenariomap::{MapNode, ScenarioMap};
 
-/// `line-height: 1.45` at 12 px.
+/// Lines 1.45 apart at 12 px.
 const LINE: f32 = 12.0 * 1.45;
 /// The SVG's own margin around the layout.
 const PAD: f32 = 16.0;
@@ -122,7 +122,7 @@ impl Map {
         let at = |n: &MapNode| Rect::from_min_size(pos2(n.x as f32 + PAD, n.y as f32 + PAD) * k, vec2(n.w as f32, n.h as f32) * k);
         let picked = self.picked.as_ref().and_then(|id| m.nodes.iter().find(|n| &n.id == id));
         if self.reveal {
-            // `scrollIntoView({ block: "nearest", inline: "nearest" })`.
+            // Scrolled just enough to bring it into sight.
             if let Some(n) = picked {
                 let r = at(n);
                 for (lo, hi, s, room) in [(r.left(), r.right(), &mut self.scroll.x, inner.width()), (r.top(), r.bottom(), &mut self.scroll.y, inner.height())] {

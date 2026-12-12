@@ -14,7 +14,7 @@ use crate::dss::storage::{StorageEdit, StorageFieldSummary, StorageResult, Stora
 use crate::ui::Server;
 use crate::ui::storage::{StoragePlanResponse, StorageResultResponse};
 
-/// `min(48vw, 560px)`, its height its contents'.
+/// 48 % of the window, 560 px at most, its height its contents'.
 const WIDTH: f32 = 560.0;
 /// `PLAN_DELAY`: a pause in the typing, not every keystroke.
 const PLAN_DELAY: f64 = 0.28;

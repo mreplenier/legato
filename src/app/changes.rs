@@ -19,7 +19,7 @@ use crate::dss::timeline::ObjectChange;
 use crate::ui::Server;
 use crate::ui::changes::ChangesResponse;
 
-/// `line-height: 1.45` at 12 px and 11 px, `1.5` at 12 px.
+/// Lines 1.45 apart at 12 px and 11 px, 1.5 at 12 px.
 const LINE: f32 = 12.0 * 1.45;
 const LINE_2XS: f32 = 11.0 * 1.45;
 const LINE_15: f32 = 12.0 * 1.5;
@@ -395,7 +395,7 @@ impl Changes {
             let folded = objs.len() > SESSION_ROWS + 1 && !self.expanded.contains(&i);
             let rows = if folded { SESSION_ROWS } else { objs.len() };
             let h = 4.0 + 22.0 + 2.0 + 24.0 * rows as f32 + if folded { 22.0 } else { 0.0 } + 6.0;
-            // `tl-flash`: from the accent's wash, over 900 ms.
+            // A flash from the accent's wash, over 900 ms.
             if let Some((_, since)) = self.flash.filter(|f| f.0 == i) {
                 let t = kit::progress(ui, now, since, 0.0, 0.9, kit::ease);
                 if t >= 1.0 {

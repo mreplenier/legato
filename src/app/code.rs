@@ -507,8 +507,8 @@ impl CodeField {
         if was != (self.caret, self.anchor, self.steps, self.extra.len(), self.text.len()) {
             self.blink_since = now;
         }
-        // `mc-blink`: lit for the first half of 1.06 s, from the last change;
-        // several carets stand lit under reduced motion (`animation: none`).
+        // The carets blink: lit for the first half of 1.06 s, from the last change;
+        // several carets stand lit under reduced motion.
         let lit = (super::kit::still() && !self.extra.is_empty()) || ((now - self.blink_since) / 0.53) as u64 % 2 == 0;
 
         // Within the text's extent, and the caret in sight after a move.
@@ -725,7 +725,7 @@ impl CodeField {
         let anchor = pos2(x, rect.top() + PAD_TOP + line as f32 * lh - self.scroll.y + lh);
         let layer = egui::LayerId::new(egui::Order::Tooltip, ui.scope_id().with("lint-tip"));
         let mut painter = ui.ctx().layer_painter(layer);
-        // `lint-tip-in`.
+        // The tip fades in.
         let since = *self.tip_since.get_or_insert(now);
         painter.multiply_opacity(super::kit::progress(ui, now, since, 0.0, super::kit::DUR, super::kit::ease));
         let max_w = 420.0f32.min(ui.ctx().content_rect().width() - 16.0) - 8.0 - 14.0;

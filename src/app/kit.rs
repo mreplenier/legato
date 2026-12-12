@@ -16,7 +16,7 @@ pub const TOPBAR_H: f32 = 47.0;
 
 /// What hovers, toggles and small entrances take.
 pub const DUR: f32 = 0.13;
-/// The body's `letter-spacing: -0.006em`, inherited by all its text as the
+/// The body's letter spacing, -0.006 em, shared by all its text as the
 /// length it is at 13 px: what decides where a long line wraps.
 pub const TRACK: f32 = -0.006 * 13.0;
 /// What the seat takes to change shape.
@@ -189,7 +189,7 @@ pub fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
 /// hover's and then the focus's over `DUR`, its words `pad` in from its
 /// edges (the border included). Disabled,
 /// its words are faint and nothing changes under the pointer. Several lines
-/// are written `line` apart, as `line-height` has them.
+/// are written `line` apart.
 #[allow(clippy::too_many_arguments)]
 pub fn input(ui: &mut Ui, painter: &egui::Painter, p: &Palette, r: Rect, id: egui::Id, text: &mut String, hint: &str, font: egui::FontId, pad: Vec2, enabled: bool, line: Option<f32>) -> Response {
     field(ui, painter, p, r, id, text, hint, font, pad, enabled, line, false)
@@ -951,7 +951,7 @@ pub fn select_width(painter: &egui::Painter, p: &Palette, options: &[&str], pad:
 /// `w`. Answers where it ends.
 pub fn note(painter: &egui::Painter, p: &Palette, left: f32, top: f32, w: f32, text: &str, warn: bool) -> f32 {
     let color = if warn { p.warn } else { p.text_faint };
-    // `white-space: normal`: a database's line breaks are spaces here.
+    // A database's line breaks are spaces here.
     let text = unbreakable(&text.split_whitespace().collect::<Vec<_>>().join(" "));
     let mut job = egui::text::LayoutJob::single_section(text, egui::TextFormat { font_id: sans(12.0, 400), color, line_height: Some(18.0), extra_letter_spacing: TRACK, ..Default::default() });
     job.wrap.max_width = w - 28.0;

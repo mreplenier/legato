@@ -27,7 +27,7 @@ pub struct Places {
 }
 
 impl Places {
-    /// `arrive({ home: true })`.
+    /// Home.
     pub fn home(&mut self, now: f64) {
         if self.list.get(self.at) != Some(&Place::Home) {
             self.add(now, Place::Home, false);

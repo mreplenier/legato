@@ -17,7 +17,7 @@ use super::theme::Palette;
 use super::timing::Timing;
 use crate::ui::Server;
 
-/// `min(46vw, 460px)`.
+/// 46 % of the window, 460 px at most.
 pub fn panel_width(full: f32) -> f32 {
     (full * 0.46).min(460.0)
 }
@@ -90,7 +90,7 @@ impl Pop {
         if !self.open && self.pop.is_none() {
             return false;
         }
-        // `max-height: 66vh`, the height travelling after a new answer.
+        // Two thirds of the window at most, the height travelling after a new answer.
         let mut h = self.height.min(full.height() * 0.66);
         if let Some((from, since)) = self.grow {
             let g = ((now - since) as f32 / d).min(1.0);

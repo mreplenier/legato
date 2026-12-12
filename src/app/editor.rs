@@ -76,7 +76,7 @@ pub(crate) struct Editor {
     settings: Option<Settings>,
     /// The title turned into its field.
     title_edit: Option<(String, bool)>,
-    /// The view to show once the recipe is read (`settings: true`).
+    /// The view to show once the recipe is read: the settings.
     pub open_on: Option<usize>,
     settings_saving: Option<Task<Result<RecipeResponse, String>>>,
     /// A rename asked for while code was unsaved: it waits on the save.

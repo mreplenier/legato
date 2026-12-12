@@ -205,7 +205,7 @@ impl Shortcuts {
         let pic = motion::painted(ui.ctx(), layer, Look { opacity: rise, blur: motion::into(rise), ..motion::STILL }, full);
         painter.multiply_opacity(pic.fade());
 
-        // `columns: 2 300px`, 28 apart, in 6 16 16.
+        // Two columns of 300 px, 28 apart, in 6 16 16.
         let w = 900f32.min(full.width() - 32.0);
         let inner_w = w - 2.0 - 32.0;
         let cols = if inner_w >= 2.0 * 300.0 + 28.0 { 2 } else { 1 };
@@ -245,7 +245,7 @@ impl Shortcuts {
                     .map(|(keys, what)| {
                         let (at, kh) = lay_keys(keys);
                         let g = painter.layout_job(dd_job(tr(what[0], what[1]), p.text_dim));
-                        // `align-items: baseline`: the key's text sits a hair lower.
+                        // On the baseline: the key's text sits a hair lower.
                         // Lines of 18.85: the galley's own height is rounded to pixels.
                         let h = (g.rows.len() as f32 * LINE).max(0.8 + kh);
                         (at, g, h)
@@ -254,7 +254,7 @@ impl Shortcuts {
             })
             .collect();
         let group_h: Vec<f32> = rows.iter().map(|r| 12.0 + 12.0 * 1.45 + 6.0 + r.iter().map(|x| x.2 + 8.0).sum::<f32>()).collect();
-        // `column-fill: balance`: groups in order, cut where the taller
+        // Balanced columns: groups in order, cut where the taller
         // column is the shortest.
         let total: f32 = group_h.iter().sum();
         let split = if cols == 1 {

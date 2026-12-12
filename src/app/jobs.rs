@@ -588,7 +588,7 @@ impl Jobs {
                 // Under reduced motion a whole ring, at half strength, still.
                 ui.painter().circle_stroke(c, 3.75, Stroke::new(1.5, color.gamma_multiply(0.5)));
             } else {
-                // `jobs-spin`: a turn every 0.7 s.
+                // A turn every 0.7 s.
                 let a0 = ui.input(|i| i.time) as f32 / 0.7 * std::f32::consts::TAU;
                 let pts: Vec<_> = (0..=18).map(|k| a0 + k as f32 / 18.0 * std::f32::consts::TAU * 0.75).map(|a| c + vec2(a.cos(), a.sin()) * 3.75).collect();
                 ui.painter().add(egui::Shape::line(pts, Stroke::new(1.5, color.gamma_multiply(0.9))));
@@ -762,7 +762,7 @@ impl Jobs {
 
     /// One build in detail, on the left — how far, of what,
     /// why it failed, and its steps in the order the flow puts them, each
-    /// a way to its object. `morph-open-left` when it opens; it closes at
+    /// a way to its object. It opens from the left; it closes at
     /// once.
     #[allow(clippy::too_many_arguments)]
     pub fn job_panel(&mut self, ui: &mut egui::Ui, server: &Server, p: &Palette, full: Rect, flow: Option<&FlowResponse>, project: &str, name: &impl Fn(&str) -> String) -> (Option<Pick>, Option<String>) {
@@ -857,8 +857,8 @@ impl Jobs {
                     y += 11.0 * 1.45;
                 }
                 // Opened on its end, which explains it; lines
-                // as written, the box scrolled both ways (`overflow: auto`,
-                // Maj+molette across).
+                // as written, the box scrolled both ways
+                // (Maj+molette across).
                 if let Some(log) = f.map(|f| &f.log).filter(|l| !l.is_empty()) {
                     y += 4.0 + 4.0;
                     let pitch = 11.0 * 1.5;
@@ -972,7 +972,7 @@ impl Jobs {
                     // writes — a way to it when the flow holds it.
                     Row::Act(a, indented) => {
                         let label = if a.target.is_empty() { a.id.clone() } else { name(&a.target) };
-                        // Under a stage, `padding-left: 9px` after the rule
+                        // Under a stage, 9 px after the rule
                         // in place of the row's 5.
                         let left = if *indented { x + 7.0 + 1.0 + 9.0 } else { x + 5.0 };
                         let names = inspector::soft_wrap(&lp, &label, &sans(12.0, 400), x + w - left - 6.0 - 7.0 - 5.0);

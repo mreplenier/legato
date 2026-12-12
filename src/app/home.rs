@@ -30,7 +30,7 @@ pub(crate) struct Home {
     /// The row Enter opens, moved by the arrows; none until there is a query.
     cursor: Option<usize>,
     by_modified: bool,
-    /// When the screen was shown: `home-in`'s clock.
+    /// When the screen was shown: its fade's clock.
     shown_at: f64,
     /// The screen left, as it was last painted: the home screen fades in
     /// over it, its ground with it.
@@ -128,9 +128,9 @@ impl Home {
             self.title_fills = self.title() != self.seen_title();
             self.keep_seen(server);
         }
-        // `home-fill`: what the listing adds fades in where its room was kept.
+        // What the listing adds fades in where its room was kept.
         let fill = self.filled.map_or(1.0, |t| kit::progress(ui, now, t, 0.0, 0.36, kit::ease));
-        // `home-in`: the screen comes up 4 px as it fades in.
+        // The screen comes up 4 px as it fades in.
         let shown = kit::progress(ui, now, self.shown_at, 0.0, kit::DUR, kit::ease);
         let full = ui.max_rect();
         if shown >= 1.0 {
@@ -477,7 +477,7 @@ impl Home {
     }
 }
 
-/// The mark in `r` at `scale`, come in from `shown_at` (`hm-draw`, `hm-pop`).
+/// The mark in `r` at `scale`, come in from `shown_at`.
 fn paint_mark(ui: &mut egui::Ui, p: &Palette, m: &mut Mark, shown_at: f64, r: Rect, scale: f32) {
     let painter = ui.painter().clone();
     let now = ui.input(|i| i.time);
@@ -487,7 +487,7 @@ fn paint_mark(ui: &mut egui::Ui, p: &Palette, m: &mut Mark, shown_at: f64, r: Re
     let over = hover.and_then(|h| cards().find(|&(l, j)| card_rect(l, j).contains(h)));
     m.step(now, over);
 
-    // Edges first, drawn in from the left a layer at a time (`hm-draw`).
+    // Edges first, drawn in from the left a layer at a time.
     let mut k = 0;
     for (i, pairs) in MARK_LINKS.iter().enumerate() {
         let x1 = i as f32 * COL + CARD_W;
@@ -518,7 +518,7 @@ fn paint_mark(ui: &mut egui::Ui, p: &Palette, m: &mut Mark, shown_at: f64, r: Re
             }
         }
     }
-    // `hm-pop`: each layer rises 5 px and grows from 0.96 as it fades in.
+    // Each layer rises 5 px and grows from 0.96 as it fades in.
     let mut k = 0;
     for (i, (kind, names)) in MARK.iter().enumerate() {
         let e = if kit::still() { 1.0 } else { kit::progress(ui, now, shown_at, i as f32 * 0.09, 0.3, kit::ease) };
@@ -555,7 +555,7 @@ fn paint_mark(ui: &mut egui::Ui, p: &Palette, m: &mut Mark, shown_at: f64, r: Re
 /// the mark opening out a little as it goes.
 pub struct Loader {
     mark: Mark,
-    /// When the mark came in (its `hm-pop`), and when the title (and, from
+    /// When the mark came in, and when the title (and, from
     /// nothing, the mark) starts fading in.
     shown_at: f64,
     since: f64,

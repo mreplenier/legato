@@ -172,7 +172,7 @@ const MONO_EXT: &[u8] = include_bytes!("fonts/JetBrainsMono-latin-ext.ttf");
 /// tighter than the 14 px design scaled up.
 const SANS_OPSZ: [u16; 3] = [14, 24, 32];
 
-/// Inter at `weight` (the nearest of those registered), as `font-weight` says,
+/// Inter at `weight` (the nearest of those registered),
 /// in the optical size nearest to `size`.
 pub fn sans(size: f32, weight: u16) -> FontId {
     let opsz = nearest(&SANS_OPSZ, size.clamp(14.0, 32.0).round() as u16);

@@ -19,7 +19,7 @@ use crate::dss::sampleprofile::ColumnProfile;
 const LINE: f32 = 12.0 * 1.45;
 /// A column's type and figures: 11 px, 1.45 apart.
 const SMALL: f32 = 11.0 * 1.45;
-/// `max-width` of a cell's content.
+/// The widest a cell's content may be.
 const CELL_MAX: f32 = 360.0;
 
 pub struct Sample {
@@ -351,7 +351,7 @@ impl Sample {
                     cw_max = cw_max.max(text_w(&c.r#type, sans(11.0, 450)));
                 }
                 if let Some(f) = &figs[j] {
-                    // `tabular-nums`: every digit as wide as the widest.
+                    // Tabular figures: every digit as wide as the widest.
                     cw_max = cw_max.max(text_w(&f.replace(|c: char| c.is_ascii_digit(), "0"), sans(11.0, 450)));
                 }
                 let widest = s.rows.iter().map(|r| r.get(j).map_or(0, |v| v.split('\n').map(|l| l.chars().count()).max().unwrap_or(0))).max().unwrap_or(0);
@@ -680,7 +680,7 @@ fn rounding(r: Rect, bar: Rect) -> egui::CornerRadius {
     egui::CornerRadius { nw: c(l), sw: c(l), ne: c(rt), se: c(rt) }
 }
 
-/// A cell's text cut where its 360 px end, as `text-overflow: ellipsis`.
+/// A cell's text cut where its 360 px end, with an ellipsis.
 pub(crate) fn clip_chars(t: &str, max: usize) -> String {
     if t.chars().count() <= max {
         return t.into();

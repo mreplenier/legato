@@ -836,7 +836,7 @@ impl App {
         let max = (full.width() - 32.0).min(460.0) - 26.0;
         let g = ui.painter().layout(text.clone(), font, p.text, max);
         let size = g.size() + vec2(26.0, 18.0);
-        // `toast-in`: up 6 px and in over `DUR`.
+        // Up 6 px and in over `DUR`.
         let shown = kit::progress(ui, now, *at, 0.0, kit::DUR, kit::ease);
         let r = Rect::from_min_size(pos2(full.center().x - size.x / 2.0, full.bottom() - 22.0 - size.y + 6.0 * (1.0 - shown)), size);
         let mut painter = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, ui.scope_id().with("toast")));

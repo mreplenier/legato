@@ -165,7 +165,7 @@ impl SchemaDiff {
             let nw = ng.size().x;
             rows.galley(pos2(name_x, mid - ng.size().y / 2.0), ng, p.text);
             if let Some(g) = moved {
-                // A flex item of its own: its words at the top of its own
+                // A box of its own: its words at the top of its own
                 // 11 px line, not on the row's middle.
                 let h = g.size().y;
                 rows.galley(pos2(name_x + nw + 10.0, row.top() + (11.0 * 1.55 - h) / 2.0), g, p.warn);

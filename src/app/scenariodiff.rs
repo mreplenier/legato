@@ -19,7 +19,7 @@ use crate::dss::scenariodiff::{FieldDiff, PartDiff, ScenarioDiff, ScriptDiff};
 use crate::ui::Server;
 use crate::ui::diff::Verdict;
 
-/// `line-height: 1.45` at 12 px and 11 px, `1.55` in a code box.
+/// Lines 1.45 apart at 12 px and 11 px, 1.55 in a code box.
 const LINE: f32 = 12.0 * 1.45;
 const LINE_2XS: f32 = 11.0 * 1.45;
 const CODE: f32 = 12.0 * 1.55;
@@ -475,7 +475,7 @@ fn clip(painter: &egui::Painter, text: &str, font: FontId, room: f32) -> String 
     super::canvas::truncate(text, room.max(0.0), |t| painter.layout_no_wrap(t.into(), font.clone(), Color32::WHITE).size().x)
 }
 
-/// Text placed by its baseline, as a flex row aligns it; answers its right.
+/// Text placed by its baseline, as a row aligns it; answers its right.
 fn at_baseline(painter: &egui::Painter, at: Pos2, text: &str, font: FontId, color: Color32) -> f32 {
     if text.is_empty() {
         return at.x;

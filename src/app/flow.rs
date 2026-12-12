@@ -3495,7 +3495,7 @@ impl FlowView {
                         self.walk(&flow, key);
                     }
                 }
-                // `showChanges({ toggle: true })`.
+                // The changes, toggled.
                 egui::Key::H => {
                     self.views.press(2, server, &ctx, &self.instance, &self.project);
                 }

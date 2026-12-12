@@ -17,7 +17,7 @@ use crate::ui::flow::{ColumnsResponse, FlowNode, FlowResponse};
 /// the top bar.
 pub const WIDTH: f32 = 310.0;
 const PAD: f32 = 13.0;
-/// `line-height: 1.45` at 12 px.
+/// Lines 1.45 apart at 12 px.
 const LINE: f32 = 12.0 * 1.45;
 
 /// What the inspector reads besides the flow, when it has been read.
@@ -99,7 +99,7 @@ pub fn ui(ui: &mut egui::Ui, p: &Palette, f: &FlowResponse, n: &FlowNode, extra:
     let panel = rect(full);
     kit::surface(&ui.painter_at(full), panel, kit::RADIUS_LG, p);
     let _ = ui.interact(panel, ui.scope_id().with("inspector"), Sense::click_and_drag());
-    // `overflow-y: auto`, the last resort: on a window too short for the
+    // Scrolling, the last resort: on a window too short for the
     // fields, the columns' floor and the foot, the whole panel scrolls by
     // what does not fit — measured as it is drawn, the frame drawn again
     // when that changes rather than shown wrong once.
@@ -179,7 +179,7 @@ pub fn ui(ui: &mut egui::Ui, p: &Palette, f: &FlowResponse, n: &FlowNode, extra:
         asked = asked.or(ask);
     }
     // The columns' floor, about six rows, then a spacer, which as a
-    // flex item gives up its 11 px before anything overflows.
+    // spacer gives up its 11 px before anything overflows.
     let listed = n.kind == "dataset" && n.foreign.is_empty();
     let foot = inner.bottom() - bottom;
     let spare = room.height() - ((y - inner.top()) + if listed { 12.0 + 164.0 } else { 0.0 } + foot);
@@ -818,7 +818,7 @@ pub fn zone_select(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, sele
     picked
 }
 
-/// The three ways to build the object, `flex: 1` each, the widest
+/// The three ways to build the object, sharing the width, the widest
 /// word taking what it needs; the widest build arms before it runs, and a
 /// note under them says what the last one did.
 #[allow(clippy::too_many_arguments)]
@@ -871,7 +871,7 @@ fn build(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, x: f32, w: f32
 pub fn build_row(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, x: f32, w: f32, row: f32, labels: [&str; 3], armed: Option<usize>, enabled: bool) -> Option<usize> {
     let need: Vec<f32> = labels.iter().map(|l| 1.0 + 6.0 + painter.layout_no_wrap(l.to_string(), sans(12.0, 450), p.text_dim).size().x + 6.0 + 1.0).collect();
     let room = w - 4.0 * 2.0;
-    // flex: 1 1 0 with a floor at the content: what does not fit its share
+    // Equal shares with a floor at the content: what does not fit its share
     // keeps its size, the others split the rest.
     let fixed: Vec<bool> = need.iter().map(|&n| n > room / 3.0).collect();
     let taken: f32 = need.iter().zip(&fixed).filter(|(_, f)| **f).map(|(n, _)| n).sum();

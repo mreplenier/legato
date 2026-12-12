@@ -19,7 +19,7 @@ use crate::dss::diff::{DIFF_CHANGED, DIFF_ONLY_HERE, DIFF_ONLY_THERE, DIFF_SAME,
 use crate::ui::Server;
 use crate::ui::diff::DiffResponse;
 
-/// `line-height: 1.45` at 12 px, the body's, and `1.5`.
+/// Lines 1.45 apart at 12 px, the body's, and 1.5.
 const LINE: f32 = 12.0 * 1.45;
 const LINE_15: f32 = 12.0 * 1.5;
 

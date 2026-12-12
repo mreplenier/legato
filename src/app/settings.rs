@@ -32,7 +32,7 @@ const TABS: [(Icon, &str, &str); 6] = [
     (Icon::TabStorage, "Storage", "Stockage"),
 ];
 
-/// `line-height: 1.45` at 12 px, and at 13 px.
+/// Lines 1.45 apart at 12 px, and at 13 px.
 const LINE: f32 = 12.0 * 1.45;
 const LINE_SM: f32 = 13.0 * 1.45;
 
@@ -142,7 +142,7 @@ struct Card {
     insecure: bool,
     key: Secret,
     vars: String,
-    /// Added in this form (`data-new`).
+    /// Added in this form.
     fresh: bool,
     test: Option<Task<TestResult>>,
 }
@@ -180,7 +180,7 @@ struct Form {
     sf_connections: String,
     sf_token: Secret,
     sf_test: Option<Task<Answer<SnowflakeTest>>>,
-    /// Some field changed since the render (`data-dirty`).
+    /// Some field changed since it was drawn.
     touched: bool,
 }
 
@@ -451,7 +451,7 @@ impl Settings {
                 Look { opacity: e, shift: vec2(0.0, -10.0 * (1.0 - e)), clip: None, blur: motion::into(e) }
             } else {
                 // The sheet's picture pinned to the box's top left
-                // (`object-position: left top`), clipped to it.
+                // (at its top left), clipped to it.
                 let shift = if morphing { boxed.min - card.min } else { vec2(0.0, 0.0) };
                 Look { opacity: card_a, shift, clip: morphing.then(|| Rect::from_min_size(card.min, boxed.size()).shrink(1.0)), blur: motion::pop_blur(matches!(self.pop, Some((false, _))), false, card_a) }
             };
@@ -601,7 +601,7 @@ impl Settings {
         if let Some((text, tone)) = &self.status {
             let font = sans(12.0, 400);
             let room = cancel_r.left() - 8.0 - (foot.left() + 13.0);
-            // `white-space: nowrap`: a server's line breaks are spaces.
+            // A server's line breaks are spaces.
             let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
             let text = super::canvas::truncate(&text, room, |s| painter.layout_no_wrap(s.into(), font.clone(), p.text).size().x);
             painter.text(pos2(foot.left() + 13.0, mid), Align2::LEFT_CENTER, text, font, tone_color(p, *tone));
@@ -1032,7 +1032,7 @@ fn card_ui(ui: &mut Ui, server: &Server, painter: &egui::Painter, p: &Palette, x
     let bottom = iy + 11.0 + 1.0;
 
     // Under what was drawn over it, in the places kept at the start: the
-    // card's ground and edge, the role's colour down the left (`data-role`).
+    // card's ground and edge, the role's colour down the left.
     let r = Rect::from_min_max(pos2(x, y), pos2(x + w, bottom));
     painter.set(ground, egui::Shape::Vec(vec![egui::Shape::rect_filled(r, kit::RADIUS, p.bg_panel), egui::Shape::rect_stroke(r, kit::RADIUS, Stroke::new(1.0, p.border), egui::StrokeKind::Inside)]));
     let tint = match c.role.as_str() {

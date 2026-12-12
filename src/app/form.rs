@@ -8,7 +8,7 @@ use eframe::egui::{self, Align2, Rect, Sense, Stroke, pos2, vec2};
 use super::kit;
 use super::theme::{Palette, mono, sans};
 
-/// `line-height: 1.45` at 12 px.
+/// Lines 1.45 apart at 12 px.
 pub const LINE: f32 = 12.0 * 1.45;
 
 /// Small capitals, and a count beside them.

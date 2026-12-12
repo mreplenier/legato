@@ -253,7 +253,7 @@ impl PaletteState {
         }
 
         let mut painter = ui.ctx().layer_painter(layer);
-        // The scrim fading in over `DUR`, and the box 14 vh down.
+        // The scrim fading in over `DUR`, and the box 14 % of the window down.
         if self.open {
             painter.rect_filled(full, 0.0, kit::scrim(p).gamma_multiply(kit::progress(ui, now, self.since, 0.0, kit::DUR, kit::ease)));
         }

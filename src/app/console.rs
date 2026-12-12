@@ -223,7 +223,7 @@ impl Console {
         } else if let Some(t) = self.draft_due {
             ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(t - now));
         }
-        // `console-up` and `console-down`: 14 px and transparent to in place,
+        // Up and down: 14 px and transparent to in place,
         // and back, over `DUR_MORPH`, through 8 px of blur.
         let t = kit::ease_morph(((now - self.since) as f32 / kit::DUR_MORPH).clamp(0.0, 1.0));
         if t < 1.0 {

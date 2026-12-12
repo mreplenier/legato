@@ -96,7 +96,7 @@ pub(crate) struct Dataset {
     /// The title turned into its field, with what is
     /// typed in it; true the first frame, to focus and select it.
     title_edit: Option<(String, bool)>,
-    /// The view to show once the settings are read (`data: true`).
+    /// The view to show once the settings are read: the data.
     pub open_on: Option<usize>,
 }
 
@@ -848,7 +848,7 @@ fn refresh_row(lp: &egui::Painter, p: &Palette, row: Rect, c: &crate::dss::schem
         lp.rect_filled(row, 0.0, t);
     }
     let mid = row.top() + 3.0 + LINE / 2.0;
-    // `padding: 3px 6px`, the mark 1ch wide, the li's 10 px gap.
+    // 3 px by 6 of padding, the mark a character wide, a 10 px gap.
     let x = row.left() + 6.0;
     let font = mono(12.0, 400);
     let ch = lp.layout_no_wrap("0".into(), font.clone(), p.text).size().x;
