@@ -246,6 +246,7 @@ fn new_server(cfg: Config) -> Result<ui::Server> {
     let srv = ui::Server::new(cfg, open_store())?;
     if let Some(dir) = cache_dir() {
         srv.keep_histories_in(dir.join("legato").join("history"));
+        srv.keep_flows_in(dir.join("legato").join("flows"));
     }
     srv.keep_prefs_in(config::dir().join("ui.json"));
     if let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) {

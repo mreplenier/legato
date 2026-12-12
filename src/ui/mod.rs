@@ -85,6 +85,7 @@ pub struct Inner {
     lists: listing::Listings,
     exports: docexport::Exports,
     hist: history::Histories,
+    kept: flow::KeptFlows,
 }
 
 struct Configured {
@@ -122,6 +123,7 @@ impl Server {
             lists: Default::default(),
             exports: Default::default(),
             hist: Default::default(),
+            kept: Default::default(),
         })))
     }
 

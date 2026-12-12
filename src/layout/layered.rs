@@ -149,7 +149,8 @@ fn is_false(b: &bool) -> bool {
 
 /// A laid-out edge, from the source's right edge to the target's left edge,
 /// through any virtual nodes; the renderer turns it into a spline.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, serde::Deserialize)]
+#[serde(default)]
 pub struct Edge {
     pub from: String,
     pub to: String,
@@ -163,7 +164,8 @@ pub struct Edge {
 }
 
 /// Everything running from one zone to another, drawn once.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, serde::Deserialize)]
+#[serde(default)]
 pub struct ZoneLink {
     /// Zone IDs, "" for the default zone.
     pub from: String,
@@ -176,7 +178,8 @@ pub struct ZoneLink {
 /// An object of another zone drawn again inside a zone whose recipes read or
 /// write it, so that a recipe's inputs are beside it. Not an object: `of` is
 /// the one it stands for.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, serde::Deserialize)]
+#[serde(default)]
 pub struct Proxy {
     pub id: String,
     pub of: String,
@@ -213,7 +216,8 @@ pub struct LayoutResult {
 /// One flow zone's box, in the nodes' coordinate space, with what it holds —
 /// pulled back far enough a zone is drawn as a card and the counts are all
 /// that is left to say about it.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, serde::Deserialize)]
+#[serde(default)]
 pub struct ZoneBox {
     /// "" for the objects DSS puts in no zone.
     pub id: String,

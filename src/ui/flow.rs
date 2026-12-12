@@ -4,11 +4,12 @@
 
 use crate::i18n::tr;
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::sync::Arc;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use anyhow::{Result, anyhow};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::{CACHE_TTL, Server, elapsed_ms, now_rfc3339, project_key, within};
 use crate::config::Instance;
@@ -35,8 +36,8 @@ pub(crate) struct CachedColumns {
 
 /// A laid-out node plus the metadata the renderer needs for its label, colour
 /// and detail panel.
-#[derive(Serialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct FlowNode {
     pub id: String,
     pub name: String,
@@ -74,8 +75,8 @@ fn is_zero(n: &i64) -> bool {
 }
 
 /// The complete payload for one project's flow.
-#[derive(Serialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct FlowResponse {
     pub project_key: String,
     pub instance: String,
@@ -100,6 +101,7 @@ pub struct FlowResponse {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub proxies: Vec<layout::Proxy>,
     /// What a zone's colour is picked from when it is edited.
+    #[serde(skip_deserializing)]
     pub zone_palette: Vec<&'static str>,
     /// Surfaced in the UI: they make the tool's speed legible and give an
     /// immediate sense of a flow's size.
@@ -107,8 +109,8 @@ pub struct FlowResponse {
 }
 
 /// The flow's size and what the layout cost.
-#[derive(Serialize, Clone, Debug, Default)]
-#[serde(rename_all = "camelCase")]
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct FlowStats {
     pub node_count: usize,
     pub edge_count: usize,
@@ -312,6 +314,7 @@ impl Server {
         let graph = Arc::new(graph);
         let resp = Arc::new(build_flow_response(&graph, &instance, fetch_ms, &lane_names, vec![]));
         s.store_flow(&key, resp.clone(), Instant::now(), graph.clone(), lanes_sig);
+        s.keep_flow(&key, &client.instance().url, resp.clone());
         // The listing the types came from carries every schema: the column
         // index is kept now, so the request for it right after is a cache hit
         // rather than a second reading of the same listing.
@@ -326,6 +329,69 @@ impl Server {
         // not aged.
         s.fill_history(&key, client, project, graph);
         Ok(resp)
+    }
+}
+
+// ---- the flow kept between sessions ----
+//
+// Reading a project's flow is a wait on DSS — 0.5 to 0.8 s for the largest
+// projects of a real instance, of which the layout is 40 ms. The last flow
+// read is kept on disk, so that opening a project shows it at once while it
+// is read again: the window says it is being read, and the fresh flow takes
+// its place.
+
+/// The flows' folder: one file per instance and project.
+#[derive(Default)]
+pub(crate) struct KeptFlows(Mutex<Option<PathBuf>>);
+
+/// A flow as kept: with the address it was read from, since an instance name
+/// is a label and can be pointed elsewhere.
+#[derive(Serialize, Deserialize)]
+struct KeptFlow {
+    url: String,
+    flow: FlowResponse,
+}
+
+impl Server {
+    /// Where the flows are kept; nowhere until it is said.
+    pub fn keep_flows_in(&self, dir: PathBuf) {
+        *self.kept.0.lock().unwrap() = Some(dir);
+    }
+
+    fn kept_file(&self, key: &str) -> Option<PathBuf> {
+        let dir = self.kept.0.lock().unwrap().clone()?;
+        let (instance, project) = key.split_once('/').unwrap_or((key, ""));
+        Some(dir.join(super::safe_name(instance)).join(format!("{}.json.gz", super::safe_name(project))))
+    }
+
+    /// Writes `flow` aside, off the caller's thread.
+    fn keep_flow(&self, key: &str, url: &str, flow: Arc<FlowResponse>) {
+        let Some(path) = self.kept_file(key) else { return };
+        let (key, url) = (key.to_string(), url.to_string());
+        tokio::task::spawn_blocking(move || {
+            if let Err(e) = super::history::write_stored(&path, &KeptFlow { url, flow: (*flow).clone() }) {
+                crate::journal!("ui: flow of {key} not kept: {e:#}");
+            }
+        });
+    }
+
+    /// The flow last read of `project`, as it was then; `None` when none was
+    /// kept, or it was read from another address than the instance's now.
+    pub(crate) fn kept_flow(&self, client: &Client, project: &str) -> Option<FlowResponse> {
+        let path = self.kept_file(&project_key(client, project))?;
+        let kept: KeptFlow = match super::history::read_stored(&path) {
+            Ok(k) => k,
+            Err(e) => {
+                if e.kind() != std::io::ErrorKind::NotFound {
+                    crate::journal!("ui: kept flow of {project} unreadable: {e}");
+                }
+                return None;
+            }
+        };
+        let mut flow = (kept.url == client.instance().url).then_some(kept.flow)?;
+        flow.zone_palette = dss::zones::zone_palette();
+        flow.stats.cached = true;
+        Some(flow)
     }
 }
 

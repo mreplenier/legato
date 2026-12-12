@@ -21,6 +21,10 @@ pub(crate) struct FlowView {
     pub instance: String,
     pub project: String,
     read: Task<Result<Arc<FlowResponse>, String>>,
+    /// The flow of the last session, read from disk while DSS is asked.
+    kept: Option<Task<Option<Arc<FlowResponse>>>>,
+    /// The flow on screen is that one, and the reading is not in yet.
+    provisional: bool,
     flow: Option<Arc<FlowResponse>>,
     labels: (Vec<Labels>, Vec<Labels>),
     /// The names given to the lanes' colours, read with each
@@ -343,6 +347,8 @@ impl FlowView {
         let instance = server.client(instance).map(|c| c.instance().name.clone()).unwrap_or_else(|_| instance.to_string());
         FlowView {
             read: read(server, ctx, &instance, project, false),
+            kept: Some(read_kept(server, ctx, &instance, project)),
+            provisional: false,
             instance,
             project: project.to_string(),
             flow: None,
@@ -628,13 +634,29 @@ impl FlowView {
             if let Some((label, state)) = &self.col_track {
                 local.push(super::loading::Local { id: "column-lineage", label, state: state.clone() });
             }
+            if self.provisional {
+                local.push(super::loading::Local { id: "flow", label: tr("The flow, read again", "Le flow, relu"), state: None });
+            }
             l.tick(server, ui.ctx(), &self.instance, &self.project, &local);
+        }
+        // The last session's flow, at once, unless the reading is in first:
+        // the loading box says it is being read again until it is.
+        if let Some(got) = self.kept.as_mut().and_then(|t| t.ready()) {
+            let got = got.take();
+            self.kept = None;
+            if let Some(f) = got.filter(|_| self.flow.is_none()) {
+                self.provisional = true;
+                self.loading = Some(super::loading::Loading::start(server, ui.ctx(), &self.instance, &self.project));
+                self.lane_names = server.lane_names(&self.instance, &self.project);
+                self.adopt(ui.ctx(), p, f);
+            }
         }
         if let Some(got) = self.read.ready() {
             match got {
                 Ok(f) => {
                     if self.whole.as_ref().is_none_or(|old| !Arc::ptr_eq(old, f)) {
                         let f = f.clone();
+                        self.provisional = false;
                         // A flow read again keeps what was selected, by id:
                         // a finished build or a reload changes states, not
                         // what one was looking at, which stays where it was
@@ -679,7 +701,9 @@ impl FlowView {
                         self.scenarios.load(server, ui.ctx(), &self.instance, &self.project);
                     }
                 }
-                Err(e) if self.flow.is_none() => {
+                // A flow that cannot be read again is not shown as if it
+                // had been: the last session's is not what DSS holds now.
+                Err(e) if self.flow.is_none() || self.provisional => {
                     let e = e.clone();
                     return self.failed(ui, server, p, &e);
                 }
@@ -3717,6 +3741,15 @@ fn read_columns(server: &Server, ctx: &egui::Context, instance: &str, project: &
     Task::spawn(ctx, async move {
         let client = server.client(&instance).map_err(|e| format!("{e:#}"))?;
         server.columns(&client, &project, false).await.map_err(|e| format!("{e:#}"))
+    })
+}
+
+/// The project's flow as the last session read it, off this thread.
+fn read_kept(server: &Server, ctx: &egui::Context, instance: &str, project: &str) -> Task<Option<Arc<FlowResponse>>> {
+    let (server, instance, project) = (server.clone(), instance.to_string(), project.to_string());
+    Task::spawn(ctx, async move {
+        let client = server.client(&instance).ok()?;
+        tokio::task::spawn_blocking(move || server.kept_flow(&client, &project)).await.ok().flatten().map(Arc::new)
     })
 }
 
