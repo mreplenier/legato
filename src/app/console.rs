@@ -857,7 +857,7 @@ mod tests {
     }
 
     #[test]
-    fn dates_read_as_the_page_writes_them() {
+    fn dates_read_as_written_before() {
         assert!(when(0).contains("janv.") || when(0).contains("déc."));
     }
 }

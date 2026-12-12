@@ -259,7 +259,7 @@ pub fn human(ms: i64) -> String {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn durations_read_as_the_page_writes_them() {
+    fn durations_read_as_written_before() {
         assert_eq!(super::human(0), "");
         assert_eq!(super::human(850), "850 ms");
         assert_eq!(super::human(12_345), "12.3 s");

@@ -324,7 +324,7 @@ mod tests {
     }
 
     #[test]
-    fn sql_is_coloured_as_the_page_colours_it() {
+    fn sql_is_coloured_as_before() {
         let got = classes("SELECT \"a\", '${x}' -- c\nFROM t WHERE n = 1.5", "sql_query");
         assert_eq!(
             got,

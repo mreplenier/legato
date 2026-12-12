@@ -514,7 +514,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn durations_read_as_the_page_writes_them() {
+    fn durations_read_as_written_before() {
         assert_eq!(human_ms(16), "16 ms");
         assert_eq!(human_ms(1530), "1.5 s");
     }
