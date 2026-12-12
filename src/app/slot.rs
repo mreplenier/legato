@@ -1,10 +1,10 @@
-//! slot.js: widths pulled by hand from a panel's left edge. The seat's, for
+//! Widths pulled by hand from a panel's left edge. The seat's, for
 //! the panels there that carry code — the recipe editor, a dataset's
 //! settings, the variables, a scenario showing code — one width for them
-//! all, as the page keeps it in `--slot-w`: whoever widens the editor wants
+//! all: whoever widens the editor wants
 //! the settings wide too. And the reference recipe's, laid beside the seat
-//! (`--ref-w`): it holds one recipe to read, and the two would not both fit
-//! at the editor's. Remembered under the page's keys; a double click on the
+//! — it holds one recipe to read, and the two would not both fit
+//! at the editor's. Remembered in ui.json; a double click on the
 //! edge gives the panel its own width back.
 
 use crate::i18n::tr;
@@ -41,8 +41,8 @@ pub fn load(server: &Server) {
     }
 }
 
-/// The seat's `var(--slot-w, default)`. The panel bounds it by its
-/// `max-width`, as the page leaves it to the stylesheet.
+/// The seat's width, pulled or `default`. The panel bounds it by its
+/// own greatest width.
 pub fn width(default: f32) -> f32 {
     SEAT.get(default)
 }
@@ -60,14 +60,14 @@ pub fn reference_grip(ui: &mut egui::Ui, p: &Palette, server: &Server, panel: Re
 }
 
 impl Width {
-    /// `var(--…-w, default)`: the width pulled, or the panel's own.
+    /// The width pulled, or the panel's own.
     pub fn get(&self, default: f32) -> f32 {
         let pulled = f32::from_bits(self.pulled.load(Ordering::Relaxed));
         if pulled > 0.0 { pulled } else { default }
     }
 
-    /// `.slot-grip` on `panel`'s left edge, inside its border: the run
-    /// sheet's pill (`.run-grip-v`) over 10 px of hold. Pulled, the panel
+    /// The grip on `panel`'s left edge, inside its border: the run
+    /// sheet's pill over 10 px of hold. Pulled, the panel
     /// follows the pointer from its right edge, between its floor and `max`,
     /// and is remembered when let go.
     fn pull(&self, ui: &mut egui::Ui, p: &Palette, server: &Server, panel: Rect, max: f32) {

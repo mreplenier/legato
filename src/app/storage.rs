@@ -1,4 +1,4 @@
-//! Changing where several datasets live, as storage.js has it in the seat:
+//! Changing where several datasets live in the seat:
 //! a field per address part the set carries, with the values it takes now;
 //! every pause in the typing asks the server what the edits would do,
 //! dataset by dataset, and the button writes what the plan named.
@@ -14,19 +14,19 @@ use crate::dss::storage::{StorageEdit, StorageFieldSummary, StorageResult, Stora
 use crate::ui::Server;
 use crate::ui::storage::{StoragePlanResponse, StorageResultResponse};
 
-/// `.storage`: `min(48vw, 560px)`, its height its contents'.
+/// `min(48vw, 560px)`, its height its contents'.
 const WIDTH: f32 = 560.0;
 /// `PLAN_DELAY`: a pause in the typing, not every keystroke.
 const PLAN_DELAY: f64 = 0.28;
-/// The later `.storage` rule of app.css (the inspector's storage block)
-/// lands on this panel too: 11 px of padding, a 7 px gap between head,
+/// The storage block's padding and gaps
+/// on this panel: 11 px of padding, a 7 px gap between head,
 /// body and foot.
 const PAD: f32 = 1.0 + 11.0;
 const GAP: f32 = 7.0;
-/// A line holding a mono run: Chrome's line box grows a pixel.
+/// A line holding a mono run: its line box grows a pixel.
 const MONO_LINE: f32 = LINE + 1.0;
 
-/// `.save-state`'s classes.
+/// The save state's looks.
 #[derive(Clone, Copy, PartialEq)]
 enum State {
     Plain,
@@ -74,7 +74,7 @@ pub(crate) enum Ask {
 }
 
 impl StoragePanel {
-    /// `openStorageFor`: the panel on the datasets of a selection.
+    /// The panel on the datasets of a selection.
     pub fn open(server: &Server, ctx: &egui::Context, instance: &str, project: &str, refs: Vec<String>) -> StoragePanel {
         let title = format!("{} {}", refs.len(), tr("objects", "objets"));
         let mut s = StoragePanel {
@@ -100,7 +100,7 @@ impl StoragePanel {
         s
     }
 
-    /// `toggleStorageTarget`, Maj+clic while the panel is open. Answers
+    /// Maj+clic while the panel is open. Answers
     /// whether anything is left.
     pub fn toggle(&mut self, server: &Server, ctx: &egui::Context, instance: &str, project: &str, id: &str) -> bool {
         match self.refs.iter().position(|r| r == id) {
@@ -113,7 +113,7 @@ impl StoragePanel {
         !self.refs.is_empty()
     }
 
-    /// `addStorageTargets`, Maj+glisser.
+    /// Maj+glisser.
     pub fn add(&mut self, server: &Server, ctx: &egui::Context, instance: &str, project: &str, ids: &[String]) {
         let before = self.refs.len();
         for id in ids {
@@ -264,7 +264,7 @@ impl StoragePanel {
         let _ = ui.interact(panel, ui.scope_id().with("storage-panel"), Sense::click_and_drag());
         let inner = panel.shrink(PAD);
 
-        // `.editor-head`: the badge, the title, the state, the cross.
+        // The badge, the title, the state, the cross.
         let head = Rect::from_min_size(inner.min, vec2(inner.width(), 44.0));
         painter.hline(inner.x_range(), head.bottom() + 0.5, Stroke::new(1.0, p.border));
         let row = head.top() + 22.0;
@@ -297,7 +297,7 @@ impl StoragePanel {
             self.head(&painter, p, full).paint(&painter);
         }
 
-        // `.editor-foot`: the note, and the button.
+        // The note, and the button.
         let foot = Rect::from_min_max(pos2(inner.left(), inner.bottom() - 46.0), inner.max);
         painter.hline(inner.x_range(), foot.top() + 0.5, Stroke::new(1.0, p.border));
         let changing = self.held.as_ref().map_or(0, |h| h.plan.changing.len());
@@ -319,14 +319,14 @@ impl StoragePanel {
         let g = ui.interact(go, id, Sense::click());
         let hover = kit::fade(ui, id, g.hovered() && enabled);
         let fill = kit::mix(p.accent, kit::accent_hover(p), hover);
-        // `.btn-primary` has no disabled look of its own: it only stops answering.
+        // The primary button has no disabled look of its own: it only stops answering.
         painter.rect_filled(go, kit::RADIUS_SM, fill);
         painter.text(go.center(), Align2::CENTER_CENTER, &label, sans(13.0, 500), Color32::WHITE);
         if g.hovered() && enabled {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }
 
-        // `.ds-body`, scrolling.
+        // The panel's body, scrolling.
         let body = Rect::from_min_max(pos2(inner.left(), head.bottom() + 1.0 + GAP), pos2(inner.right(), foot.top() - GAP));
         let (content, typed, ctrl_enter, esc) = ui.scope(|ui| {
             ui.set_clip_rect(body.intersect(ui.clip_rect()));
@@ -388,7 +388,7 @@ impl StoragePanel {
                 y += form::hint(&painter, p, x, y, w, &text, false) + 8.0;
             }
             let fields = &h.plan.survey.fields;
-            // `renderFields`: rebuilt when the list changes, what was typed
+            // Rebuilt when the list changes, what was typed
             // kept by key.
             let keys = fields.iter().map(|f| f.key.as_str()).collect::<Vec<_>>().join(",");
             if keys != self.keys {
@@ -432,7 +432,7 @@ impl StoragePanel {
                     resp
                 };
                 if f.wide && f.key != "connection" {
-                    // `.st-replace`: a part of each one's own, replaced.
+                    // A part of each one's own, replaced.
                     let by = painter.layout_no_wrap(tr("with", "par").into(), sans(12.0, 400), p.text_faint);
                     let iw = (w - by.size().x - 12.0) / 2.0;
                     let a = Rect::from_min_size(pos2(x, iy), vec2(iw, 29.0));
@@ -577,7 +577,7 @@ impl StoragePanel {
     }
 }
 
-/// `.rm-name`: the names, wrapping, in mono; answers its height.
+/// The names, wrapping, in mono; answers its height.
 fn name(painter: &egui::Painter, p: &Palette, x: f32, y: f32, w: f32, text: &str) -> f32 {
     let g = super::sample::wrapped(painter, text.into(), mono(12.0, 400), p.text, w, LINE);
     let h = g.size().y.max(LINE);
@@ -614,7 +614,7 @@ fn summarize(painter: &egui::Painter, p: &Palette, f: &StorageFieldSummary, tota
     painter.layout_job(job)
 }
 
-/// `.st-change`: the field, the value struck through, the arrow, the new
+/// The field, the value struck through, the arrow, the new
 /// value in the colour of what is fine.
 fn change(painter: &egui::Painter, p: &Palette, label: &str, from: &str, to: &str, w: f32) -> std::sync::Arc<egui::Galley> {
     let mut job = egui::text::LayoutJob::default();

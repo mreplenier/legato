@@ -12,7 +12,7 @@ use serde::Serialize;
 
 use super::text::mono_width;
 
-// The measures of a table, in flow units; columns.js draws with the same ones.
+// The measures of a table, in flow units; the canvas draws with the same ones.
 // The header is a flow card's height, so a card opening into a table grows
 // downwards and its name does not move.
 const COL_HEADER: f64 = 46.0;

@@ -7,7 +7,7 @@ use super::projects::Column;
 
 /// One input of a recipe: the dataset's name, the table it is read from as the
 /// query has to write it, and its declared columns with their types. Computed
-/// once per opening of the editor; the page only filters it under the caret.
+/// once per opening of the editor, which only filters it under the caret.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct InputSchema {
     pub dataset: String,

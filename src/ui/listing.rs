@@ -1,8 +1,8 @@
-//! The landing page's listing, read ahead of the page. The server is up before
-//! the window has been made, the WebView started and the modules evaluated;
-//! reading the default instance's projects in that time means the first
-//! /api/projects finds them on the way or already here, instead of starting a
-//! round trip that, on a real instance, takes longer than all of it.
+//! The home page's listing, read ahead. The server is up before the window has
+//! been made and its fonts loaded; reading the default instance's projects in
+//! that time means the home page finds them on the way or already here,
+//! instead of starting a round trip that, on a real instance, takes longer
+//! than all of it.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -14,7 +14,7 @@ use super::{CACHE_TTL, Server, Signal, within};
 use crate::dss::projects::Project;
 
 /// The one read made ahead. It is taken by the first request for its instance
-/// and never served twice: after that, the page asks when it wants to know,
+/// and never served twice: after that, the window asks when it wants to know,
 /// and an answer older than its question would be a guess.
 struct Early {
     done: Signal,
@@ -55,7 +55,7 @@ pub(crate) fn me_of(login: &str, projects: &[Project]) -> Option<Me> {
 
 impl Server {
     /// Starts reading the default instance's projects. An instance that does
-    /// not answer costs nothing here: the page's own request reads again and
+    /// not answer costs nothing here: the window's own request reads again and
     /// shows the failure where it happens.
     pub fn warm(&self) {
         let Ok(client) = self.client("") else { return };
@@ -89,7 +89,7 @@ impl Server {
 
     async fn read_listing(&self, instance: &str) -> anyhow::Result<ProjectsResponse> {
         let client = self.client(instance)?;
-        // Who the key acts as, read alongside the listing: the landing page
+        // Who the key acts as, read alongside the listing: the home page
         // greets them and can narrow to their projects. A key /auth/info will
         // not name is still a key that lists projects, so a failure here only
         // leaves it out.

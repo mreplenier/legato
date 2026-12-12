@@ -1,10 +1,10 @@
-//! The composer, as compose.js has it in the seat: a new recipe or a new
+//! The composer in the seat: a new recipe or a new
 //! dataset, opened already proposed — the selection as the input, the output
 //! named and addressed, a query over the inputs' columns — and corrected
 //! rather than filled in. Re-drafting never overwrites a field someone has
 //! touched, and nothing exists in DSS until « Create ».
 //!
-//! What is about to exist is drawn on the flow too (`setGhosts`): the recipe
+//! What is about to exist is drawn on the flow too: the recipe
 //! and its dataset, dashed, one column right of what they read.
 
 use crate::i18n::tr;
@@ -23,7 +23,7 @@ use crate::ui::Server;
 use crate::ui::create::{CreateRequest, CreateResponse, DraftResponse};
 use crate::ui::flow::{FlowNode, FlowResponse};
 
-/// `.save-state`'s classes.
+/// The save state's looks.
 #[derive(Clone, Copy, PartialEq)]
 enum State {
     Plain,
@@ -38,7 +38,7 @@ pub(crate) struct Compose {
     project: String,
     pub inputs: Vec<String>,
     /// The project's own datasets, each with the recipe that writes it, or
-    /// "" (`ownDatasets`).
+    /// "".
     existing: Vec<(String, String)>,
     names: Vec<String>,
     asking: Option<Task<Result<DraftResponse, String>>>,
@@ -60,7 +60,7 @@ pub(crate) struct Compose {
     scroll: f32,
     /// The name takes the caret, selected, once the first draft is in.
     focus_name: bool,
-    /// The first proposal is framed once it can be drawn (`framePending`).
+    /// The first proposal is framed once it can be drawn.
     pub frame: bool,
     ghosts: Option<(u64, Option<Ghosts>)>,
     /// The badge and the title are travelling from or to another panel.
@@ -73,14 +73,14 @@ pub(crate) enum Ask {
     Created(CreateResponse),
 }
 
-/// `.compose`: the editor's place, min(52vw, 620) wide, never leaving the
+/// The editor's place, min(52vw, 620) wide, never leaving the
 /// flow less than 360.
 pub fn rect(full: Rect) -> Rect {
     let w = (full.width() * 0.52).min(620.0).min(full.width() - 360.0);
     Rect::from_min_max(pos2(full.right() - 10.0 - w, full.top() + 57.0), pos2(full.right() - 10.0, full.bottom() - 10.0))
 }
 
-/// `outputZone`: the zone most of `ins` are in, the first on a tie; an
+/// The zone most of `ins` are in, the first on a tie; an
 /// object with none is in the default zone when there is one. With whether
 /// the inputs disagreed.
 fn output_zone<'a>(flow: &FlowResponse, ins: &[&'a FlowNode]) -> Option<(&'a str, bool)> {
@@ -107,7 +107,7 @@ fn output_zone<'a>(flow: &FlowResponse, ins: &[&'a FlowNode]) -> Option<(&'a str
     Some((id, mixed))
 }
 
-/// `sameCase`: `name` spelt the way `model` was — a warehouse in upper case
+/// `name` spelt the way `model` was — a warehouse in upper case
 /// keeps it.
 fn same_case(model: &str, name: &str) -> String {
     let letters: String = model.chars().filter(|c| c.is_ascii_alphabetic()).collect();
@@ -115,10 +115,10 @@ fn same_case(model: &str, name: &str) -> String {
 }
 
 impl Compose {
-    /// `openComposer` on the flow: the dataset selected as the first input
+    /// The composer on the flow: the dataset selected as the first input
     /// of a recipe, nothing else.
     pub fn open(server: &Server, ctx: &egui::Context, instance: &str, flow: &FlowResponse, kind: &'static str, from: &[&FlowNode]) -> Compose {
-        // `inputsFrom`: the datasets of the selection, one or several.
+        // The datasets of the selection, one or several.
         let inputs = from.iter().filter(|n| kind == "recipe" && n.kind == "dataset" && n.foreign.is_empty()).map(|n| n.id.clone()).collect();
         let writer = |id: &str| {
             flow.edges.iter().filter(|e| e.to == id).find_map(|e| flow.nodes.iter().find(|n| n.id == e.from && n.kind == "recipe")).map_or(String::new(), |r| r.name.clone())
@@ -170,7 +170,7 @@ impl Compose {
         kit::Head { badge: Some((pos2(x, row), b)), name: (pos2(nx, row), vec![self.title().into()], 13.0, p.text, 0.0) }
     }
 
-    /// `recipeName`: DSS's convention, kept true as the output is renamed.
+    /// DSS's convention, kept true as the output is renamed.
     fn recipe_name(&self) -> String {
         let name = self.name.trim();
         if name.is_empty() { String::new() } else { format!("compute_{name}") }
@@ -185,7 +185,7 @@ impl Compose {
         self.existing.iter().find(|e| e.0 == name)
     }
 
-    /// `toggleInput`, Maj+clic on a dataset of the flow: in or out.
+    /// Maj+clic on a dataset of the flow: in or out.
     pub fn toggle_input(&mut self, server: &Server, ctx: &egui::Context, instance: &str, n: &FlowNode) -> bool {
         if self.kind != "recipe" || n.kind != "dataset" {
             return false;
@@ -221,7 +221,7 @@ impl Compose {
         }));
     }
 
-    /// `applyDraft`: every field nobody has touched takes the draft's.
+    /// Every field nobody has touched takes the draft's.
     fn apply(&mut self, draft: Option<&Draft>) {
         let Some(d) = draft else {
             self.recipe_type.clear();
@@ -237,7 +237,7 @@ impl Compose {
         if !self.touched.contains("code") {
             self.code.replace_all(d.payload.clone());
         }
-        // `renderStorage`: the draft's fields, keeping what was typed in one.
+        // The draft's fields, keeping what was typed in one.
         let before = std::mem::take(&mut self.storage);
         self.storage = d
             .storage
@@ -249,7 +249,7 @@ impl Compose {
             .collect();
     }
 
-    /// `followName`: the table follows the dataset's name, until it is typed.
+    /// The table follows the dataset's name, until it is typed.
     fn follow_name(&mut self) {
         let name = self.name.trim().to_string();
         for (f, v) in &mut self.storage {
@@ -259,7 +259,7 @@ impl Compose {
         }
     }
 
-    /// `followHeader`: the draft's first line names the recipe, while the
+    /// The draft's first line names the recipe, while the
     /// code is still the draft's.
     fn follow_header(&mut self) {
         if self.touched.contains("code") || self.draft.is_none() {
@@ -378,7 +378,7 @@ impl Compose {
         kit::surface(&painter, panel, kit::RADIUS_LG, p);
         let _ = ui.interact(panel, ui.make_persistent_id("compose"), Sense::click_and_drag());
 
-        // `.editor-head`: the badge, the title, the state, the cross.
+        // The badge, the title, the state, the cross.
         let head = Rect::from_min_size(panel.min + vec2(1.0, 1.0), vec2(panel.width() - 2.0, 10.0 + 24.0 + 10.0));
         painter.hline(panel.x_range(), head.bottom(), Stroke::new(1.0, p.border));
         let row = head.top() + 10.0 + 12.0;
@@ -406,7 +406,7 @@ impl Compose {
             painter.circle_filled(pos2(sx - 5.0 - 2.5, row), 2.5, color);
         }
 
-        // `.cp-modes`: Recipe or Dataset.
+        // Recipe or Dataset.
         let modes = Rect::from_min_max(pos2(head.left(), head.bottom() + 1.0), pos2(head.right(), head.bottom() + 1.0 + 10.0 + 30.0 + 10.0));
         painter.hline(panel.x_range(), modes.bottom(), Stroke::new(1.0, p.border));
         let pressed = if self.kind == "recipe" { 0 } else { 1 };
@@ -416,7 +416,7 @@ impl Compose {
             self.switch(server, ui.ctx(), instance, if k == 0 { "recipe" } else { "dataset" });
         }
 
-        // `.editor-foot`: the note and Create.
+        // The note and Create.
         let label = if self.kind == "recipe" { tr("Create the script", "Créer le script") } else { tr("Create the dataset", "Créer le dataset") };
         let bw = painter.layout_no_wrap(label.into(), sans(13.0, 500), p.text).size().x + 20.0;
         let inner = panel.width() - 2.0 - 20.0;
@@ -451,7 +451,7 @@ impl Compose {
         asked
     }
 
-    /// `.ds-body`, scrolling: Inputs, Output, Code — the code taking what
+    /// The body, scrolling: Inputs, Output, Code — the code taking what
     /// the others leave, 240 px at least.
     fn body(&mut self, ui: &mut egui::Ui, server: &Server, p: &Palette, instance: &str, flow: &FlowResponse, body: Rect) {
         let painter = ui.painter_at(body);
@@ -544,7 +544,6 @@ impl Compose {
         y = field.bottom();
         let found = self.found().cloned();
         let name = self.name.trim();
-        // `renderOutputState`.
         let state = match &found {
             Some((_, by)) if !by.is_empty() => Some((tr(format!("{name} already exists and is written by {by} — DSS accepts only one script per dataset. Delete {by} first, or pick another name."), format!("{name} existe déjà et est écrit par {by} — DSS n'accepte qu'un script par dataset. Supprimez {by} d'abord, ou choisissez un autre nom.")), true)),
             Some(_) => Some((tr(format!("{name} already exists: this script will write it, and its address is not touched."), format!("{name} existe déjà : ce script l'écrira, et son adresse n'est pas touchée.")), false)),
@@ -662,7 +661,7 @@ impl Compose {
         self.ghosts.as_ref().and_then(|g| g.1.as_ref())
     }
 
-    /// `composerPreview` placed on `flow` (`_placeGhosts`), kept while
+    /// The composer's preview placed on `flow`, kept while
     /// neither changes. Answers what to frame, the first time there is
     /// something drawn.
     pub fn ghosts(&mut self, flow: &FlowResponse) -> Option<[f64; 4]> {
@@ -704,11 +703,11 @@ pub(crate) struct Ghosts {
 /// `ZONE_GHOST_PAD`.
 const ZONE_PAD: f64 = 22.0;
 
-/// `_placeGhosts`: one column right of the furthest input, level with the
+/// One column right of the furthest input, level with the
 /// inputs of the zone it goes in, slid down until nothing is in the way.
 fn place(flow: &FlowResponse, inputs: &[String], dataset: &str, recipe: &str, reuse: bool) -> Ghosts {
     let ins: Vec<&FlowNode> = inputs.iter().filter_map(|id| flow.nodes.iter().find(|n| n.id == *id)).collect();
-    // `_sampleBox`: the size the real thing will be, off one that exists.
+    // The size the real thing will be, off one that exists.
     let sample = |kind: &str| flow.nodes.iter().find(|n| n.kind == kind).map_or(if kind == "recipe" { (58.0, 22.0) } else { (150.0, 34.0) }, |n| (n.w, n.h));
     let (ds, rc) = (sample("dataset"), sample("recipe"));
     let home = output_zone(flow, &ins).map(|z| z.0.to_string());
@@ -751,7 +750,7 @@ fn place(flow: &FlowResponse, inputs: &[String], dataset: &str, recipe: &str, re
     if let Some(c) = chip {
         edges.push([(c[0] + c[2], y), (out[0], out[1] + out[3] / 2.0)]);
     }
-    // `_growZoneFor`: the zone's box holds what is about to be in it.
+    // The zone's box holds what is about to be in it.
     let mut grown = None;
     if let Some(id) = home.filter(|_| !boxes.is_empty() && !ins.is_empty() && flow.zones.len() >= 2)
         && let Some(z) = flow.zones.iter().find(|z| z.id == id)
@@ -773,7 +772,7 @@ fn place(flow: &FlowResponse, inputs: &[String], dataset: &str, recipe: &str, re
     Ghosts { boxes, edges, around, grown }
 }
 
-/// `_freeBand`: a band slid down from `y` until no card is in it.
+/// A band slid down from `y` until no card is in it.
 fn free_band(flow: &FlowResponse, x: f64, w: f64, mut y: f64, h: f64, gap: f64) -> f64 {
     let step = h + gap / 2.0;
     for _ in 0..60 {
@@ -786,7 +785,7 @@ fn free_band(flow: &FlowResponse, x: f64, w: f64, mut y: f64, h: f64, gap: f64) 
     flow.height + h
 }
 
-/// `_columnGap`: the smallest gap an edge of the zone spans, else the
+/// The smallest gap an edge of the zone spans, else the
 /// whole flow's, else 48.
 fn column_gap(flow: &FlowResponse, zone: Option<&str>) -> f64 {
     let mut best = f64::INFINITY;
@@ -809,7 +808,7 @@ fn column_gap(flow: &FlowResponse, zone: Option<&str>) -> f64 {
     }
 }
 
-/// `_drawGhosts`: dashed in the accent, the wires at 0.75, the boxes on
+/// Dashed in the accent, the wires at 0.75, the boxes on
 /// the raised ground, their names in the accent.
 pub fn paint_ghosts(painter: &egui::Painter, p: &Palette, view: View, g: &Ghosts, alpha: f32) {
     let z = view.zoom;

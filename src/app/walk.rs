@@ -1,5 +1,5 @@
-//! Walking the flow with the arrows, as flow.js's `neighbour`,
-//! `neighbourZone` and `_nearestToMiddle` have it.
+//! Walking the flow with the arrows: to the neighbour in a direction,
+//! from zone to zone, and to the card nearest the middle.
 
 use std::collections::HashMap;
 
@@ -159,7 +159,7 @@ pub fn neighbour(f: &FlowResponse, card: Card, key: Key, back: Option<&Step<Card
     column.or(near)
 }
 
-/// `_nearestToMiddle`: the card nearest `mid`, in flow units.
+/// The card nearest `mid`, in flow units.
 pub fn nearest(f: &FlowResponse, mid: (f64, f64)) -> Option<Card> {
     let d = |c: &Card| {
         let (x, y) = centre(f, *c);
@@ -168,7 +168,7 @@ pub fn nearest(f: &FlowResponse, mid: (f64, f64)) -> Option<Card> {
     (0..f.nodes.len()).map(Card::Node).chain((0..f.proxies.len()).map(Card::Proxy)).min_by(|a, b| d(a).total_cmp(&d(b)))
 }
 
-/// `neighbourZone`: left and right follow the links between zones, up and
+/// Left and right follow the links between zones, up and
 /// down the picture, as for cards.
 pub fn neighbour_zone(f: &FlowResponse, zone: usize, key: Key, back: Option<&Step<usize>>) -> Option<usize> {
     let sideways = matches!(key, Key::ArrowLeft | Key::ArrowRight);

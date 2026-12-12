@@ -1,4 +1,4 @@
-//! A project's documentation, written to disk, as docs.js has it in the
+//! A project's documentation, written to disk in the
 //! seat: the format picked knowing what comes out, then where the files
 //! went. The server reads the project and writes them (`Server::doc_export`);
 //! the panel stays for the flow's life, so that a closed one opens again on
@@ -15,7 +15,7 @@ use super::theme::{Palette, mono, sans};
 use crate::ui::Server;
 use crate::ui::docexport::ExportResponse;
 
-/// `.save-state`'s classes.
+/// The save state's looks.
 #[derive(Clone, Copy, PartialEq)]
 enum State {
     Plain,
@@ -99,7 +99,6 @@ impl Docs {
         kit::Head { badge: Some((pos2(x, row), b)), name: (pos2(nx, row), vec![name], 13.0, p.text, 0.0) }
     }
 
-    /// `runExport`.
     fn export(&mut self, server: &Server, ctx: &egui::Context, instance: &str) {
         if self.running.is_some() {
             return;
@@ -137,7 +136,7 @@ impl Docs {
         kit::surface(&painter, panel, kit::RADIUS_LG, p);
         let _ = ui.interact(panel, ui.make_persistent_id("docs"), Sense::click_and_drag());
 
-        // `.editor-head`: one row, the badge, the name, the state, the cross.
+        // One row, the badge, the name, the state, the cross.
         let head = Rect::from_min_size(panel.min + vec2(1.0, 1.0), vec2(panel.width() - 2.0, 10.0 + 24.0 + 10.0));
         painter.hline(panel.x_range(), head.bottom(), Stroke::new(1.0, p.border));
         let row = head.top() + 10.0 + 12.0;
@@ -164,7 +163,7 @@ impl Docs {
             painter.circle_filled(pos2(sx - 5.0 - 2.5, row), 2.5, color);
         }
 
-        // `.editor-foot`: the note and Exporter, off while an export runs.
+        // The note and Exporter, off while an export runs.
         let shown = self.written.as_ref().is_some_and(|w| w.0 == self.format);
         let label = if shown { tr("Export again", "Exporter à nouveau") } else { tr("Export", "Exporter") };
         let bw = painter.layout_no_wrap(label.into(), sans(13.0, 500), p.text).size().x + 20.0;
@@ -193,17 +192,17 @@ impl Docs {
         asked
     }
 
-    /// `.ds-body`, scrolling: the format, what the document holds, and where
+    /// The body, scrolling: the format, what the document holds, and where
     /// the last export in this format went.
     fn body(&mut self, ui: &mut egui::Ui, server: &Server, p: &Palette, body: Rect) {
         let painter = ui.painter_at(body);
         let x = body.left() + 14.0;
         let w = body.width() - 28.0;
         let mut y = body.top() + 4.0 - self.scroll;
-        // A border's top at `y`, on the pixel row Chrome snaps it to.
+        // A border's top at `y`, on a whole pixel row.
         let rule = |y: f32| painter.hline(x..=x + w, y.round() + 0.5, Stroke::new(1.0, p.border));
 
-        // `Format`: the buttons share the width; `.docs-hint` keeps two
+        // `Format`: the buttons share the width; the hint keeps two
         // lines, so that the section does not jump from one to the other.
         y += 13.0;
         form::legend(&painter, p, x, y, tr("File format", "Format"), "");
@@ -234,7 +233,7 @@ impl Docs {
             y += 5.0;
             painter.text(pos2(x, y + 13.0 * 1.45 / 2.0), Align2::LEFT_CENTER, said(*name), sans(13.0, 400), p.text);
             y += 13.0 * 1.45;
-            // The galley's height is whole pixels; the page's line is 17.4.
+            // The galley's height is whole pixels; the line is 17.4.
             y += form::hint(&painter, p, x, y, w, said(*what), false).max(LINE);
             y += 5.0;
             if k + 1 < CONTENTS.len() {
@@ -242,8 +241,8 @@ impl Docs {
                 y += 1.0;
             }
         }
-        // Not the last section, even with the result hidden: the page keeps
-        // the hidden one last, and this border with it.
+        // Not the last section, even with the result hidden: the hidden
+        // one stays last, and this border with it.
         y += 13.0;
         rule(y);
         y += 1.0;
@@ -278,7 +277,7 @@ impl Docs {
                 y += 27.0;
             }
             y += 13.0;
-            // `openPath`: what the system refuses is said in the note.
+            // What the system refuses is said in the note.
             if let Some(Err((_, e))) = open.map(|path| server.doc_open(&path)) {
                 self.note = (e.error, true);
             }

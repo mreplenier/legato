@@ -49,8 +49,7 @@ pub(crate) struct ZoneGroup {
     pub y: f64,
 }
 
-/// The size of the line under a zone's title, as a share of the title's:
-/// ZONE_CARD.SUB_RATIO in flow.js.
+/// The size of the line under a zone's title, as a share of the title's.
 pub(super) const ZONE_SUB_RATIO: f64 = 0.85;
 
 impl ZoneGroup {
@@ -90,7 +89,7 @@ impl ZoneGroup {
         c
     }
 
-    /// The line flow.js writes under the title (zoneHolds there).
+    /// The line written under the title: what the zone holds.
     fn holds(&self) -> String {
         if self.nodes.is_empty() {
             return tr("empty zone", "zone vide").into();
@@ -599,7 +598,7 @@ fn weighted_mean(near: &[(usize, usize)], value: &[f64], fallback: f64) -> f64 {
 
 // ---- placement ----
 
-/// The boxes on the page, one column per rank, each centred on a common axis:
+/// The boxes on the map, one column per rank, each centred on a common axis:
 /// the horizontal axis means "what comes after what", so two zones side by side
 /// must mean one feeds the other, and only that.
 pub(crate) fn place_zones(groups: &mut [ZoneGroup], opts: &Options) {

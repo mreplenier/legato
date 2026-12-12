@@ -1,4 +1,4 @@
-//! A dataset's column lineage, as columns.js draws it on a canvas of its own:
+//! A dataset's column lineage on a canvas of its own:
 //! tables wired row to row, every place given by the server
 //! (layout/columns.rs). It takes over from the flow on the flow's own camera:
 //! each card of the lineage grows into its table while the flow fades, and
@@ -172,7 +172,7 @@ impl Columns {
         self.start(now, None, Some(cards), vec![], Some(false), flow);
     }
 
-    /// `columnsLost`: the recipes that could not be read once each, then
+    /// The recipes that could not be read once each, then
     /// every row stopped for a reason of its own — a column born in its
     /// recipe is where it starts, not where the reading failed.
     fn lost(&self) -> Vec<(String, String, String, String)> {
@@ -201,7 +201,7 @@ impl Columns {
         }
     }
 
-    /// `#columns-lost-panel`, hanging up from `at`: where the reading
+    /// The columns lost, a panel hanging up from `at`: where the reading
     /// stopped, and why. An entry brings its row to the middle, lit.
     /// Answers true when "Close" was pressed.
     pub fn lost_ui(&mut self, ui: &mut egui::Ui, p: &Palette, at: Pos2, screen: Rect, usable: Rect) -> bool {
@@ -283,7 +283,7 @@ impl Columns {
         closed
     }
 
-    /// `centerOn`: a row to the middle of what is in sight, its trail lit.
+    /// A row to the middle of what is in sight, its trail lit.
     fn center_on(&mut self, table: &str, col: &str, usable: Rect, now: f64) {
         let Some(b) = self.data.boxes.iter().find(|b| b.placed.id == table) else { return };
         let row = b.placed.rows.iter().find(|r| r.name == col);
@@ -314,7 +314,7 @@ impl Columns {
         self.morph = Some(Morph { t0: now, from, to, leaving, flow, cam0: self.view, cam1 });
     }
 
-    /// `_frameFor`: all of it if it reads whole, else centred on the table
+    /// All of it if it reads whole, else centred on the table
     /// asked about.
     fn frame_for(&self, usable: Rect) -> View {
         let (w, h) = (self.data.width.max(1.0) as f32, self.data.height.max(1.0) as f32);
@@ -585,7 +585,7 @@ impl Columns {
         asked
     }
 
-    /// `showColCard`: beside the pointer, where the row comes from and how,
+    /// Beside the pointer, where the row comes from and how,
     /// where its reading stopped, and what it feeds — kept to the hops into
     /// it, since what it feeds is lit on screen already.
     fn card(&self, ui: &egui::Ui, p: &Palette, at: &At, pointer: Pos2, screen: Rect) {
@@ -697,7 +697,7 @@ impl Columns {
         }
     }
 
-    /// `_drawLanes`: each lane's header over its run of tables, held under
+    /// Each lane's header over its run of tables, held under
     /// the top bar, never past the lane's end.
     fn lanes(&self, painter: &egui::Painter, p: &Palette, full: Rect, alpha: f32, names: &HashMap<String, String>) {
         let lanes = &self.data.lanes;
@@ -723,7 +723,7 @@ impl Columns {
         }
     }
 
-    /// `_drawBox`: a table at a rectangle on screen, which may be a card's
+    /// A table at a rectangle on screen, which may be a card's
     /// on its way to becoming it — its content scaled to the width, its
     /// height cutting off the rows not yet opened.
     fn paint_box(&self, painter: &egui::Painter, p: &Palette, b: &LineageBox, rect: Rect, alpha: f32, open: f32) {
@@ -845,7 +845,7 @@ impl Columns {
         }
     }
 
-    /// `_drawLinks`: every wire, those of a wave as far as it has got;
+    /// Every wire, those of a wave as far as it has got;
     /// answers whether a wave is still going.
     fn links(&mut self, painter: &egui::Painter, p: &Palette, now: f64, alpha: f32) -> bool {
         let boxes: HashMap<&str, &LineageBox> = self.data.boxes.iter().map(|b| (b.placed.id.as_str(), b)).collect();
@@ -917,7 +917,7 @@ impl Columns {
         going
     }
 
-    /// `_drawStubEnd`: an amber dot where the reading stopped; the topmost
+    /// An amber dot where the reading stopped; the topmost
     /// stub of a group names what the recipe is beside it.
     fn stub_end(&self, painter: &egui::Painter, p: &Palette, l: &LineageLink, free: Pos2, alpha: f32) {
         painter.circle_filled(free, 2.6, p.warn.gamma_multiply(alpha));
@@ -947,7 +947,7 @@ impl Columns {
     }
 }
 
-/// `hopWord`: copied, renamed, or computed — and for a computed one, how.
+/// Copied, renamed, or computed — and for a computed one, how.
 fn hop_word(l: &LineageLink) -> &'static str {
     if l.by_name {
         return tr("≈ by name", "≈ par le nom");
@@ -964,13 +964,13 @@ fn hop_word(l: &LineageLink) -> &'static str {
     if !l.from_col.is_empty() && l.from_col.to_lowercase() != l.to_col.to_lowercase() { tr("renamed", "renommée") } else { tr("copied", "copiée") }
 }
 
-/// `traceStub`: a stub whole or up to a fraction of its length, from its
+/// A stub whole or up to a fraction of its length, from its
 /// row outwards.
 fn stub(p1: Pos2, p2: Pos2, prog: f32, back: bool) -> Vec<Pos2> {
     if back { vec![p2, pos2(p2.x + (p1.x - p2.x) * prog, p1.y)] } else { vec![p1, pos2(p1.x + (p2.x - p1.x) * prog, p2.y)] }
 }
 
-/// `traceWire`: an S between two row edges, whole or up to a fraction of
+/// An S between two row edges, whole or up to a fraction of
 /// its length — from its end when the wave runs upstream.
 fn wire(p1: Pos2, p2: Pos2, prog: f32, back: bool) -> Vec<Pos2> {
     let dx = 36.0f32.max((p2.x - p1.x).abs() / 2.0);

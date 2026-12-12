@@ -42,8 +42,7 @@ fn main() {
     // and `legato help` still reaches it. `legato settings` opens it on them.
     let native = match args.first().map(String::as_str) {
         None => Some(vec![]),
-        // `flow` was the page in the browser; a shortcut that still says it
-        // opens the window.
+        // `flow`, this command's old name, for the shortcuts that still say it.
         Some("native" | "flow") => Some(args[1..].to_vec()),
         Some("settings") => Some(std::iter::once("-settings".to_string()).chain(args[1..].iter().cloned()).collect()),
         _ => None,

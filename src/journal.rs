@@ -4,7 +4,7 @@
 //!
 //! The window is the interface; a terminal filling with "ui: build …" lines
 //! behind it is noise nobody asked for, and the terminal is kept for what
-//! someone has to act on — an error, the address `legato serve` listens on.
+//! someone has to act on — an error, a key to set.
 
 use std::fs::File;
 use std::io::Write;

@@ -1,4 +1,4 @@
-//! Rows on screen, as sample.js draws them: what they are and how many, a
+//! Rows on screen: what they are and how many, a
 //! table whose header and row numbers stay put while it scrolls both ways,
 //! each column's shape on the rows read under its name, then the notes. A
 //! column's name opens its menu (the rows read sorted), a cell its own (its
@@ -15,9 +15,9 @@ use super::theme::{Palette, mono, sans};
 use crate::dss::data::DataSample;
 use crate::dss::sampleprofile::ColumnProfile;
 
-/// `.smp td`: 4 px, a 12 px line 1.45 apart, 4 px and its border.
+/// 4 px, a 12 px line 1.45 apart, 4 px and its border.
 const LINE: f32 = 12.0 * 1.45;
-/// `.smp-type` and `.smp-fig`: 11 px, 1.45 apart.
+/// A column's type and figures: 11 px, 1.45 apart.
 const SMALL: f32 = 11.0 * 1.45;
 /// `max-width` of a cell's content.
 const CELL_MAX: f32 = 360.0;
@@ -43,7 +43,7 @@ pub struct Sample {
     pub pin: String,
 }
 
-/// `wireSample`'s options: a dataset's rows can be filtered, sorted and
+/// What a sample offers: a dataset's rows can be filtered, sorted and
 /// thinned by the source; a query's result is read again by running it.
 #[derive(Default, Clone, Copy)]
 pub struct Offer {
@@ -98,7 +98,7 @@ enum Hit {
     Number(usize),
 }
 
-/// `colName`: a name in the case the settings ask, unless it is quoted.
+/// A name in the case the settings ask, unless it is quoted.
 pub fn col_name(name: &str, case: &str) -> String {
     if name.contains(['"', '`', '[']) {
         return name.into();
@@ -127,14 +127,14 @@ impl Sample {
         self.server_sort.or(self.sort)
     }
 
-    /// `displayOrder`: the rows as read, or in the column's order — a sort
+    /// The rows as read, or in the column's order — a sort
     /// the database applied is already the order of the rows.
     fn order(&self, s: &DataSample) -> Vec<usize> {
         let sorted = self.sort.filter(|_| self.server_sort.is_none()).and_then(|(j, asc)| s.orders.get(j).map(|o| if asc { o.asc.clone() } else { o.desc.clone() }));
         sorted.unwrap_or_else(|| (0..s.rows.len()).collect())
     }
 
-    /// `rowsAsTSV`: what is on screen, in the order shown, the way a
+    /// What is on screen, in the order shown, the way a
     /// spreadsheet pastes it — a value holding a tab, a line break or a
     /// quote quoted as Excel quotes it.
     pub fn tsv(&self, s: &DataSample) -> String {
@@ -146,7 +146,7 @@ impl Sample {
         lines.join("\n")
     }
 
-    /// `sampleHTML` over `area`: `head` is where the rows came from, `tail`
+    /// The sample over `area`: `head` is where the rows came from, `tail`
     /// what follows their count, `tools` the room the owner's tools take at
     /// the line's end. Answers what a gesture asks of the owner.
     #[allow(clippy::too_many_arguments)]
@@ -159,7 +159,7 @@ impl Sample {
         };
         let top = [head, &count, tail].iter().filter(|t| !t.is_empty()).copied().collect::<Vec<_>>().join(" · ");
 
-        // `.smp-head`: at least 34 px, its words wrapping before the tools.
+        // At least 34 px, its words wrapping before the tools.
         let room = if tools > 0.0 { w - 28.0 - 8.0 - tools } else { w - 28.0 };
         let g = wrapped(painter, top, sans(12.0, 400), p.text_dim, room, LINE);
         let head_h = (8.0 + g.size().y.max(if tools > 0.0 { 22.0 } else { 0.0 })).max(33.0);
@@ -168,7 +168,7 @@ impl Sample {
         painter.hline(area.x_range(), area.top() + head_h + 0.5, Stroke::new(1.0, p.border));
         let y = area.top() + head_h + 1.0;
 
-        // `.smp-notes`, at the bottom: the table takes what is left between.
+        // The notes, at the bottom: the table takes what is left between.
         let notes: Vec<_> = s.notes.iter().map(|t| wrapped(painter, t.clone(), sans(12.0, 400), p.text_faint, w - 42.0, LINE)).collect();
         let notes_h = if notes.is_empty() { 0.0 } else { 1.0 + 8.0 + notes.iter().map(|g| g.size().y).sum::<f32>() + 10.0 };
         if !notes.is_empty() {
@@ -222,7 +222,7 @@ impl Sample {
         self.card_scroll = 0.0;
     }
 
-    /// `cardHTML`: one row read down, its place among those shown, and the
+    /// One row read down, its place among those shown, and the
     /// way back to the table.
     #[allow(clippy::too_many_arguments)]
     fn card_ui(&mut self, ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, view: Rect, s: &DataSample, row: usize, case: &str) -> Option<String> {
@@ -230,7 +230,7 @@ impl Sample {
         let at = order.iter().position(|&i| i == row).unwrap_or(0);
         let mut said = None;
         let mut step = None;
-        // `.smp-card-head`: 6 px around 20 px buttons, then its border.
+        // 6 px around 20 px buttons, then its border.
         let mut x = view.left() + 14.0;
         let by = view.top() + 6.0;
         let button = |ui: &mut egui::Ui, x: &mut f32, label: &str, enabled: bool| {
@@ -270,7 +270,7 @@ impl Sample {
             }
         }
 
-        // `.smp-card-body`: a field a row, the name and type in a column of
+        // A field a row, the name and type in a column of
         // 34 % (at least 120), the value beside it.
         let body = Rect::from_min_max(pos2(view.left(), head_b + 1.0), view.max);
         let bp = painter.with_clip_rect(body.intersect(painter.clip_rect()));
@@ -383,7 +383,7 @@ impl Sample {
         let nums = painter.with_clip_rect(Rect::from_min_max(pos2(view.left(), body.top()), pos2(view.left() + num_w, view.bottom())).intersect(painter.clip_rect()));
         let heads = painter.with_clip_rect(Rect::from_min_max(pos2(body.left(), view.top()), pos2(view.right(), body.top())).intersect(painter.clip_rect()));
         let cut: std::collections::HashSet<[usize; 2]> = s.cut.iter().copied().collect();
-        // `pinOffset`: a pinned column keeps its place until it would pass
+        // A pinned column keeps its place until it would pass
         // under the numbers, then sticks there over what scrolls; it is
         // drawn last, and pressed first.
         let pin = s.columns.iter().position(|c| !self.pin.is_empty() && c.name == self.pin);
@@ -489,7 +489,7 @@ impl Sample {
     }
 }
 
-/// `columnItems` for rows that are read again by running, not filtered.
+/// A column's menu for rows that are read again by running, not filtered.
 #[allow(clippy::too_many_arguments)]
 fn column_menu(s: &DataSample, j: usize, sort: Option<(usize, bool)>, offer: Offer, pinned: &str, case: &str, at: Pos2) -> (Pos2, Vec<Entry>, Vec<Pick>) {
     let c = &s.columns[j];
@@ -552,7 +552,7 @@ fn term(column: &str, op: &str, value: &str) -> FilterTerm {
     FilterTerm { column: column.into(), op: op.into(), value: value.into(), ..Default::default() }
 }
 
-/// `cellItems`, the same way: the value copied, its row as a card.
+/// A cell's menu, the same way: the value copied, its row as a card.
 fn cell_menu(s: &DataSample, i: usize, j: usize, offer: Offer, case: &str, at: Pos2) -> (Pos2, Vec<Entry>, Vec<Pick>) {
     let c = &s.columns[j];
     let v = s.rows[i].get(j).map_or("", String::as_str);
@@ -618,7 +618,7 @@ fn short(v: &str) -> String {
     if v.chars().count() > 40 { v.chars().take(39).chain(['…']).collect() } else { v.into() }
 }
 
-/// `profileHTML`'s figure: the one that matters most about the column.
+/// A column's figure: the one that matters most about it.
 fn figure(pr: &ColumnProfile, n: usize) -> String {
     let plural = |k: usize| if k > 1 { "s" } else { "" };
     let mut fig = if pr.empty == n {
@@ -636,7 +636,7 @@ fn figure(pr: &ColumnProfile, n: usize) -> String {
     fig
 }
 
-/// `.smp-hist` for a number, 48 by 14; `.smp-bar` otherwise, the share of
+/// A number's histogram, 48 by 14; a bar otherwise, the share of
 /// the most frequent values then of the empty ones, in a 5 px pill.
 fn graph(painter: &egui::Painter, p: &Palette, at: egui::Pos2, pr: &ColumnProfile, n: usize) {
     if !pr.bins.is_empty() {

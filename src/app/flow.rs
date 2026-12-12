@@ -1,5 +1,5 @@
 //! A project's flow: the canvas under the whole window, the islands of the
-//! top bar over it, and the dock along its bottom edge, as the page has them.
+//! top bar over it, and the dock along its bottom edge.
 
 use crate::i18n::tr;
 use std::collections::{HashMap, HashSet};
@@ -23,9 +23,9 @@ pub(crate) struct FlowView {
     read: Task<Result<Arc<FlowResponse>, String>>,
     flow: Option<Arc<FlowResponse>>,
     labels: (Vec<Labels>, Vec<Labels>),
-    /// The names given to the lanes' colours (`laneName`), read with each
+    /// The names given to the lanes' colours, read with each
     /// flow; the lane being renamed, what is typed, and whether its field
-    /// still has to take the focus (`editLane`).
+    /// still has to take the focus.
     lane_names: HashMap<String, String>,
     lane_edit: Option<(usize, String, bool)>,
     /// Where the view is, and where it is travelling to (camera.rs).
@@ -34,7 +34,7 @@ pub(crate) struct FlowView {
     selected: Option<usize>,
     hover: Option<usize>,
     /// The proxy under the pointer: a card of its own, which stands for
-    /// its object (`nodeAt` answers it like any card).
+    /// its object (found like any card).
     hover_proxy: Option<usize>,
     /// The zone under the pointer, and what draws itself (wave.rs).
     hover_zone: Option<usize>,
@@ -79,17 +79,17 @@ pub(crate) struct FlowView {
     moving: Option<(String, Task<Result<crate::ui::remove::ZoneMoveResult, String>>)>,
     /// A line for the window to say, taken each frame.
     pub toast: Option<String>,
-    /// Until the flow is read, and --dur after: what is shown instead.
+    /// Until the flow is read, and `DUR` after: what is shown instead.
     pub loader: Option<super::home::Loader>,
-    /// The screen this one replaced, as last painted, fading out over --dur
+    /// The screen this one replaced, as last painted, fading out over `DUR`
     /// from `opened_at`.
     pub under: Vec<egui::epaint::ClippedShape>,
     opened_at: f64,
-    /// What the tour is told happened this frame (`tourSignal`): "fit",
+    /// What the tour is told happened this frame: "fit",
     /// "select", "lineage".
     pub signals: Vec<&'static str>,
-    /// What the tour can point at, as last drawn, under the page's
-    /// selectors: the seat's panel, the dock's « ? » and its pill.
+    /// What the tour can point at, as last drawn, by the names it gives
+    /// them: the seat's panel, the dock's « ? » and its pill.
     pub spots: Vec<(&'static str, Rect)>,
     /// The removal panel, over the inspector while it is open.
     removal: Option<super::removal::RemovalPanel>,
@@ -155,7 +155,7 @@ pub(crate) struct FlowView {
     /// What lights the flow was asked from a scenario: closing it puts the
     /// flow back.
     scen_lit: bool,
-    /// What builds what, painted (`paintCoverage`).
+    /// What builds what, painted.
     coverage: Option<HashMap<String, bool>>,
     /// « Durations » and « Changes », and what they paint (views.rs).
     pub views: super::views::Views,
@@ -202,7 +202,7 @@ struct Isolating {
     count: usize,
     keep: Option<String>,
     zoom: f32,
-    /// A build's (`isolateJob`): its id and targets, where it stands, and
+    /// A build's: its id and targets, where it stands, and
     /// what the toast says of it.
     job: Option<(String, Vec<String>, Option<super::jobs::JobStates>, String)>,
 }
@@ -214,7 +214,7 @@ enum DockAsk {
     LeaveColumns,
     Isolate,
     LeaveIsolation,
-    /// `#stale-btn`: the flow read again from DSS.
+    /// The flow read again from DSS.
     Reload,
 }
 
@@ -237,11 +237,10 @@ enum Form {
 /// What the palette can ask of the flow.
 #[derive(Clone)]
 pub(crate) enum Act {
-    /// F2, `renameSelected`: the name on screen turned into its field.
+    /// F2: the name on screen turned into its field.
     Rename,
-    /// V, `openProjectVariables`.
+    /// V: the project's variables.
     Variables,
-    /// `openProjectDocs`.
     Docs,
     /// N and Maj+N, `compose`: a recipe from the selection, or a dataset.
     Compose(&'static str),
@@ -269,15 +268,15 @@ pub(crate) enum Act {
     /// `showTimings()`, `showChanges()`.
     Timings,
     Changes,
-    /// `startCompare` with this instance.
+    /// Compare with this instance.
     Compare(String),
     /// The SQL console up or down, or up on a dataset's table.
     Console,
     Query(String),
-    /// `selectLit`, and `setSelection([])`.
+    /// Select what is lit.
     SelectLit,
     ClearSelection,
-    /// `storageMulti`: the storage of the selection's datasets.
+    /// The storage of the selection's datasets.
     Storage,
     /// What the menu opens on the selected object: its code, beside the
     /// editor, its settings, its first rows, its columns' lineage.
@@ -287,16 +286,16 @@ pub(crate) enum Act {
     DatasetSettings,
     Rows,
     ColumnLineage,
-    /// `copyText(linkTo(node))`: the command that opens the selection.
+    /// The command that opens the selection.
     CopyLink,
     /// The selected dataset's column names, one a line.
     CopyColumns,
-    /// `lightCodeHits`: what the code search found, lit on the flow — by
+    /// What the code search found, lit on the flow — by
     /// ref, project and name, spelt both ways — of how many in the instance.
     LightCode(String, Vec<(String, String, String)>, usize),
 }
 
-/// `openMenu` at a point of the canvas, on an object, a zone (by index)
+/// The menu at a point of the canvas, on an object, a zone (by index)
 /// or nothing.
 struct Menu {
     at: egui::Pos2,
@@ -316,7 +315,7 @@ enum Pick {
     /// « Rebuild all upstream… » arms, as the inspector's button does.
     Arm,
     OpenZone(usize),
-    /// `editZone`: the zone panel.
+    /// The zone panel.
     EditZone(usize),
     /// What the zone holds, as the selection.
     SelectZone(usize),
@@ -454,7 +453,7 @@ impl FlowView {
         Some(self.selected.map(|i| &f.nodes[i]).filter(|n| n.foreign.is_empty()).map(|n| n.id.as_str()))
     }
 
-    /// `restorePlace` on the flow already in: the object selected and
+    /// A place restored on the flow already in: the object selected and
     /// framed, at the scale there is; "" selects nothing. False when the
     /// flow is not one that can (still loading, isolated).
     pub fn go_place(&mut self, object: &str) -> bool {
@@ -482,13 +481,13 @@ impl FlowView {
         out
     }
 
-    /// `zoneMode`: the map, where the cards are not drawn.
+    /// The map, where the cards are not drawn.
     fn zone_mode(&self) -> bool {
         let (Some(f), Some(v)) = (&self.flow, self.view) else { return false };
         f.zones.len() >= 2 && (self.lineage.is_none() || self.zone.is_some()) && v.zoom < canvas::ZONE_MAP + canvas::FADE / 2.0
     }
 
-    /// The tour's `nodeOf`: the selection when the step prefers it, else
+    /// The tour's object: the selection when the step prefers it, else
     /// `id`.
     fn tour_index(&self, id: &str, on_selection: bool) -> Option<usize> {
         let f = self.flow.as_ref()?;
@@ -531,7 +530,7 @@ impl FlowView {
         if self.tour_area().contains_rect(r) && r.width() >= enough && !self.zone_mode() {
             return;
         }
-        // `centerOn`: the middle of what no panel covers, not of the room the
+        // The middle of what no panel covers, not of the room the
         // inspector leaves.
         let (Some(f), zoom) = (&self.flow, v.zoom.max(1.0)) else { return };
         let n = &f.nodes[i];
@@ -597,7 +596,7 @@ impl FlowView {
         self.go_to(to);
     }
 
-    /// `_goTo`: the view travels to `to` rather than cutting to it.
+    /// The view travels to `to` rather than cutting to it.
     fn go_to(&mut self, to: View) {
         match self.view {
             Some(v) => self.cam = Some(super::camera::Travel::new(v, to)),
@@ -612,7 +611,7 @@ impl FlowView {
             st.tick(server, ui.ctx(), &self.instance, &self.project);
         }
         if let Some(l) = &mut self.loading {
-            // The window's own readings (`trackLoading`): the scenarios read
+            // The window's own readings: the scenarios read
             // right after the flow, the lists opened on their answer, a
             // dataset's columns.
             let mut local = vec![];
@@ -676,7 +675,7 @@ impl FlowView {
                         }
                         self.details = Some(read_details(server, ui.ctx(), &self.instance, &self.project));
                         self.columns = Some(read_columns(server, ui.ctx(), &self.instance, &self.project));
-                        // `preloadScenarios`: once, a reload keeps them.
+                        // Once, a reload keeps them.
                         self.scenarios.load(server, ui.ctx(), &self.instance, &self.project);
                     }
                 }
@@ -742,7 +741,7 @@ impl FlowView {
         if !typing {
             self.keys(ui, server);
         }
-        // A, `openScenariosPanel`.
+        // A: the scenarios.
         if list {
             self.scenarios.set_open(true, ui.input(|i| i.time));
         }
@@ -764,7 +763,7 @@ impl FlowView {
         } else if cols {
             self.open_columns(server, ui.ctx(), None);
         }
-        // Maj+E, `openBeside`: the selected recipe, else the editor's.
+        // Maj+E: the selected recipe beside, else the editor's.
         if beside {
             let node = self.selected.and_then(|i| self.flow.as_ref().map(|f| f.nodes[i].clone())).filter(|n| n.kind == "recipe");
             match (node, &self.editor) {
@@ -782,7 +781,7 @@ impl FlowView {
         if esc {
             if self.menu.take().is_some() {
             } else if self.console.escape(server, ui.input(|i| i.time)) {
-            // The heading's field keeps its Escape (`stopPropagation`).
+            // The heading's field keeps its Escape.
             } else if self.insp_rename.take().is_some() {
             } else if let Some(ed) = &mut self.editor {
                 // The result's sheet is a layer of its own: Escape takes it
@@ -858,14 +857,14 @@ impl FlowView {
         let now = ui.input(|i| i.time);
         let wide = self.editor.as_ref().map_or(0.0, |e| e.wide(now));
         // Any other panel opened in the seat ends a composition
-        // (`closeComposer`).
+        // .
         if self.editor.is_some() || self.dataset.is_some() || self.vars.is_some() || self.docs_open || self.removal.is_some() || self.scenario.is_some() || self.zone.is_some() {
             self.compose = None;
         }
         if self.editor.is_some() || self.dataset.is_some() || self.vars.is_some() || self.docs_open || self.removal.is_some() || self.compose.is_some() || self.scenario.is_some() || self.zone.is_some() {
             self.gone_st = self.storage.take().or(self.gone_st.take());
         }
-        // `seatWidth`: what the seat's occupant covers, its edges included.
+        // What the seat's occupant covers, its edges included.
         let seat = if self.editor.is_some() {
             super::editor::Editor::width(full, wide) + 20.0
         } else if self.compose.is_some() {
@@ -885,7 +884,7 @@ impl FlowView {
         } else {
             0.0
         };
-        // `slotWidth`: the reference after it.
+        // The reference after it.
         let beside = self.reference.as_mut().map_or(0.0, |r| r.rect(ui, full, seat, now).width() + 10.0);
         let covered = if seat > 0.0 || beside > 0.0 { seat.max(10.0) + beside } else { 0.0 };
         if covered > 0.0 {
@@ -918,7 +917,7 @@ impl FlowView {
                 self.center_on(i, view.zoom);
             }
         }
-        // `_stepCamera`, around the middle of what is in sight. A layout
+        // The camera, around the middle of what is in sight. A layout
         // settling takes the camera where it was going, and travels itself.
         if self.settle.is_some()
             && let Some(c) = self.cam.take()
@@ -962,7 +961,7 @@ impl FlowView {
             flow.nodes.iter().position(|n| x >= n.x && x <= n.x + n.w && y >= n.y && y <= n.y + n.h)
         };
         // On the map, the pointer is over zones rather than objects
-        // (`zoneMode`: less than half the flow shown) — never while a
+        // (the map: less than half the flow shown) — never while a
         // lineage is lit, which is always drawn on the flow.
         let zone_mode = flow.zones.len() >= 2 && (self.lineage.is_none() || self.zone.is_some()) && view.zoom < canvas::ZONE_MAP + canvas::FADE / 2.0;
         // A proxy under no card: its object answers the click, the menu,
@@ -976,14 +975,14 @@ impl FlowView {
         let at = |pos: egui::Pos2| at(pos).or_else(|| proxy_at(pos).and_then(real));
         self.hover_proxy = resp.hover_pos().and_then(proxy_at).filter(|_| !zone_mode);
         self.hover = resp.hover_pos().and_then(at).filter(|_| !zone_mode && self.hover_proxy.is_none());
-        // `zoneAt`: a zone is picked out at every zoom, by its box or, in
+        // A zone is picked out at every zoom, by its box or, in
         // the flow, by the band its title is drawn in.
         let zone_at = |pos: egui::Pos2| {
             let (x, y) = view.to_flow(pos);
             let title = if zone_mode { 0.0 } else { 15.0f64.max(11.0 / view.zoom as f64) * 1.5 };
             flow.zones.iter().rposition(|z| x >= z.x && x <= z.x + z.w && y >= z.y - title && y <= z.y + z.h)
         };
-        // `hoverZone`: what a click there would pick, said by its border;
+        // What a click there would pick, said by its border;
         // the hand only on the map and on a title.
         self.hover_zone = resp.hover_pos().filter(|_| self.hover.is_none() && self.hover_proxy.is_none() && !resp.dragged()).and_then(zone_at);
         let on_zone = self.hover_zone.zip(resp.hover_pos()).is_some_and(|(i, pos)| zone_mode || view.to_flow(pos).1 < flow.zones[i].y);
@@ -1029,7 +1028,7 @@ impl FlowView {
         {
             let hit = at(pos).filter(|_| !zone_mode);
             let picked = shift && hit.is_some_and(|i| self.pick(server, ui.ctx(), &flow.nodes[i]));
-            // `zoneAt`: a zone is picked out at every zoom, by its box or,
+            // A zone is picked out at every zoom, by its box or,
             // in the flow, by the band its title is drawn in.
             let zone = zone_at(pos).filter(|_| hit.is_none()).map(|i| &flow.zones[i]);
             match zone {
@@ -1060,7 +1059,7 @@ impl FlowView {
         if resp.double_clicked()
             && let Some(pos) = resp.interact_pointer_pos()
         {
-            // `editLane`: a lane's header is renamed in place.
+            // A lane's header is renamed in place.
             if let Some((i, _)) = super::canvas::lane_at(ui.ctx(), pos) {
                 let given = flow.lanes.get(i).and_then(|l| self.lane_names.get(&l.color.to_lowercase())).cloned();
                 self.lane_edit = Some((i, given.unwrap_or_default(), true));
@@ -1406,7 +1405,7 @@ impl FlowView {
         if let Some(ed) = &mut self.editor {
             ed.hide_head = shape;
             match ed.ui(ui, server, p, &self.instance, &self.project, full) {
-                // `closeEditor`: asks first while there is unsaved code.
+                // Asks first while there is unsaved code.
                 Some(super::editor::Ask::Close) if ed.dirty() => ed.ask_leave(ui.ctx(), true),
                 Some(super::editor::Ask::Close) => self.gone = self.editor.take(),
                 Some(super::editor::Ask::Left) => {
@@ -1474,7 +1473,7 @@ impl FlowView {
             c.hide_head = shape;
             match c.ui(ui, server, p, &self.instance, &flow, full) {
                 Some(super::compose::Ask::Close) => self.gone_cp = self.compose.take(),
-                // `onCreated`: said, then the flow read again with what was
+                // Said, then the flow read again with what was
                 // made selected and brought to the middle.
                 Some(super::compose::Ask::Created(r)) => {
                     self.toast = Some(if r.reused {
@@ -1513,7 +1512,7 @@ impl FlowView {
             st.hide_head = shape;
             match st.ui(ui, server, p, &self.instance, &self.project, full) {
                 Some(super::storage::Ask::Close) => self.gone_st = self.storage.take(),
-                // `onApplied`: said, the flow read again; the panel stays
+                // Said, the flow read again; the panel stays
                 // only to say what did not go.
                 Some(super::storage::Ask::Applied { done, complete }) => {
                     self.toast = Some({ let s = if done > 1 { "s" } else { "" }; tr(format!("Storage changed for {done} dataset{s}"), format!("Stockage modifié pour {done} dataset{s}")) });
@@ -1598,7 +1597,7 @@ impl FlowView {
             if self.armed_at.is_some() {
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
             }
-            // `moveToZone`'s answer: said, and the flow read again.
+            // A move to a zone answered: said, and the flow read again.
             if let Some((name, task)) = &mut self.moving
                 && let Some(got) = task.ready()
             {
@@ -1617,7 +1616,7 @@ impl FlowView {
                 self.moving = None;
                 self.reload(server, ui.ctx());
             }
-            // `changeInputs`'s answer: said, the flow read again, then what
+            // A change of inputs answered: said, the flow read again, then what
             // the write left to do.
             if let Some((name, what, task)) = &mut self.changing
                 && let Some(got) = task.ready()
@@ -1633,7 +1632,7 @@ impl FlowView {
                 }
                 self.changing = None;
             }
-            // `renameNode`'s answer: said, and the flow read again with the
+            // A rename answered: said, and the flow read again with the
             // selection on the new id — every link named the old one.
             if let Some((was, now, task)) = &mut self.renaming
                 && let Some(got) = task.ready()
@@ -1769,7 +1768,7 @@ impl FlowView {
         home
     }
 
-    /// `.canvas-dock`: the zoom, the shortcuts, the console, and the key to
+    /// The zoom, the shortcuts, the console, and the key to
     /// the cards' colours, in a row along the bottom.
     fn dock(&mut self, ui: &mut egui::Ui, p: &Palette, flow: &FlowResponse, full: Rect, covered: f32) {
         let painter = ui.painter_at(full);
@@ -1815,7 +1814,7 @@ impl FlowView {
                 Key::Dot(l, _) | Key::Ring(l, _) => 7.0 + 5.0 + width(l, &key_font),
             })
             .collect();
-        // The lens: what is lit and what can be done with it (`renderPill`).
+        // The lens: what is lit and what can be done with it.
         let lens: Vec<(String, f32)> = match self.selected {
             _ if self.col_lineage.is_some() => {
                 // The columns' lens, which takes the flow back.
@@ -1896,10 +1895,10 @@ impl FlowView {
             }
         };
 
-        // `.canvas-dock`: a row that wraps, as far as the panel on the right,
+        // A row that wraps, as far as the panel on the right,
         // and grows upwards from the bottom edge. The lens is one item.
         let mut widths = vec![2.0 + 24.0 + 1.0 + 42.0 + 1.0 + 24.0 + 2.0, 10.0 + width("?", &font) + 10.0, 10.0 + 13.0 + 6.0 + width("SQL", &font) + 10.0];
-        // `#loading`, then `#stale-btn`, after the console's: there only
+        // The loading box, then the stale flow's, after the console's: there only
         // while there is something to say.
         let reading = self.loading.as_mut().and_then(|l| l.label(ui.input(|i| i.time)));
         let reading_at = widths.len();
@@ -1915,7 +1914,7 @@ impl FlowView {
         if !items.is_empty() {
             widths.push(11.0 * 2.0 + key_widths.iter().sum::<f32>() + 13.0 * (items.len() - 1) as f32);
         }
-        // `#view-pill`: a painted view, cleared from here, before the rest.
+        // A painted view, cleared from here, before the rest.
         let pill = self.views.pill().map(|t| {
             let w = (10.0 + width(&t, &font) + 7.0 + 9.0 + 10.0).max(124.0 - 2.0);
             (t, w)
@@ -1947,7 +1946,7 @@ impl FlowView {
         };
         let mut next = || places.next().unwrap_or(pos2(full.left() + 10.0, full.bottom() - 40.0));
 
-        // `.zoom-ctl`: − 27% +.
+        // − 27% +.
         let zoom = boxed(widths[0], next());
         let minus = Rect::from_min_size(pos2(zoom.left() + 1.0 + 2.0, zoom.center().y - 12.0), vec2(24.0, 24.0));
         let level = Rect::from_min_size(pos2(minus.right() + 1.0, zoom.top()), vec2(42.0, 30.0));
@@ -1956,7 +1955,7 @@ impl FlowView {
         // `zoomBy(0.8)`, `zoomBy(1.25)`.
         for (r, glyph, factor) in [(minus, "−", 0.8), (plus, "+", 1.25)] {
             let b = ui.interact(r, ui.scope_id().with(glyph), Sense::click());
-            // `.btn-icon`.
+            // An icon button.
             let h = kit::hover(ui, &b);
             ui.painter().rect_filled(r, kit::RADIUS_SM, p.bg_hover.gamma_multiply(h));
             if b.hovered() {
@@ -1982,7 +1981,7 @@ impl FlowView {
         let pct = format!("{}%", (zoom.unwrap_or(1.0) * 100.0).round());
         ui.painter().text(level.center(), egui::Align2::CENTER_CENTER, pct, sans(12.0, 400), p.text_dim);
 
-        // `?` and `SQL`, `.dock-btn`s.
+        // `?` and `SQL`, the dock's buttons.
         let q = boxed(widths[1], next());
         let sql = boxed(widths[2], next());
         self.spots.push(("shortcuts", q));
@@ -1993,7 +1992,7 @@ impl FlowView {
         }
         ui.painter().text(q.center(), egui::Align2::CENTER_CENTER, "?", font.clone(), kit::mix(p.text_dim, p.text, h));
         let sr = ui.interact(sql, ui.scope_id().with("console"), Sense::click());
-        // `[aria-pressed="true"]` while the console is up: the accent, its
+        // Pressed while the console is up: the accent, its
         // border at 45 %, the hover in the accent's wash.
         let pressed = kit::fade(ui, ui.scope_id().with("console-pressed"), self.console.open);
         let hover = kit::hover(ui, &sr);
@@ -2015,7 +2014,7 @@ impl FlowView {
             l.button(ui, p, r, t);
             l.pop(ui, p, r, &self.project);
         }
-        // `.dock-warn`: it asks for a decision rather than offers one.
+        // It asks for a decision rather than offers one.
         if let Some(t) = &stale {
             let r = boxed(widths[stale_at], next());
             let resp = ui.interact(r, ui.scope_id().with("stale"), Sense::click());
@@ -2078,14 +2077,14 @@ impl FlowView {
             if k == 0 {
                 self.spots.push(("lineage-pill", r));
                 if (self.selected.is_none() && self.zone.is_none() && self.multi.is_none()) || self.col_lineage.is_some() || self.isolated.is_some() || self.filter.is_some() {
-                    // `.lens-lit`: clearing what the filter lit.
+                    // Clearing what the filter lit.
                     let clicked = kit::lens_lit(ui, &painter, p, r, ui.scope_id().with("lens"), t);
                     if clicked && self.col_lineage.is_some() {
                         self.dock_ask = Some(DockAsk::LeaveColumns);
                     } else if clicked && self.isolated.is_some() {
                         self.dock_ask = Some(DockAsk::LeaveIsolation);
                     } else if clicked {
-                        // `lightSelection`: the lineage back to what is selected.
+                        // The lineage back to what is selected.
                         self.filter = None;
                         self.lineage = self.selected.filter(|_| self.job_view.is_none()).map(|i| lineage(flow, &flow.nodes[i].id));
                         self.scen_lit = false;
@@ -2103,7 +2102,7 @@ impl FlowView {
             if resp.clicked() && t == tr("Isolate", "Isoler") {
                 self.dock_ask = Some(DockAsk::Isolate);
             }
-            // `#columns-lost`, in the amber of a reading that stopped.
+            // The columns lost, in the amber of a reading that stopped.
             if self.col_lineage.is_some() {
                 painter.text(pos2(r.left() + 11.0, r.center().y), egui::Align2::LEFT_CENTER, t, font.clone(), p.warn);
                 if resp.clicked() {
@@ -2115,12 +2114,12 @@ impl FlowView {
         }
     }
 
-    /// What the palette offers about this flow (`paletteEntries`), as far as
+    /// What the palette offers about this flow, as far as
     /// the native window can do it.
-    /// `guardMorph`: leaving the flow waits on the editor's question while
+    /// Leaving the flow waits on the editor's question while
     /// it holds unsaved code. Answers where to go now.
     /// The screen left and the loader, over the flow once it is `read`:
-    /// both fade out, as the page's overlay does.
+    /// both fade out.
     fn arrival(&mut self, ui: &mut egui::Ui, p: &Palette, full: Rect, read: bool) {
         let now = ui.input(|i| i.time);
         if !self.under.is_empty() {
@@ -2316,7 +2315,7 @@ impl FlowView {
         self.toast = Some(tr(format!("{count} column{s} copied", s = if count > 1 { "s" } else { "" }), format!("{count} colonne{s} copiée{s}", s = if count > 1 { "s" } else { "" })));
     }
 
-    /// `revealRef`, then `editSelected`: a code search's hit, by its ref
+    /// A code search's hit, by its ref
     /// or, in its own project, by its name, selected where it is and opened
     /// in the editor. False when this flow does not hold it.
     pub fn reveal_code(&mut self, server: &Server, ctx: &egui::Context, r: &str, project: &str, name: &str) -> bool {
@@ -2404,7 +2403,7 @@ impl FlowView {
                     self.toast = Some(tr("Select an object to build.", "Sélectionnez un objet à construire.").into());
                 }
             }
-            // `forcedBuildSelected`: armed where its button is, run on a
+            // Armed where its button is, run on a
             // second press.
             Act::ForcedBuild => {
                 use crate::dss::build::BuildMode;
@@ -2450,7 +2449,7 @@ impl FlowView {
                     let local = m.ids.iter().filter(|id| flow.nodes.iter().any(|n| &n.id == *id && n.foreign.is_empty())).cloned().collect();
                     self.open_removal(server, ctx, local);
                 } else if let Some(i) = self.selected {
-                    // `deleteSelected`: the panels of the seat make way.
+                    // The panels of the seat make way.
                     if self.editor.as_ref().is_some_and(|ed| ed.dirty()) {
                         self.toast = Some(tr("The editor's code is not saved: Ctrl+S first.", "Le code de l'éditeur n'est pas enregistré : Ctrl+S d'abord.").into());
                         return;
@@ -2555,7 +2554,7 @@ impl FlowView {
     }
 
     /// « Durations » and « Changes » under the bar, and what a click in
-    /// them asks (`onPick`, `onCritical`, `onHistory`).
+    /// them asks.
     pub fn views_ui(&mut self, ui: &mut egui::Ui, server: &Server, p: &Palette, island: Rect, items: &[kit::Item], full: Rect) {
         use super::views::Ask;
         let ctx = ui.ctx().clone();
@@ -2652,7 +2651,7 @@ impl FlowView {
         }
     }
 
-    /// `openScenario`: the scenario in the seat, in the place of whatever
+    /// The scenario in the seat, in the place of whatever
     /// held it — the flow's selection included.
     fn open_scenario(&mut self, server: &Server, ctx: &egui::Context, id: &str, trail: Vec<(String, String, f32)>, scroll: f32) {
         if let Some(ed) = &mut self.editor {
@@ -2670,7 +2669,7 @@ impl FlowView {
         self.scenario = Some(super::scenarios::Scenario::open(server, ctx, &self.instance, &self.project, id, trail, scroll));
     }
 
-    /// `closeScenario`, and what it lit with it.
+    /// The scenario closed, and what it lit with it.
     fn close_scenario(&mut self) {
         self.gone_scen = self.scenario.take();
         if std::mem::take(&mut self.scen_lit) {
@@ -2679,7 +2678,7 @@ impl FlowView {
         }
     }
 
-    /// `lightScenario`: what a scenario, one of its steps or the coverage
+    /// What a scenario, one of its steps or the coverage
     /// names, lit like a lineage; what is in another project is said.
     fn light(&mut self, lit: super::scenarios::Lit, refs: Vec<String>) {
         use super::scenarios::Lit;
@@ -2697,13 +2696,13 @@ impl FlowView {
             Lit::Step(name) => format!("{name} · {objets}"),
             Lit::Scenario(name) => format!("{} {name} · {objets}", tr("Scenario", "Scénario")),
         });
-        // `setMatches`: nothing to light is no lens on the cards.
+        // Nothing to light is no lens on the cards.
         self.lineage = (!hits.is_empty()).then_some(hits);
         self.scen_lit = true;
         self.frame_next = true;
     }
 
-    /// `paintCoverage`: green for what an active scenario builds, amber for
+    /// Green for what an active scenario builds, amber for
     /// what nothing does while a recipe writes it.
     fn paint_coverage(&mut self, on: bool) {
         self.scenarios.painting = on;
@@ -2783,7 +2782,7 @@ impl FlowView {
         }
     }
 
-    /// `menuItems`: what can be done to the object, the zone or the canvas
+    /// What can be done to the object, the zone or the canvas
     /// under the pointer, each entry with what it does and whether it acts
     /// on the selection.
     fn menu_items(&mut self, server: &Server, flow: &FlowResponse, node: Option<usize>, zone: Option<usize>, zone_mode: bool) -> Vec<(kit::Entry, Option<(bool, Pick)>)> {
@@ -2880,7 +2879,7 @@ impl FlowView {
         out
     }
 
-    /// `openZone`: the zone's box framed with 64 px around it, no closer
+    /// The zone's box framed with 64 px around it, no closer
     /// than where the map gives way to the flow.
     fn open_zone(&mut self, z: &crate::layout::ZoneBox) {
         let room = self.usable;
@@ -2889,7 +2888,7 @@ impl FlowView {
         self.go_to(View { offset: room.center().to_vec2() - center, zoom });
     }
 
-    /// `openProjectVariables`: the variables in the seat, the panel there
+    /// The variables in the seat, the panel there
     /// closed — but not over code that is not saved yet.
     fn open_variables(&mut self, server: &Server, ctx: &egui::Context) {
         if self.editor.as_ref().is_some_and(|ed| ed.dirty()) {
@@ -2906,7 +2905,7 @@ impl FlowView {
         self.vars = Some(super::variables::Variables::open(server, ctx, &self.instance, &self.project));
     }
 
-    /// `openProjectDocs`: the export of the documentation in the seat, the
+    /// The export of the documentation in the seat, the
     /// panel there closed — but not over code that is not saved yet.
     fn open_docs(&mut self, server: &Server) {
         if self.editor.as_ref().is_some_and(|ed| ed.dirty()) {
@@ -2949,7 +2948,7 @@ impl FlowView {
         self.compose = Some(super::compose::Compose::open(server, ctx, &self.instance, &flow, kind, &from));
     }
 
-    /// `frameGhosts`: the proposal and what it reads brought into view, 80 px
+    /// The proposal and what it reads brought into view, 80 px
     /// in, no closer than 1:1 or the zoom on screen — and nothing moves when
     /// it is all in sight already.
     fn frame_ghosts(&mut self, a: [f64; 4]) {
@@ -2968,7 +2967,7 @@ impl FlowView {
         n.foreign.is_empty() && (n.kind == "recipe" || n.kind == "dataset") && self.isolated.is_none() && server.client(&self.instance).is_ok_and(|c| c.instance().writable())
     }
 
-    /// `renameSelected`: the editor's title, the dataset panel's, else the
+    /// The editor's title, the dataset panel's, else the
     /// inspector's — or why it cannot be.
     fn rename_selected(&mut self, server: &Server) {
         if let Some(ed) = &mut self.editor {
@@ -2987,10 +2986,10 @@ impl FlowView {
         }
     }
 
-    /// `editLane`: the field over the header of the lane being renamed.
+    /// The field over the header of the lane being renamed.
     /// Enter or leaving it keeps what is typed, Escape gives up, and an empty
     /// name gives the lane back its default; the flow is laid out again,
-    /// since a lane is as wide as its name (`onLaneRenamed`).
+    /// since a lane is as wide as its name.
     fn lane_field(&mut self, ui: &mut egui::Ui, p: &Palette, server: &Server, flow: &FlowResponse) {
         let Some((i, text, first)) = &mut self.lane_edit else { return };
         let (Some(lane), Some(head)) = (flow.lanes.get(*i), canvas::lane_hit(ui.ctx(), *i)) else {
@@ -3004,7 +3003,7 @@ impl FlowView {
             *first = false;
             ui.memory_mut(|m| m.request_focus(id));
         }
-        // `.lane-input`: 260 by 28 at the name's place, in the header's mono.
+        // 260 by 28 at the name's place, in the header's mono.
         let r = Rect::from_min_size(pos2(head.left() + 14.0 - 6.0, head.top()), vec2(260.0, 28.0));
         let default = canvas::lane_label(&HashMap::new(), &lane.name, lane.index, &lane.color);
         let painter = ui.painter().clone();
@@ -3031,7 +3030,7 @@ impl FlowView {
         self.read = read(server, ui.ctx(), &self.instance, &self.project, false);
     }
 
-    /// `zoomToMatches`: what is lit, framed with 80 px around it.
+    /// What is lit, framed with 80 px around it.
     fn frame_lit(&mut self, flow: &FlowResponse) {
         let Some(lit) = &self.lineage else { return };
         let (mut x0, mut y0, mut x1, mut y1) = (f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
@@ -3053,7 +3052,7 @@ impl FlowView {
 
     /// Selecting an object asks what it depends on and what depends on it,
     /// both ways, for as long as it stays selected.
-    /// `columnsStart` and `openColumns`: the dataset asked for, the one
+    /// The dataset asked for, the one
     /// selected, or — from a recipe, selected or in the editor — what it
     /// writes, whose lineage reaches back through it to its inputs.
     fn open_columns(&mut self, server: &Server, ctx: &egui::Context, dataset: Option<String>) {
@@ -3137,7 +3136,7 @@ impl FlowView {
         }
     }
 
-    /// `leaveColumns`: every table back into its card.
+    /// Every table back into its card.
     fn leave_columns(&mut self, ctx: &egui::Context) {
         let (Some(c), Some(view), Some(flow)) = (&mut self.col_lineage, self.view, &self.flow) else { return };
         if !c.closing() {
@@ -3145,7 +3144,7 @@ impl FlowView {
         }
     }
 
-    /// `openReference`: a recipe of this flow, or of the project it is from.
+    /// A recipe of this flow, or of the project it is from.
     fn open_beside(&mut self, server: &Server, ctx: &egui::Context, id: &str, kind: &str, foreign: &str) {
         let project = if foreign.is_empty() { self.project.clone() } else { foreign.to_string() };
         let name = id.strip_prefix(&format!("{project}.")).unwrap_or(id);
@@ -3153,7 +3152,7 @@ impl FlowView {
         self.reference = Some(super::reference::Reference::open(server, ctx, &self.instance, &project, name, kind, was));
     }
 
-    /// `editReference`: the recipe beside into the editor, and what the
+    /// The recipe beside into the editor, and what the
     /// editor had beside in its place; unsaved code is asked about first,
     /// unless `asked` already.
     fn swap(&mut self, server: &Server, ctx: &egui::Context, asked: bool) {
@@ -3184,7 +3183,7 @@ impl FlowView {
         self.editor = Some(super::editor::Editor::open(server, ctx, &self.instance, &self.project, &node.id));
     }
 
-    /// `centerOn`: object `i` in the middle of what the inspector it opens
+    /// Object `i` in the middle of what the inspector it opens
     /// leaves of the window, at `zoom`.
     fn center_on(&mut self, i: usize, zoom: f32) {
         let Some(flow) = &self.flow else { return };
@@ -3192,7 +3191,7 @@ impl FlowView {
         self.center_box((n.x, n.y, n.w, n.h), zoom);
     }
 
-    /// `centerOn` for any box of the flow: a proxy, a zone.
+    /// Centring on any box of the flow: a proxy, a zone.
     fn center_box(&mut self, (x, y, w, h): (f64, f64, f64, f64), zoom: f32) {
         let mut room = Rect::from_min_max(pos2(self.full.left(), self.full.top() + TOPBAR_H), self.full.max);
         room.set_right(inspector::rect(self.full).left() - 10.0);
@@ -3201,7 +3200,7 @@ impl FlowView {
         self.go_to(View { offset: room.center().to_vec2() - at, zoom });
     }
 
-    /// `setData` with `morph`: `f` in place of the flow on screen, settling
+    /// A new flow with `morph`: `f` in place of the flow on screen, settling
     /// from it — from where its cards are, mid-way through a settle too.
     fn adopt(&mut self, ctx: &egui::Context, p: &Palette, f: Arc<FlowResponse>) {
         if let (Some(old), Some(cam)) = (&self.flow, self.painted) {
@@ -3234,7 +3233,7 @@ impl FlowView {
         Some((n.id.clone(), centre(n), view.zoom))
     }
 
-    /// `restoreAnchor`: that object back where it was on screen, wherever
+    /// That object back where it was on screen, wherever
     /// the new layout put it.
     fn restore_anchor(&mut self, (id, at, zoom): (String, egui::Pos2, f32)) {
         let Some(n) = self.flow.as_ref().and_then(|f| f.nodes.iter().find(|n| n.id == id)) else { return };
@@ -3243,7 +3242,7 @@ impl FlowView {
         self.view = Some(View { offset: at.to_vec2() - centre * zoom, zoom });
     }
 
-    /// `enterIsolation`: what is lit, laid out on its own — the selection's
+    /// What is lit, laid out on its own — the selection's
     /// lineage, both ways, or what a filter lit.
     fn enter_isolation(&mut self, server: &Server, ctx: &egui::Context) {
         let Some(flow) = &self.flow else { return };
@@ -3263,7 +3262,7 @@ impl FlowView {
         self.isolating = Some((how, task));
     }
 
-    /// `isolateJob`: a build's steps and what the flow puts between them,
+    /// A build's steps and what the flow puts between them,
     /// laid out on their own, as an isolation is — drawn as how far it has
     /// got.
     pub fn show_job(&mut self, server: &Server, ctx: &egui::Context, j: &super::jobs::Job) {
@@ -3336,7 +3335,7 @@ impl FlowView {
         self.toast = Some(toast);
     }
 
-    /// `leaveIsolation`: the whole flow back at once from its last reading,
+    /// The whole flow back at once from its last reading,
     /// the object looked at staying where it is, and read again behind it.
     fn leave_isolation(&mut self, server: &Server, ctx: &egui::Context, p: &Palette) {
         if self.isolated.take().is_none() {
@@ -3355,7 +3354,7 @@ impl FlowView {
         self.read = read(server, ctx, &self.instance, &self.project, false);
     }
 
-    /// `currentSelection`: the selection of several, or the one object.
+    /// The selection of several, or the one object.
     fn current_selection(&self) -> Vec<String> {
         match (&self.multi, self.selected, &self.flow) {
             (Some(m), ..) => m.ids.clone(),
@@ -3364,7 +3363,7 @@ impl FlowView {
         }
     }
 
-    /// `setSelection`, the one way the selection changes size: two or more
+    /// The one way the selection changes size: two or more
     /// is the selection of several, one an ordinary selection, none nothing.
     fn set_selection(&mut self, ids: Vec<String>) {
         let Some(flow) = self.flow.clone() else { return };
@@ -3387,14 +3386,14 @@ impl FlowView {
         self.close_zone();
         let mut m = self.multi.take().unwrap_or_default();
         self.select(None);
-        // `lightSelectionLineage`: the lineage of all of them at once.
+        // The lineage of all of them at once.
         self.lineage = self.job_view.is_none().then(|| ids.iter().flat_map(|id| lineage(&flow, id)).collect());
         m.set(ids, false);
         self.multi = Some(m);
     }
 
-    /// Maj+clic on a card: the composer's inputs (`toggleInput`), what the
-    /// removal deletes (`toggleTarget`), else the selection — the one
+    /// Maj+clic on a card: the composer's inputs, what the
+    /// removal deletes, else the selection — the one
     /// selected and this one are how anyone picks two.
     fn pick(&mut self, server: &Server, ctx: &egui::Context, n: &crate::ui::flow::FlowNode) -> bool {
         if self.compose.as_mut().is_some_and(|c| c.toggle_input(server, ctx, &self.instance, n)) {
@@ -3421,8 +3420,8 @@ impl FlowView {
         true
     }
 
-    /// `openRemoveFor`: the removal panel on what is of this project.
-    /// The rest of app.js's keydown, where nothing is typed: each key runs
+    /// The removal panel on what is of this project.
+    /// The keys of the flow, where nothing is typed: each key runs
     /// what its menu entry or button runs.
     fn keys(&mut self, ui: &egui::Ui, server: &Server) {
         use crate::dss::build::BuildMode;
@@ -3457,7 +3456,7 @@ impl FlowView {
             // act on a picture no one is looking at.
             let flow_keys = self.col_lineage.is_none();
             match key {
-                // `focusNode`: centred, at reading size at least.
+                // Centred, at reading size at least.
                 egui::Key::C if flow_keys => {
                     if let (Some(i), Some(v)) = (self.selected, self.view) {
                         self.center_on(i, v.zoom.max(1.0));
@@ -3465,7 +3464,7 @@ impl FlowView {
                 }
                 egui::Key::R => self.reload(server, &ctx),
                 egui::Key::L if flow_keys && !m.shift && self.selected.is_some() => self.act(Act::Lineage, server, &ctx),
-                // `editSelected`, `settingsForSelected`.
+                // Edit, or the settings, of the selection.
                 egui::Key::E if flow_keys && !m.shift => {
                     if let Some(n) = node.as_ref().filter(|n| n.kind == "recipe") {
                         self.run_pick(server, &ctx, &flow, n, Pick::Edit);
@@ -3474,7 +3473,7 @@ impl FlowView {
                 egui::Key::S | egui::Key::D if flow_keys => {
                     let data = key == egui::Key::D;
                     match &node {
-                        // Several objects: their datasets' storage (`storageMulti`).
+                        // Several objects: their datasets' storage.
                         _ if self.multi.is_some() => {
                             if !data {
                                 self.act(Act::Storage, server, &ctx);
@@ -3561,7 +3560,7 @@ impl FlowView {
         self.center_box((x, y, w, h), if v.zoom < canvas::SIMPLE { v.zoom.max(1.0) } else { v.zoom });
     }
 
-    /// `runBuild`: one job over `n`, refused out loud when it cannot be
+    /// One job over `n`, refused out loud when it cannot be
     /// built, said under the inspector's buttons.
     fn run_build(&mut self, server: &Server, n: &crate::ui::flow::FlowNode, mode: crate::dss::build::BuildMode) {
         use crate::dss::build::BuildMode;
@@ -3620,10 +3619,10 @@ impl FlowView {
         };
     }
 
-    /// `selectZones`: one zone to edit, several to act on at once, none to
+    /// One zone to edit, several to act on at once, none to
     /// close — the panel in the inspector's place, the rest of the seat
     /// closed, no card selected, and what the zones hold lit with its
-    /// lineage. `morph` is false where the page swaps at once.
+    /// lineage. `morph` is false where the panel swaps at once.
     fn open_zone_panel(&mut self, flow: &FlowResponse, ids: &[String], morph: bool) {
         if self.zone.as_ref().is_some_and(|z| z.ids == ids) {
             return;
@@ -3655,7 +3654,7 @@ impl FlowView {
         self.zone = Some(panel);
     }
 
-    /// `closeInspector` on a zone: the panel leaves, its lineage with it.
+    /// The inspector closed on a zone: the panel leaves, its lineage with it.
     fn close_zone(&mut self) {
         if self.zone.is_some() {
             self.gone_zone = self.zone.take();
@@ -3696,7 +3695,7 @@ fn dock_hover(ui: &egui::Ui, p: &Palette, r: Rect, resp: &egui::Response) -> f32
     h
 }
 
-/// `zoomAt`: the point under `at` stays where it is.
+/// The point under `at` stays where it is.
 fn zoom_at(view: &mut View, factor: f32, at: egui::Pos2) {
     let z = (view.zoom * factor).clamp(MIN_ZOOM, MAX_ZOOM);
     view.offset = at.to_vec2() - (at.to_vec2() - view.offset) * (z / view.zoom);
@@ -3742,8 +3741,8 @@ fn fit_view(f: &FlowResponse, full: Rect, usable: Rect) -> View {
     View { offset: vec2(x, y), zoom }
 }
 
-/// The counts the bar shows, as `renderStats` writes them, dropped by width
-/// as app.css drops them: the minor ones first, then the timing, then all.
+/// The counts the bar shows, dropped by width:
+/// the minor ones first, then the timing, then all.
 pub fn stats(f: &FlowResponse, width: f32) -> Vec<(String, &'static str)> {
     if width <= 1360.0 {
         return vec![];
@@ -3776,13 +3775,13 @@ fn buildability(server: &Server, instance: &str, n: &crate::ui::flow::FlowNode) 
     }
 }
 
-/// `walkLineage`: every object upstream and downstream of `start`, itself
+/// Every object upstream and downstream of `start`, itself
 /// included, by every dependency, across zones too.
 fn lineage(f: &FlowResponse, start: &str) -> HashSet<String> {
     super::wave::walk(f, start, None)
 }
 
-/// `lightZoneLineage`: the lineage of everything the zone holds, or
+/// The lineage of everything the zone holds, or
 /// nothing when it holds nothing.
 fn zone_lineage(f: &FlowResponse, ids: &[String]) -> Option<HashSet<String>> {
     let lit: HashSet<String> = ids.iter().flat_map(|id| super::zone::members(f, id)).flat_map(|n| lineage(f, &n.id)).collect();
@@ -3796,7 +3795,7 @@ fn cards(flow: &FlowResponse, view: View) -> HashMap<String, Rect> {
 
 type LineageRead = Task<Result<Result<crate::ui::lineage::ColumnLineageResponse, String>, String>>;
 
-/// `dssURL`: where DSS shows an object, in the project it lives in.
+/// Where DSS shows an object, in the project it lives in.
 fn dss_url(base: &str, project: &str, n: &crate::ui::flow::FlowNode) -> String {
     let project = if n.foreign.is_empty() { project } else { &n.foreign };
     let prefix = format!("{project}.");
@@ -3810,7 +3809,7 @@ fn dss_url(base: &str, project: &str, n: &crate::ui::flow::FlowNode) -> String {
     }
 }
 
-/// `filterNodes`: the objects whose name, id or type answers `q`.
+/// The objects whose name, id or type answers `q`.
 fn filter_nodes(f: &FlowResponse, q: &str, kind: Option<&str>) -> HashSet<String> {
     f.nodes
         .iter()

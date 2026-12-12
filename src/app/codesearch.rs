@@ -1,7 +1,7 @@
-//! The palette's search in the code (`runCodeSearch`, `codeNotice` of
-//! app.js): asked of the server's index of the whole instance, and asked
+//! The palette's search in the code:
+//! asked of the server's index of the whole instance, and asked
 //! again every 1.2 s while that index fills, since the answer grows. The
-//! last answer stays on screen while the next is asked, where the page went
+//! last answer stays on screen while the next is asked, rather than going
 //! back to « Reading the code… » at every ask.
 
 use crate::i18n::tr;

@@ -1,11 +1,11 @@
 //! The guided tour: a dozen steps that walk someone new through the window on
 //! one of their own projects rather than on screenshots.
 //!
-//! The steps are written here and not in the page because half of each one is
-//! a choice about the project — which dataset has a lineage worth lighting,
-//! which recipe has code to open, which table has columns to follow — and the
-//! other half is saying so when the project has none. The page only places the
-//! card and waits for the gesture.
+//! The steps are written here, apart from the drawing, because half of each
+//! one is a choice about the project — which dataset has a lineage worth
+//! lighting, which recipe has code to open, which table has columns to follow
+//! — and the other half is saying so when the project has none. The window
+//! only places the card and waits for the gesture.
 
 use crate::i18n::tr;
 use std::collections::HashSet;
@@ -21,7 +21,7 @@ use crate::dss::projects::is_code_recipe;
 use crate::model::{Graph, NodeKind};
 
 /// One stop of the tour. Title and body are text in the interface language
-/// with two marks the page renders: [Ctrl+K] is a chord, drawn as keys;
+/// with two marks the card renders: [Ctrl+K] is a chord, drawn as keys;
 /// {NAME} is an object of the flow, drawn as a name.
 #[derive(Serialize, Default, Debug)]
 #[serde(rename_all = "camelCase")]

@@ -1,4 +1,4 @@
-//! Whether the flow on screen is still the project's (stale.js): the point
+//! Whether the flow on screen is still the project's: the point
 //! of the project's feed it was read at, then what others did since, asked
 //! when the window comes back to the front and every two minutes while it
 //! stays there. The dock offers the reload once there is something.
@@ -27,7 +27,7 @@ pub(crate) struct Stale {
 }
 
 impl Stale {
-    /// `watchStale`: from a flow just read, what happens from now on is
+    /// From a flow just read, what happens from now on is
     /// what the picture does not show.
     pub fn watch(server: &Server, ctx: &egui::Context, instance: &str, project: &str) -> Stale {
         let base = ask(server, ctx, instance, project, 0);

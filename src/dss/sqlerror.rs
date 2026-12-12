@@ -29,7 +29,7 @@ pub struct ErrorPlace {
     pub note: String,
 }
 
-/// A stretch of the typed text, in UTF-16 units as the page indexes strings.
+/// A stretch of the typed text, in UTF-16 units as the other readings give it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct ErrorMark {
     pub line: usize,

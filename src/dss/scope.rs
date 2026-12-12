@@ -30,7 +30,7 @@ use super::sqltext::*;
 #[derive(Clone, Debug, Default)]
 pub struct ScopeAsk {
     pub text: String,
-    /// A UTF-16 offset, which is what the browser's selectionStart is.
+    /// A UTF-16 offset, as the goldens recorded from Go have it.
     pub caret: usize,
     /// "columns" or "tables" when the person said which; empty leaves it to the
     /// clause the caret is in.
@@ -416,7 +416,7 @@ pub(crate) fn mask_sql(text: &str) -> (String, String) {
     (String::from_utf8_lossy(&c).into_owned(), String::from_utf8_lossy(&m).into_owned())
 }
 
-/// Turns the browser's UTF-16 offset into a byte offset.
+/// Turns a UTF-16 offset into a byte offset.
 pub fn byte_offset(s: &str, u16: usize) -> usize {
     let mut n = 0;
     for (i, ch) in s.char_indices() {

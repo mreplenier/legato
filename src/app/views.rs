@@ -1,8 +1,8 @@
 //! The painted views of the top bar's island: « Compare »
 //! (projectdiff.rs), « Durations » (timing.rs) and « Changes »
 //! (changes.rs). Each paints every card of the flow and opens a list hung
-//! from the island (`morphPop`, `openOnAnswer`); only one of them paints at
-//! a time (`startCompare`, `showTimings`, `showChanges`).
+//! from the island; only one of them paints at
+//! a time.
 
 use crate::i18n::tr;
 use std::collections::HashMap;
@@ -17,18 +17,18 @@ use super::theme::Palette;
 use super::timing::Timing;
 use crate::ui::Server;
 
-/// `.diff-panel`: `min(46vw, 460px)`.
+/// `min(46vw, 460px)`.
 pub fn panel_width(full: f32) -> f32 {
     (full * 0.46).min(460.0)
 }
 
 /// What a click in a list asks of the flow.
 pub enum Ask {
-    /// Select this object and bring it to the middle (`onPick`).
+    /// Select this object and bring it to the middle.
     Pick(String),
-    /// Light the longest chain, as a lineage (`onCritical`).
+    /// Light the longest chain, as a lineage.
     Critical(Vec<String>),
-    /// The object's history in its own panel (`onHistory`).
+    /// The object's history in its own panel.
     History(String),
     /// A scenario in the seat, on its history or not.
     Scenario { id: String, history: bool },
@@ -45,7 +45,7 @@ pub struct Pop {
     pop: Option<(bool, f64)>,
     /// What the content took last frame, scroll included.
     height: f32,
-    /// `growPanel`: the box's height before a new answer, and since when.
+    /// The box's height before a new answer, and since when.
     grow: Option<(f32, f64)>,
     shown_h: f32,
     pub scroll: f32,
@@ -63,14 +63,14 @@ impl Pop {
     }
 
     /// Whether the island is drawn by the bar: not while it is this list,
-    /// nor while it turns into it or back (`.pop-open`).
+    /// nor while it turns into it or back.
     /// At `now`: the bar draws the island before the list ends its fold
     /// (`PaletteState::island_hidden`).
     pub fn idle(&self, now: f64) -> bool {
         !self.open && self.pop.is_none_or(|(_, since)| ((now - since) as f32) >= kit::DUR_MORPH)
     }
 
-    /// `growPanel`: the next contents' height travels from the box's.
+    /// The next contents' height travels from the box's.
     pub fn grow(&mut self, now: f64) {
         self.grow = Some((self.shown_h, now));
     }
@@ -149,7 +149,7 @@ pub struct Views {
 
 impl Views {
     /// A press on the island's button `k` (0: Compare, 1: Durations,
-    /// 2: Changements): `openCompareMenu` / `showTimings` / `showChanges`
+    /// 2: Changements), with
     /// with `toggle`. The button toggles the list, not the painting; another
     /// view's painting is cleared first. Answers a toast.
     pub fn press(&mut self, k: usize, server: &Server, ctx: &egui::Context, instance: &str, project: &str) -> Option<String> {
@@ -185,7 +185,7 @@ impl Views {
         None
     }
 
-    /// `startCompare`: the painted channel handed to a comparison.
+    /// The painted channel handed to a comparison.
     pub fn compare(&mut self, server: &Server, ctx: &egui::Context, instance: &str, project: &str, against: &str) {
         let now = ctx.input(|i| i.time);
         self.menu = None;
@@ -213,7 +213,7 @@ impl Views {
         if self.diff.pop.open || self.timing.pop.open || self.changes.pop.open { panel_width(full_w) } else { island_w }
     }
 
-    /// The island's button dimmed while its read is out (`aria-busy`).
+    /// The island's button dimmed while its read is out.
     pub fn busy(&self) -> Option<usize> {
         if self.diff.busy() {
             Some(0)
@@ -266,18 +266,18 @@ impl Views {
         true
     }
 
-    /// `heatLevels`: ref → 0..1 against the slowest object.
+    /// Ref → 0..1 against the slowest object.
     pub fn heat(&self) -> Option<&HashMap<String, f32>> {
         self.timing.heat()
     }
 
-    /// `diffStates` or `changeStates`: ref → only here or created
+    /// The comparison's or the changes' states: ref → only here or created
     /// (`true`), or changed.
     pub fn diff(&self) -> Option<&HashMap<String, bool>> {
         self.diff.states().or(self.changes.states())
     }
 
-    /// `paintedView`: the dock's pill, named by its list's title.
+    /// The dock's pill, named by its list's title.
     pub fn pill(&self) -> Option<String> {
         if self.diff.on() {
             Some(self.diff.title())
@@ -297,7 +297,7 @@ impl Views {
         self.changes.clear(now);
     }
 
-    /// `renderLegend` for the painted view: the ramp, or the marks present.
+    /// The legend for the painted view: the ramp, or the marks present.
     pub fn legend(&self, p: &Palette) -> Option<Vec<Key>> {
         if self.timing.on() {
             return Some(vec![Key::Word(tr("fast", "rapide")), Key::Ramp, Key::Word(tr("slow", "lent")), Key::Dot(tr("longest path", "chemin le plus long"), p.accent)]);
@@ -327,29 +327,29 @@ impl Views {
     }
 }
 
-/// A `.legend-item`.
+/// An item of the legend.
 pub enum Key {
     Word(&'static str),
     /// `[data-hollow]`: a ring.
     Ring(&'static str, Color32),
-    /// `.legend-ramp`: 78 × 6, green through amber to red.
+    /// 78 × 6, green through amber to red.
     Ramp,
     Dot(&'static str, Color32),
 }
 
-/// `heatColour`: the theme's green, amber, red, by `t`.
+/// The theme's green, amber, red, by `t`.
 pub fn heat_colour(p: &Palette, t: f32) -> Color32 {
     let t = t.clamp(0.0, 1.0);
     if t < 0.5 { mix_rgb(p.ok, p.warn, t * 2.0) } else { mix_rgb(p.warn, p.danger, (t - 0.5) * 2.0) }
 }
 
-/// `mixHex`: channel by channel, rounded.
+/// Channel by channel, rounded.
 fn mix_rgb(a: Color32, b: Color32, t: f32) -> Color32 {
     let m = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round() as u8;
     Color32::from_rgb(m(a.r(), b.r()), m(a.g(), b.g()), m(a.b(), b.b()))
 }
 
-/// `linear-gradient(90deg, var(--ok), var(--warn) 55%, var(--danger))` in
+/// `linear-gradient(90deg, var(the success colour), var(the warning's colour) 55%, var(the danger's colour))` in
 /// `r`, as a mesh of two bands.
 pub fn ramp(painter: &egui::Painter, p: &Palette, r: Rect, opacity: f32) {
     let mid = r.left() + r.width() * 0.55;

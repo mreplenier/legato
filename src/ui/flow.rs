@@ -95,7 +95,7 @@ pub struct FlowResponse {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub lanes: Vec<Lane>,
     /// The objects of other zones drawn again beside the recipes that read or
-    /// write them. Each names the object it stands for, which is all the page
+    /// write them. Each names the object it stands for, which is all the canvas
     /// needs to draw it as that object.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub proxies: Vec<layout::Proxy>,
@@ -177,8 +177,8 @@ impl Server {
 pub(crate) async fn read_graph(client: &Client, instance: &str, project: &str) -> Result<(Graph, Option<ObjectTypes>)> {
     // The zones and the types are fetched alongside the graph rather than
     // after it: they are more round trips to the same instance, and paying for
-    // them serially would show up directly in the number this page puts on
-    // screen.
+    // them serially would show up directly in the time the flow takes to
+    // appear.
     let (graph, zones, types) = tokio::join!(client.flow_graph(project), client.flow_zones(project), client.object_types(project));
     let mut graph = graph?;
     // What each object is, which the flow graph does not carry on the
@@ -358,8 +358,8 @@ pub(crate) struct ColumnsResponse {
     pub project_key: String,
     pub instance: String,
     pub datasets: Vec<DatasetSchema>,
-    /// What the UI reports back after a load; computed here so the frontend
-    /// does not walk the whole index to say how big it is.
+    /// Counted here so that the window does not walk the whole index to say
+    /// how big it is.
     pub dataset_count: usize,
     pub column_count: usize,
     #[serde(rename = "fetchMs")]
@@ -423,10 +423,10 @@ impl Server {
 
 // ---- building ----
 //
-// A build is started and then watched: the request returns a job id and
-// nothing else, because a build of anything real outlasts an HTTP request. The
-// frontend asks about the job afterwards, and the flow's cache is dropped when
-// the job finishes, since the states it holds have just stopped being true.
+// A build is started and then watched: starting it returns a job id and
+// nothing else, because a build of anything real outlasts any wait. The window
+// asks about the job afterwards, and the flow's cache is dropped when the job
+// finishes, since the states it holds have just stopped being true.
 
 /// The job that was started and what it was pointed at.
 #[derive(Serialize)]

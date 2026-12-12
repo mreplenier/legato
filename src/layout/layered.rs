@@ -30,7 +30,7 @@ pub struct Options {
     pub node_width_max: f64,
     /// What a card spends around its name.
     pub label_pad: f64,
-    /// Corrects the measured advance table for the font the page loaded.
+    /// Scales the measured advance table (1, or what a golden recorded).
     pub char_scale: f64,
     /// The smallest recipe: a pill carrying its operation.
     pub recipe_width: f64,
@@ -50,7 +50,7 @@ pub struct Options {
     pub zone_gap_x: f64,
     pub zone_gap_y: f64,
     pub zone_min_w: f64,
-    /// flow.js's ZONE_CARD constants, so a box is wide enough for its name.
+    /// The zone card's measures, so a box is wide enough for its name.
     pub zone_title_share: f64,
     pub zone_title_around: f64,
     pub zone_max_w: f64,

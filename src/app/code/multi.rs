@@ -1,4 +1,4 @@
-//! Several carets in the code field, as multicaret.js has them: Alt+clic
+//! Several carets in the code field: Alt+clic
 //! adds one, Alt+Maj and an arrow one on the line above or below, Alt+Maj
 //! and a drag a column of them, Ctrl+D the word and then each next
 //! occurrence of it, and the find bar's Alt+Enter every match. Typing,
@@ -266,7 +266,7 @@ impl CodeField {
         self.commit(edits, ranges, false);
     }
 
-    /// One character at every caret, with what codekeys.js does for one: a
+    /// One character at every caret, with what one caret does with it: a
     /// pair closed, a closer stepped over, a selection wrapped.
     fn typed(&mut self, ch: char) {
         self.each(true, |r, v| {

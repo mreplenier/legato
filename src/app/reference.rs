@@ -1,5 +1,5 @@
-//! A recipe laid beside the editor, to read and to copy from, as
-//! reference.js has it: code that cannot be typed in — coloured, numbered,
+//! A recipe laid beside the editor, to read and to copy from:
+//! code that cannot be typed in — coloured, numbered,
 //! searchable, with a selection that copies — while the editor stays the one
 //! place DSS is written to. It stays put while the seat's occupant changes:
 //! its right edge is the seat's left edge, wherever that is.
@@ -38,7 +38,7 @@ pub enum Ask {
 }
 
 impl Reference {
-    /// `openReference`: read from `project`, the previous one on screen until
+    /// Read from `project`, the previous one on screen until
     /// this one arrives — an empty pane in between would flash on every swap.
     pub fn open(server: &Server, ctx: &egui::Context, instance: &str, project: &str, name: &str, kind: &str, was: Option<Reference>) -> Reference {
         let now = ctx.input(|i| i.time);
@@ -60,13 +60,13 @@ impl Reference {
         }
     }
 
-    /// `refreshReference`: the same recipe, read again.
+    /// The same recipe, read again.
     fn refresh(&mut self, server: &Server, ctx: &egui::Context) {
         self.read = read(server, ctx, &self.instance, &self.project, &self.name);
         self.note = (tr("Reading…", "Lecture…").into(), false);
     }
 
-    /// `.reference` against `seat`, the seat's width with its edges (0 when
+    /// The reference against `seat`, the seat's width with its edges (0 when
     /// empty); `project` is the flow's, against which another one's is said.
     pub fn ui(&mut self, ui: &mut egui::Ui, server: &Server, p: &Palette, full: Rect, seat: f32, project: &str) -> Option<Ask> {
         let now = ui.input(|i| i.time);
@@ -91,7 +91,7 @@ impl Reference {
         }
 
         let rect = self.rect(ui, full, seat, now);
-        // `morph-open`: in from 14 px to the right, over --dur-morph.
+        // `morph-open`: in from 14 px to the right, over `DUR_MORPH`.
         let t = kit::progress(ui, now, self.since, 0.0, kit::DUR_MORPH, kit::ease_morph);
         let pic = motion::begin(ui, Look { opacity: t, shift: vec2(14.0 * (1.0 - t), 0.0), clip: None, blur: motion::into(t) });
         let asked = self.panel(ui, server, p, rect);
@@ -100,8 +100,8 @@ impl Reference {
         asked
     }
 
-    /// Where it is: 10 px left of the seat (`--ref-r`), its right edge
-    /// moving there over --dur; as wide as 34 % of the window, 520 at most,
+    /// Where it is: 10 px left of the seat, its right edge
+    /// moving there over `DUR`; as wide as 34 % of the window, 520 at most,
     /// or as pulled by hand (`slot`), 280 at least, never leaving the flow
     /// less than 360.
     pub fn rect(&mut self, ui: &egui::Ui, full: Rect, seat: f32, now: f64) -> Rect {
@@ -128,7 +128,7 @@ impl Reference {
         let _ = ui.interact(panel, ui.make_persistent_id("reference"), egui::Sense::click_and_drag());
         let mut asked = None;
 
-        // `.editor-head`: the badge, the name, Edit and the two buttons,
+        // The badge, the name, Edit and the two buttons,
         // shrunk as flex shrinks them when the name is long: the name and the
         // icons give way in proportion, the button keeps its word.
         let inner = Rect::from_min_max(panel.min + vec2(1.0 + 12.0, 1.0 + 10.0), pos2(panel.right() - 1.0 - 10.0, panel.bottom()));
@@ -174,7 +174,7 @@ impl Reference {
             painter.text(swap.center(), Align2::CENTER_CENTER, edit, sans(12.0, 450), p.text_faint);
         }
         if super::editor::icon_button(ui, &painter, p, refresh, "ref-refresh", |pt, c, k| {
-            // The page's arc and its arrow head.
+            // An arc and its arrow head.
             let pts: Vec<egui::Pos2> = (0..=20).map(|i| {
                 let a = (i as f32 / 20.0) * 1.62 * std::f32::consts::PI;
                 k + vec2(4.0 * a.cos(), 4.0 * a.sin())
@@ -193,7 +193,7 @@ impl Reference {
         let head_b = inner.top() + head_h + 10.0;
         painter.hline(panel.x_range(), head_b + 0.5, Stroke::new(1.0, p.border));
 
-        // `.editor-foot`: the note alone.
+        // The note alone.
         let note_color = if self.note.1 { p.warn } else { p.text_faint };
         let g = super::sample::wrapped(&painter, self.note.0.clone(), sans(12.0, 400), note_color, panel.width() - 2.0 - 20.0, 12.0 * 1.4);
         let foot_top = panel.bottom() - 1.0 - 9.0 - g.size().y - 9.0;
@@ -219,7 +219,7 @@ fn read(server: &Server, ctx: &egui::Context, instance: &str, project: &str, nam
     })
 }
 
-/// `softBreak`: a name cut after each `_ . - /`, where it may wrap.
+/// A name cut after each `_ . - /`, where it may wrap.
 fn soft_chunks(name: &str) -> Vec<String> {
     let mut out = vec![String::new()];
     for c in name.chars() {

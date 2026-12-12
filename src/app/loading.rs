@@ -1,9 +1,9 @@
 //! What the project is still reading in the background, beside the zoom
-//! (loading.js): the server's own readings, counted as they go and asked
-//! every 400 ms while something runs, and the window's (`trackLoading`).
+//! : the server's own readings, counted as they go and asked
+//! every 400 ms while something runs, and the window's.
 //! The box is there while something runs, says « Loaded » a moment once
 //! all went well, and stays when part could not be read; a click opens the
-//! detail upwards, `.jobs-panel` rows as the builds' list has them.
+//! detail upwards, in rows as the builds' list has them.
 
 use crate::i18n::tr;
 use eframe::egui::{self, Align2, Color32, Rect, Sense, Stroke, pos2, vec2};
@@ -63,7 +63,7 @@ struct Row {
 }
 
 impl Loading {
-    /// `startLoading`: the readings of a project just read; the previous
+    /// The readings of a project just read; the previous
     /// project's are dropped.
     pub fn start(server: &Server, ctx: &egui::Context, instance: &str, project: &str) -> Loading {
         let mut l = Loading::default();
@@ -88,7 +88,7 @@ impl Loading {
             match (&l.state, at) {
                 (None, None) => self.local.push((l.id, l.label.to_string(), now, None)),
                 // Read again, or another dataset's columns: the same id
-                // starts over, as `trackLoading` replaces it.
+                // starts over.
                 (None, Some(k)) if self.local[k].3.is_some() || self.local[k].1 != l.label => self.local[k] = (l.id, l.label.to_string(), now, None),
                 (Some(end), Some(k)) if self.local[k].3.is_none() => self.local[k].3 = Some((now, end.clone().err().unwrap_or_default())),
                 _ => {}
@@ -174,7 +174,7 @@ impl Loading {
         })
     }
 
-    /// `.loading-btn` in its dock box `r`: the ring, the word, the
+    /// The loading box in its dock box `r`: the ring, the word, the
     /// readings in its `title`; a click opens or closes the detail.
     pub fn button(&mut self, ui: &egui::Ui, p: &Palette, r: Rect, text: &str) {
         let now = ui.input(|i| i.time);
@@ -195,11 +195,11 @@ impl Loading {
             State::Done => (p.ok, 1.0),
             _ => (p.warn, 1.0),
         };
-        // `stroke-dasharray` moves over --dur.
+        // `stroke-dasharray` moves over `DUR`.
         let share = ui.ctx().animate_value_with_time(ui.scope_id().with("loading-arc"), share, kit::dur());
         // Under reduced motion an arc of unknown length stands still.
         let indeterminate = indeterminate && !kit::still();
-        // `.loading-ring`: r 6 of 16 at 13 px, a 2.2 stroke, from the top.
+        // R 6 of 16 at 13 px, a 2.2 stroke, from the top.
         let k = 13.0 / 16.0;
         let start = if indeterminate { (now / 0.9).fract() as f32 * std::f32::consts::TAU } else { 0.0 };
         ring(ui.painter(), c, 6.0 * k, 2.2 * k, p.border_strong, colour, start, share);
@@ -213,7 +213,7 @@ impl Loading {
         }
     }
 
-    /// `#loading-pop`: the readings, one row each, opened upwards from the
+    /// The readings, one row each, opened upwards from the
     /// box `at`; closed by a press elsewhere.
     pub fn pop(&mut self, ui: &egui::Ui, p: &Palette, at: Rect, project: &str) {
         if !self.open {

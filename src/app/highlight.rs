@@ -1,8 +1,8 @@
-//! highlight.js: the tokens of a recipe's code, coloured by kind, and the
-//! brackets by depth. Hand-written matchers for the page's regular
-//! expressions, each anchored where the scan stands.
+//! The tokens of a recipe's code, coloured by kind, and the
+//! brackets by depth. Hand-written matchers,
+//! each anchored where the scan stands.
 
-/// A token's class, as `.tok-*` names it; `Plain` is uncoloured text.
+/// A token's class; `Plain` is uncoloured text.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Class {
     Plain,
@@ -46,7 +46,7 @@ const SQL_KEYWORDS: &[&str] = &[
 ];
 
 /// What the code is: by the recipe's type, or for a type that does not say,
-/// SQL when it starts like SQL (`grammarFor`).
+/// SQL when it starts like SQL.
 fn grammar_for(recipe_type: &str, code: &str) -> Grammar {
     let t = recipe_type.to_lowercase();
     if t == "json" {
@@ -95,10 +95,10 @@ fn starts_like_sql(head: &str) -> bool {
     matches!(word.as_str(), "select" | "with" | "insert" | "update" | "delete" | "create")
 }
 
-/// Code past this is shown uncoloured: the page's MAX_CHARS.
+/// Code past this is shown uncoloured.
 const MAX_CHARS: usize = 120_000;
 
-/// `scan` then `bracketMarks`: every token, the plain runs included.
+/// Every token, the plain runs included, and the brackets' depths.
 pub fn tokens(code: &str, recipe_type: &str) -> Vec<Token> {
     if code.len() > MAX_CHARS {
         return vec![Token { class: Class::Plain, start: 0, end: code.len() }];
@@ -285,7 +285,7 @@ fn word(g: Grammar, code: &str, i: usize) -> Option<(Class, usize)> {
     Some((Class::Plain, n))
 }
 
-/// `bracketMarks`: each bracket's depth, or none when it pairs with nothing.
+/// Each bracket's depth, or none when it pairs with nothing.
 fn pair_brackets(code: &str, tokens: &mut [Token]) {
     let b = code.as_bytes();
     let mut stack: Vec<usize> = vec![];

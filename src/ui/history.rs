@@ -375,7 +375,7 @@ fn write_stored(path: &Path, stored: &StoredHistory) -> anyhow::Result<()> {
     crate::config::write_private(path, &z.finish()?)
 }
 
-// ---- the routes ----
+// ---- the questions ----
 
 /// One object's commits, newest first.
 #[derive(Serialize)]
@@ -525,8 +525,8 @@ pub(crate) async fn history_diff(client: &Client, project: &str, kind: &str, nam
     Ok(HistoryDiffResponse { from: patch.from, to: patch.to, files: kept, others })
 }
 
-/// A recipe's code as an earlier save left it. The page puts it in the
-/// editor; nothing is written to DSS here.
+/// A recipe's code as an earlier save left it. The editor takes it in;
+/// nothing is written to DSS here.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct RestoreResponse {
@@ -535,7 +535,7 @@ pub(crate) struct RestoreResponse {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) unchanged: bool,
     /// The recipe's settings differ from that save too: only the code is put
-    /// back, and the page says so.
+    /// back, and the editor says so.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) settings_changed: bool,
 }

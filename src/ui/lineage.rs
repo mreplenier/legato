@@ -1,9 +1,9 @@
 //! The column lineage of a dataset, ready to paint.
 //!
-//! The walk needs the recipes along the way and the page has only the flow, so
-//! this is a request; the layout is done here too, so that what reaches the
-//! page is boxes, rows and wires at their final coordinates, and the page only
-//! has to grow the cards it already shows into them.
+//! The walk needs the recipes along the way, which the flow does not carry, so
+//! this reads them; the layout is done here too, so that what reaches the
+//! window is boxes, rows and wires at their final coordinates, and the canvas
+//! only has to grow the cards it already shows into them.
 
 use crate::i18n::tr;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -28,13 +28,13 @@ pub(crate) struct ColumnLineageResponse {
     /// over each.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) lanes: Vec<LineageLane>,
-    /// The recipes the lineage could not read, once each: what the page's
-    /// impasses name them in.
+    /// The recipes the lineage could not read, once each: what the impasses
+    /// name them in.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) stops: Vec<LineageStopInfo>,
     pub(crate) width: f64,
     pub(crate) height: f64,
-    /// The counts the page writes in its pill and its list of impasses.
+    /// The counts the window writes in its pill and its list of impasses.
     pub(crate) summary: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub(crate) reason: String,
@@ -83,7 +83,7 @@ pub(crate) struct LineageLane {
 }
 
 /// A recipe that could not be read: what it is as the flow says it, why, how
-/// many columns run into it, and the first of them — where the page takes
+/// many columns run into it, and the first of them — where the window takes
 /// someone who asks to see it.
 #[derive(Serialize)]
 pub(crate) struct LineageStopInfo {
@@ -468,7 +468,7 @@ mod tests {
         assert!(at["other"].placed.x < first.placed.x, "la table d'un autre projet devrait précéder les lanes");
     }
 
-    // A link by name reaches the page as one, and the count says how many of
+    // A link by name reaches the window as one, and the count says how many of
     // the links are only that. A table with no lineage at all still sends a
     // list of links, empty.
     #[test]

@@ -1,7 +1,7 @@
 //! The native window: egui on the server's own state, called in process.
 //!
-//! The interface holds a `ui::Server` and asks it what the page asks over
-//! HTTP, minus the HTTP and the JSON: the flow arrives as the structures the
+//! The interface holds a `ui::Server` and asks it, in process, for what it
+//! shows: the flow arrives as the structures the
 //! layout produced. Network work runs on the tokio runtime as a `Task`, whose
 //! result is picked up on the next frame; dropping the task — leaving the
 //! screen that wanted it — stops the work.
@@ -116,7 +116,7 @@ pub struct Start {
     pub project: String,
     /// An object of the project to land on.
     pub object: String,
-    /// The settings open over it (`#settings`).
+    /// The settings open over it.
     pub settings: bool,
 }
 
@@ -147,7 +147,7 @@ struct App {
     edit_on_open: bool,
     /// The instance picked in the menu, for the screen that opens next.
     next_instance: Option<String>,
-    /// The listing read when a flow opens, as the page reads it alongside
+    /// The listing read when a flow opens, alongside
     /// the flow, and on which instance: the home screen finds it there.
     home_list: Option<(String, Task<Result<crate::ui::listing::ProjectsResponse, String>>)>,
     settings: settings::Settings,
@@ -172,8 +172,8 @@ struct App {
     views_at: Option<Rect>,
 }
 
-/// The key the web page remembers the last chosen theme under, shared so
-/// that both interfaces open the same way.
+/// The pref the last chosen theme is kept under, so that the window opens
+/// the way it was left.
 const THEME_PREF: &str = "legato.theme";
 
 /// Opens the window and returns when it is closed. Must be called on the main
@@ -282,7 +282,7 @@ impl eframe::App for App {
             s.frame(&ctx);
         }
         // The system's « reduce motion » may have changed while the window was
-        // in the background (the page hears it through its media query).
+        // in the background.
         if ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::WindowFocused(true)))) {
             kit::read_still();
         }
@@ -321,9 +321,9 @@ impl eframe::App for App {
             }
             // A sheet, the list of shortcuts or the palette over it, the
             // screen gets none of the events: Escape closes the palette
-            // alone, as on the page.
+            // alone.
             let held = if self.settings.open || self.shortcuts.open || self.finder.open { ctx.input_mut(|i| std::mem::take(&mut i.events)) } else { vec![] };
-            // Alt and an arrow, the way a browser has them, ahead of the
+            // Alt and an arrow, ahead of the
             // flow's arrows; the mouse's back and forward buttons too.
             if held.is_empty() {
                 let by = ctx.input_mut(|i| {
@@ -415,7 +415,7 @@ impl eframe::App for App {
                     go = self.palette_act(act, &ctx);
                 }
             }
-            // `beginTour`: the list makes way for the tour.
+            // The list makes way for the tour.
             if self.shortcuts.ui(ui, &p, full) {
                 self.shortcuts.open = false;
                 self.start_tour(&ctx);
@@ -495,9 +495,7 @@ enum PaletteAct {
     Theme,
     Home,
     Settings,
-    /// `openShortcuts`.
     Shortcuts,
-    /// `beginTour`.
     Tour,
     Prefill(&'static str),
 }
@@ -513,7 +511,7 @@ impl App {
         self.palette_projects = Some(Task::spawn(ctx, async move { s.projects(&instance).await.map_err(|e| format!("{e:#}")) }));
     }
 
-    /// `paletteEntries`: the flow's, the window's commands, the projects.
+    /// The flow's, the window's commands, the projects.
     fn palette_source(&mut self, ctx: &egui::Context, kind: Option<&'static str>, q: &str) -> palette::Source<PaletteAct> {
         use palette::{Entry, Source};
         let instance = match &self.screen {
@@ -578,7 +576,7 @@ impl App {
             let n = res.hits.len();
             let row = |label: String, sub: String, weight: f32, pinned: bool, action| Entry { kind: "code", label, sub, hint: "", weight, pinned, action };
             for (i, hit) in res.hits.iter().enumerate() {
-                // Its spaces run together, as the page's text has them.
+                // Its spaces run together.
                 let at = hit.lines.first().map_or(String::new(), |l| format!("{}: {}{}{}", l.n, l.before, l.matched, l.after).split_whitespace().collect::<Vec<_>>().join(" "));
                 let sub = if hit.count > 1 { format!("{} {} · {at}", hit.count, tr("times", "fois")) } else { at };
                 out.push(row(hit.r#ref.clone(), sub, (n - i) as f32, false, PaletteAct::Code(hit.r#ref.clone(), hit.project.clone(), hit.name.clone())));
@@ -672,7 +670,7 @@ impl App {
     }
 
     /// `settings.open()`: out of the tools island when it is drawn.
-    /// `restorePlace`: the home screen, or the object on the flow already
+    /// The home screen, or the object on the flow already
     /// in; another project, or one still loading, opens on it.
     fn restore(&mut self, place: places::Place) -> Go {
         match place {
@@ -693,8 +691,8 @@ impl App {
         }
     }
 
-    /// `startTour`, where the window is: on the flow on screen, or at the
-    /// first step from the landing page.
+    /// The tour started where the window is: on the flow on screen, or at the
+    /// first step from the home page.
     fn start_tour(&mut self, ctx: &egui::Context) {
         let flow = match &self.screen {
             Screen::Flow(f) => Some((f.instance.as_str(), f.project.as_str())),
@@ -755,7 +753,7 @@ impl App {
         self.settings.open(&self.server, from, ctx.input(|i| i.time));
     }
 
-    /// `onSaved`: a new start theme applies now, an unchanged one leaves a
+    /// A new start theme applies now, an unchanged one leaves a
     /// toggle alone; an instance that lost its key, or was removed, sends
     /// the window home, and the home screen reads its projects again.
     fn settings_saved(&mut self, ctx: &egui::Context, saved: settings::Saved) -> Go {
@@ -775,7 +773,7 @@ impl App {
         if matches!(self.screen, Screen::Home(_)) { Go::Home } else { Go::Stay }
     }
 
-    /// `jobURL`: the job in DSS.
+    /// The job in DSS.
     fn open_job(&self, instance: &str, project: &str, id: &str) {
         let Ok(c) = self.server.client(instance) else { return };
         let url = format!("{}/projects/{}/jobs/{}/", c.instance().url.trim_end_matches('/'), crate::dss::escape(project), crate::dss::escape(id));
@@ -824,7 +822,7 @@ impl App {
         }
     }
 
-    /// `.toast`: centred 22 px from the bottom, gone after 3.6 s.
+    /// Centred 22 px from the bottom, gone after 3.6 s.
     fn draw_toast(&mut self, ui: &mut egui::Ui, full: Rect) {
         let Some((text, error, at)) = &self.toast else { return };
         let now = ui.input(|i| i.time);
@@ -838,7 +836,7 @@ impl App {
         let max = (full.width() - 32.0).min(460.0) - 26.0;
         let g = ui.painter().layout(text.clone(), font, p.text, max);
         let size = g.size() + vec2(26.0, 18.0);
-        // `toast-in`: up 6 px and in over --dur.
+        // `toast-in`: up 6 px and in over `DUR`.
         let shown = kit::progress(ui, now, *at, 0.0, kit::DUR, kit::ease);
         let r = Rect::from_min_size(pos2(full.center().x - size.x / 2.0, full.bottom() - 22.0 - size.y + 6.0 * (1.0 - shown)), size);
         let mut painter = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, ui.scope_id().with("toast")));
@@ -849,10 +847,10 @@ impl App {
         painter.galley(r.min + vec2(13.0, 9.0), g, p.text);
     }
 
-    /// `.topbar`: islands floating over the screen, 10 px from the window's
+    /// Islands floating over the screen, 10 px from the window's
     /// edges — where you are on the left, the views beside it, the search,
     /// and the counts, the tools and the window's buttons on the right.
-    /// Dropped by width as app.css drops them.
+    /// Dropped by width: the minor ones first.
     fn topbar(&mut self, ui: &mut egui::Ui, full: Rect, maximized: bool) -> Go {
         use kit::Item;
         let p = self.palette;
@@ -898,7 +896,7 @@ impl App {
             }
             views.push(Item::Button(Some(Icon::Scenarios), Some(tr("Scenarios", "Scénarios"))));
             // While it is the scenarios' list, the island leaves its place
-            // to it, as wide as the list (`.pop-open`).
+            // to it, as wide as the list.
             views_at = Rect::from_min_size(pos2(left, top), vec2(kit::island_width(ui, &views), kit::ISLAND_H));
             self.views_at = Some(views_at);
             if f.scenarios.island_shown(ui.input(|i| i.time)) && f.views.island_shown(ui.input(|i| i.time)) {
@@ -955,7 +953,7 @@ impl App {
             let w = kit::island_width(ui, &tools);
             let at = Rect::from_min_size(pos2(right - w, top), vec2(w, kit::ISLAND_H));
             // While it is the settings sheet, or turning into it, the
-            // island leaves its place empty (`.pop-open`).
+            // island leaves its place empty.
             let clicked = if self.settings.pop_open(ui.input(|i| i.time)) { None } else { kit::island(ui, &p, at.min, &tools).1 };
             self.tools = Some((at, tools.clone()));
             self.theme_at = actions.iter().position(|a| *a == "theme").map(|i| wipe::centre(ui, at, &tools, i));
@@ -999,8 +997,8 @@ impl App {
             }
             right -= w + 7.0;
         }
-        // `.search-wrap`: as wide as the bar has spare, between 110 and 400,
-        // in the middle of it (`.topbar-center`: `justify-content: center`).
+        // As wide as the bar has spare, between 110 and 400,
+        // in the middle of it.
         self.finder.from = None;
         if project.is_some() {
             let spare = right - 12.0 + 7.0 - left;
@@ -1043,7 +1041,7 @@ impl App {
     /// change mid-circle starting from the theme it lands on.
     fn toggle_theme(&mut self, ctx: &egui::Context) {
         match self.theme_at {
-            // No circle under reduced motion, as on the page.
+        // No circle under reduced motion.
             Some(_) if kit::still() => self.switch_theme(ctx),
             Some(at) if !self.wipe.as_ref().is_some_and(|w| w.waiting()) => self.wipe = Some(wipe::Wipe::start(ctx, at, self.wipe.take())),
             Some(_) => {}
@@ -1061,7 +1059,7 @@ impl App {
     }
 }
 
-/// `.topbar .search`: an island that looks like a field and opens the
+/// An island that looks like a field and opens the
 /// palette — the one search.
 fn search(ui: &mut egui::Ui, p: &Palette, r: Rect) -> bool {
     let resp = ui.interact(r, ui.scope_id().with("search"), Sense::click());

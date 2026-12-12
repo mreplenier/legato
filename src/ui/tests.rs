@@ -1152,8 +1152,9 @@ fn temp_dir(name: &str) -> std::path::PathBuf {
     dir
 }
 
-// Each format has its folder: a Markdown export does not remove the page an
-// HTML export wrote beside it, and the page carries its faces and pictures.
+// Each format has its folder: a Markdown export does not remove the document
+// an HTML export wrote beside it, and that document carries its faces and
+// pictures.
 #[tokio::test]
 async fn an_export_writes_the_flow_into_the_projects_folder() {
     let s = live(&fake_dss(flow_of(9, Default::default())).await);
@@ -1187,7 +1188,7 @@ fn record_open(path: &str) -> anyhow::Result<()> {
     Ok(())
 }
 
-// The open endpoint hands a path to the desktop, so it takes only the paths an
+// Opening hands a path to the desktop, so it takes only the paths an
 // export wrote.
 #[tokio::test]
 async fn only_exported_files_are_opened() {
@@ -1523,7 +1524,7 @@ async fn a_connection_test_uses_the_submitted_values() {
 }
 
 // A preference survives a save that does not mention it, and an unknown value
-// is refused; the start theme is stamped on the page.
+// is refused; the formatter follows the case saved.
 #[tokio::test]
 async fn preferences_are_saved_kept_when_absent_and_refused_when_unknown() {
     let (_turn, s, _store, _dir) = settings_server(&fake_dss(flow_of(4, Default::default())).await).await;
@@ -1587,7 +1588,7 @@ async fn switched_off_sql_rules_and_steps_are_kept_and_followed() {
 }
 
 // Without a project the tour is its first step, choosing one; a project never
-// read is refused rather than read behind the page's back.
+// read is refused rather than read behind the window's back.
 #[tokio::test]
 async fn the_tour_opens_on_choosing_a_project_and_needs_its_flow() {
     let s = live("http://127.0.0.1:1");

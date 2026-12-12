@@ -1,5 +1,5 @@
-//! A dataset's schema on another instance, as dataset.js's Compare view
-//! has it: the same rows as a code diff — gutter, marks, tints — one per
+//! A dataset's schema on another instance, in the Compare view:
+//! the same rows as a code diff — gutter, marks, tints — one per
 //! column, its name, « moved » when both sides have it elsewhere, and its
 //! type at the end. What is true of the dataset as a whole goes above: a
 //! schema that matches on another table is not a match.
@@ -15,9 +15,9 @@ use crate::dss::is_not_found;
 use crate::dss::schema::{DatasetDiff, compare_dataset};
 use crate::ui::{Server, failure, within};
 
-/// `.editor-diff-head`: 6 px, an 11 px line, 7 px, its border.
+/// 6 px, an 11 px line, 7 px, its border.
 const HEAD: f32 = 6.0 + 11.0 * 1.45 + 7.0 + 1.0;
-/// `.ds-diff`'s line: 13 px, 1.55 apart.
+/// A row's line: 13 px, 1.55 apart.
 const LINE: f32 = 13.0 * 1.55;
 
 pub(crate) struct SchemaDiff {
@@ -30,7 +30,7 @@ pub(crate) struct SchemaDiff {
 }
 
 impl SchemaDiff {
-    /// `compareAgainst`: the dataset's settings on both sides.
+    /// The dataset's settings on both sides.
     pub fn read(server: &Server, ctx: &egui::Context, here: &str, against: &str, project: &str, name: &str) -> SchemaDiff {
         let (s, h, t, p, n) = (server.clone(), here.to_string(), against.to_string(), project.to_string(), name.to_string());
         let read = Task::spawn(ctx, async move {
@@ -111,7 +111,7 @@ impl SchemaDiff {
         // The notes are the diff's 14 px in, and theirs on top.
         let note = |top: f32, text: &str, warn: bool| kit::note(&rows, p, left + 14.0, top, w - 28.0, text, warn);
         if !head.is_empty() {
-            // `.ed-note.warn`, its parts a line each (`<br>`).
+            // A warning note, its parts a line each.
             let mut job = egui::text::LayoutJob::single_section(kit::unbreakable(&head.join("\n")), egui::TextFormat { font_id: sans(12.0, 400), color: p.warn, line_height: Some(18.0), extra_letter_spacing: kit::TRACK, ..Default::default() });
             job.wrap.max_width = w - 56.0;
             let g = rows.layout_job(job);

@@ -123,14 +123,14 @@ impl Node {
 }
 
 /// One line of what the inspector says about an object that the canvas cannot
-/// show. Worked out here from the definition, so that the page prints lines
-/// rather than taking a definition apart.
+/// show. Worked out here from the definition, so that the inspector prints
+/// lines rather than taking a definition apart.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Detail {
     pub label: String,
     pub value: String,
-    /// "prose" for a sentence, which the page sets in the text font rather than
-    /// the one names are copied from. Empty otherwise.
+    /// "prose" for a sentence, which the inspector sets in the text font rather
+    /// than the one names are copied from. Empty otherwise.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub kind: String,
 }

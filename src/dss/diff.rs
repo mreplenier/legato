@@ -407,7 +407,7 @@ fn schema_sentence(added: usize, removed: usize, there: &str) -> String {
 }
 
 /// The drill-down: the same recipe's code on both sides, each with its type —
-/// the page colours each line with the language of the side it came from.
+/// each line is coloured with the language of the side it came from.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RecipeDiff {
@@ -419,7 +419,7 @@ pub struct RecipeDiff {
     #[serde(skip_serializing_if = "String::is_empty")]
     pub there_type: String,
     pub identical: bool,
-    /// Computed here rather than in the browser: it is a calculation.
+    /// Computed here rather than while drawing: it is a calculation.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub lines: Vec<DiffLine>,
     /// Compared as wholes rather than line by line, for files too long to.

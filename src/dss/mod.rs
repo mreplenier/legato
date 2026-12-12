@@ -662,8 +662,7 @@ pub fn first_string<'a>(m: &'a Obj, keys: &[&str]) -> &'a str {
 }
 
 /// Writes an empty list as `null`, as the Go client did for a list it never
-/// appended to: the page tells "nothing read" from "read, and empty" that way
-/// in a few places, and it is kept so that it never has to wonder.
+/// appended to, so that the goldens recorded from it still match.
 pub(crate) fn null_empty<S: serde::Serializer, T: Serialize>(v: &[T], s: S) -> std::result::Result<S::Ok, S::Error> {
     if v.is_empty() { s.serialize_none() } else { v.serialize(s) }
 }

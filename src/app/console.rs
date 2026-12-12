@@ -1,12 +1,11 @@
-//! The SQL console, as sqlconsole.js and app.css's `.console` have it: a
+//! The SQL console: a
 //! query typed by hand and sent to Snowflake, in a panel that rises from the
 //! bottom of the canvas above the dock and stops where the right-hand panel
 //! starts. What it sends and what comes back are the recipe editor's — the
 //! code field with its lint and completion (editor::Assist), the press and
 //! its two questions, the result sheet (run.rs) — so this is the part that is
 //! not shared: where the text comes from, which connection scopes the
-//! completion, and what is kept between two openings (in ui.json, under the
-//! page's own keys).
+//! completion, and what is kept between two openings (in ui.json).
 
 use crate::i18n::tr;
 use eframe::egui::{self, Align2, Rect, Sense, Stroke, pos2, vec2};
@@ -23,14 +22,14 @@ use crate::dss::sqllint::LintContext;
 use crate::ui::Server;
 use crate::ui::run::{ConsoleResponse, ConsoleTable};
 
-/// What is kept between two openings, under the page's keys.
+/// What is kept between two openings.
 const DRAFT: &str = "legato.consoleDraft";
 const HISTORY: &str = "legato.consoleHistory";
 const LAYOUT: &str = "legato.consoleLayout";
 const HEIGHT: &str = "legato.consoleH";
 const RUN_H: &str = "legato.consoleRunH";
 const RUN_W: &str = "legato.consoleRunW";
-/// Bounds, because prefs are stamped into every page. A text over the bound
+/// Bounds, so that ui.json stays small. A text over the bound
 /// is not cut — a query with its tail missing is a different query — it is
 /// not kept, and that is said.
 const MAX_ENTRIES: usize = 25;
@@ -40,7 +39,7 @@ fn placeholder() -> &'static str {
     tr("SELECT …   (Ctrl+Enter to run, the selection alone if there is one)", "SELECT …   (Ctrl+Entrée pour exécuter, la sélection seule si elle existe)")
 }
 
-/// A query of the history, as the page writes it.
+/// A query of the history, as it is kept.
 #[derive(Serialize, Deserialize)]
 struct Entry {
     sql: String,
@@ -82,7 +81,7 @@ pub(crate) struct Console {
     run_w: Option<f32>,
     /// The draft is kept once the typing has paused 600 ms.
     draft_due: Option<f64>,
-    /// `--console-r`, moving over --dur: from, to, since.
+    /// The console's corner, moving over `DUR`: from, to, since.
     right: (f32, f32, f64),
 }
 
@@ -96,7 +95,7 @@ impl Console {
     pub fn new(server: &Server) -> Console {
         let prefs = server.prefs.snapshot();
         let px = |k: &str| prefs.get(k).and_then(|v| v.parse().ok()).filter(|v: &f32| *v > 0.0);
-        // `readHistory`: what is not an entry with its text is left out.
+        // What is not an entry with its text is left out.
         let history = prefs
             .get(HISTORY)
             .and_then(|h| serde_json::from_str::<Vec<serde_json::Value>>(h).ok())
@@ -138,7 +137,7 @@ impl Console {
         }
     }
 
-    /// `openConsole`: up, its field focused, and what it can do read again
+    /// Up, its field focused, and what it can do read again
     /// when it was down or a connection is asked for.
     fn raise(&mut self, server: &Server, ctx: &egui::Context, instance: &str, project: &str, connection: Option<String>) {
         let was_down = !self.open;
@@ -155,7 +154,7 @@ impl Console {
         }
     }
 
-    /// `closeConsole`: it leaves the way it came, the draft kept.
+    /// It leaves the way it came, the draft kept.
     pub fn close(&mut self, server: &Server, now: f64) {
         if self.open {
             self.open = false;
@@ -167,7 +166,7 @@ impl Console {
         }
     }
 
-    /// `queryTable`: the console on a dataset's table, or open all the same
+    /// The console on a dataset's table, or open all the same
     /// with the reason it cannot name one.
     pub fn query_table(&mut self, server: &Server, ctx: &egui::Context, instance: &str, project: &str, name: &str) {
         let (s, i, p, n) = (server.clone(), instance.to_string(), project.to_string(), name.to_string());
@@ -188,13 +187,13 @@ impl Console {
         true
     }
 
-    /// `consoleInset`: how much of the canvas's bottom it covers, for
+    /// How much of the canvas's bottom it covers, for
     /// framing.
     pub fn inset(&self, full: Rect) -> f32 {
         if self.open { 50.0 + self.panel_h(full) + 6.0 } else { 0.0 }
     }
 
-    /// `.console`'s height: as pulled, else min(56vh, 560), at least 200 and
+    /// The console's height: as pulled, else min(56vh, 560), at least 200 and
     /// leaving the top bar and 70 px.
     fn panel_h(&self, full: Rect) -> f32 {
         self.height.unwrap_or((0.56 * full.height()).min(560.0)).min(full.height() - kit::TOPBAR_H - 70.0).max(200.0)
@@ -225,7 +224,7 @@ impl Console {
             ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(t - now));
         }
         // `console-up` and `console-down`: 14 px and transparent to in place,
-        // and back, over --dur-morph, through 8 px of blur.
+        // and back, over `DUR_MORPH`, through 8 px of blur.
         let t = kit::ease_morph(((now - self.since) as f32 / kit::DUR_MORPH).clamp(0.0, 1.0));
         if t < 1.0 {
             ui.ctx().request_repaint();
@@ -233,7 +232,7 @@ impl Console {
             return None;
         }
         let shown = if self.open { t } else { 1.0 - t };
-        // `transition: right var(--dur)`.
+        // Its right edge moving over `DUR`.
         let to = covered.max(10.0);
         let (from, was, at) = self.right;
         let moved = kit::ease(((now - at) as f32 / kit::dur()).clamp(0.0, 1.0));
@@ -303,7 +302,7 @@ impl Console {
             let c = self.connection();
             self.remember(server, &of, &c, true);
         }
-        // `placeError`: the marks of a refused run, about the text sent,
+        // The marks of a refused run, about the text sent,
         // which started `from` into the field as it was then.
         if let Some((Answer::Failed { error, place: Some(place) }, of)) = &self.run.answer {
             let (value, from) = (&self.pinned.1, self.pinned.2);
@@ -328,7 +327,7 @@ impl Console {
         kit::surface(&painter, panel, kit::RADIUS_LG, p);
         let _ = ui.interact(panel, ui.scope_id().with("panel"), Sense::click_and_drag());
 
-        // `.console-grip`: its top edge pulls it, 200 at least.
+        // Its top edge pulls it, 200 at least.
         let max_h = full.height() - kit::TOPBAR_H - 70.0;
         let grip = run::grip(ui, p, panel, false, ui.scope_id().with("grip"));
         if grip.double_clicked() {
@@ -343,7 +342,7 @@ impl Console {
             let _ = server.prefs.set(HEIGHT, Some(format!("{}", panel.height().round())));
         }
 
-        // `.editor-head.console-head`: the badge, "Console", the connection
+        // The badge, "Console", the connection
         // when there is a choice, who the text runs as, the cross.
         let head = Rect::from_min_size(panel.min + vec2(1.0, 1.0), vec2(panel.width() - 2.0, 44.0));
         painter.hline(panel.x_range(), head.bottom(), Stroke::new(1.0, p.border));
@@ -406,7 +405,7 @@ impl Console {
             ui.interact(r, ui.scope_id().with("who"), Sense::hover()).on_hover_text(tip);
         }
 
-        // `.editor-foot`: the note, then History, Format, Result and
+        // The note, then History, Format, Result and
         // Run — the two that need a Snowflake not there without one. Each
         // action: what it does, and its words.
         let mut actions: Vec<(&str, &str)> = vec![("history", tr("History", "Historique"))];
@@ -459,7 +458,7 @@ impl Console {
 
         let work = Rect::from_min_max(pos2(panel.left() + 1.0, head.bottom() + 1.0), pos2(panel.right() - 1.0, foot.top() - 1.0));
         if let Some(info) = self.info.as_ref().filter(|i| !i.ready) {
-            // `.console-off`: what it cannot do, said in the middle and never
+            // What it cannot do, said in the middle and never
             // folded, with the way to the settings.
             let why = info.why.clone();
             let mut job = egui::text::LayoutJob::single_section(kit::unbreakable(&why), egui::TextFormat { font_id: sans(13.0, 400), color: p.warn, line_height: Some(13.0 * 1.5), extra_letter_spacing: kit::TRACK, ..Default::default() });
@@ -484,7 +483,7 @@ impl Console {
         asked
     }
 
-    /// `.console-body.sheet-work`: the code, and the result under it (66 %
+    /// The code, and the result under it (66 %
     /// unless pulled, the code keeping 90) or beside it (half, 240 either
     /// side at least), moving between the two as the editor's does.
     fn body(&mut self, ui: &mut egui::Ui, server: &Server, p: &Palette, work: Rect, now: f64) {
@@ -519,7 +518,7 @@ impl Console {
         if self.field.text.is_empty() {
             clip.text(pos2(area.left() + digits * cw + 26.0, area.top() + 12.0 + code::LINE / 2.0), Align2::LEFT_CENTER, placeholder(), mono(13.0, 400), p.text_faint);
         }
-        // `.console-mark`: the statement Ctrl+Enter would send, as a bar
+        // The statement Ctrl+Enter would send, as a bar
         // between the numbers and the code — not for a selection, which is
         // its own cue, nor for a text of one statement.
         if out.focused && self.field.collapsed() {
@@ -628,7 +627,7 @@ impl Console {
         self.run.press(0, now);
     }
 
-    /// `formatCode`, as the settings say, one step for Ctrl+Z.
+    /// The text formatted, as the settings say, one step for Ctrl+Z.
     fn format(&mut self, server: &Server) {
         if self.field.text.trim().is_empty() || self.off() {
             return;
@@ -644,7 +643,7 @@ impl Console {
         self.note = ({ let s = if changes > 1 { "s" } else { "" }; tr(format!("{changes} change{s} of form. Ctrl+Z to go back."), format!("{changes} changement{s} de forme. Ctrl+Z pour revenir.")) }, false);
     }
 
-    /// `setText`: replaced as one step undo takes back; with `keep`, what was
+    /// Replaced as one step undo takes back; with `keep`, what was
     /// there goes to the history first, a gesture from the flow not costing
     /// what was being typed.
     fn set_text(&mut self, server: &Server, text: String, keep: bool) {
@@ -690,13 +689,13 @@ impl Console {
         let _ = server.prefs.set(HISTORY, serde_json::to_string(&self.history).ok());
     }
 
-    /// `.console-hist-pop`: 440 wide, 8 px over its button and right-aligned
+    /// 440 wide, 8 px over its button and right-aligned
     /// with it, no taller than the panel leaves; the entries, newest first.
     fn history_pop(&mut self, ui: &mut egui::Ui, server: &Server, p: &Palette, panel: Rect, button: Rect) {
         let screen = ui.ctx().content_rect();
         let w = 440.0f32.min(screen.width() - 40.0);
         let max_h = (panel.height() - 70.0).max(120.0);
-        // `.ch-item`: 6 px, the first line in 12 px mono, 2 px, the when.
+        // 6 px, the first line in 12 px mono, 2 px, the when.
         let item_h = 6.0 + 12.0 * 1.45 + 2.0 + 11.0 * 1.45 + 6.0;
         let head_h = 2.0 + 20.0 + 7.0;
         let content = if self.history.is_empty() { 8.0 + 12.0 * 1.45 + 8.0 } else { head_h + self.history.len() as f32 * item_h };
@@ -721,7 +720,7 @@ impl Console {
                 clip.text(pos2(inner.left() + 6.0, y + 8.0 + 12.0 * 1.45 / 2.0), Align2::LEFT_CENTER, tr("Nothing run yet.", "Rien d'exécuté pour l'instant."), sans(12.0, 400), p.text_dim);
                 return;
             }
-            // `.jobs-head`: the word, and "Clear".
+            // The word, and "Clear".
             let mid = y + 2.0 + 10.0;
             clip.text(pos2(inner.left() + 4.0, mid), Align2::LEFT_CENTER, tr("History", "Historique"), sans(12.0, 500), p.text_dim);
             let vw = kit::tiny_width(&clip, p, tr("Clear", "Vider"));
@@ -756,7 +755,7 @@ impl Console {
                 }
             }
         });
-        // `closeOnOutside`: a press elsewhere than the popup and its button.
+        // A press elsewhere than the popup and its button.
         let outside = ui.input(|i| i.pointer.any_pressed() && i.pointer.press_origin().is_some_and(|o| !r.contains(o) && !button.contains(o)));
         if clear {
             self.history.clear();
@@ -783,7 +782,7 @@ fn when(ms: i64) -> String {
     }
 }
 
-/// `statementSpan`: the statement the caret is in, the way Snowflake's
+/// The statement the caret is in, the way Snowflake's
 /// worksheet has it — the text between the ";" before it and the one after,
 /// a ";" in a string, a quoted name or a comment ending nothing. A caret in
 /// the blanks after the last ";" means the last statement, and a text
@@ -830,7 +829,7 @@ fn statement_span(value: &str, caret: usize) -> (usize, usize, bool) {
     (lo, hi, real.len() < 2)
 }
 
-/// `textToRun`: the selection when there is one, else the statement under
+/// The selection when there is one, else the statement under
 /// the caret; with where it starts.
 fn text_to_run(value: &str, sel: std::ops::Range<usize>) -> (&str, usize) {
     if sel.start != sel.end && !value[sel.clone()].trim().is_empty() {

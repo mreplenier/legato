@@ -1,9 +1,8 @@
 //! legato: seamless data flows, backed by Git. Today it reads and writes
 //! DSS projects through their public API.
 //!
-//! Everything that needs data or logic is computed here, in Rust, and reaches
-//! the page ready to paint: the flow layout arrives as final coordinates, and
-//! the front end is plain ES modules embedded in the binary.
+//! Everything that needs data or logic is computed in process and reaches the
+//! native window ready to paint: the flow layout arrives as final coordinates.
 
 pub mod app;
 pub mod config;

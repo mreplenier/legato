@@ -1,4 +1,4 @@
-//! The recipe on another instance, as editor.js's `renderDiff` shows it in the
+//! The recipe on another instance in the
 //! code's place: the band that says which numbers are which instance, then
 //! the two files' lines, each coloured in the language of its own side.
 //! The answer keeps the text it is about, so a code changed since is read
@@ -14,7 +14,7 @@ use super::theme::{Palette, mono, sans};
 use crate::dss::diff::{RecipeDiff, compare_recipe};
 use crate::ui::{Server, failure, within};
 
-/// `.editor-diff-head`: 6 px, an 11 px line, 7 px, its border.
+/// 6 px, an 11 px line, 7 px, its border.
 const HEAD: f32 = 6.0 + 11.0 * 1.45 + 7.0 + 1.0;
 
 pub struct Compare {
@@ -42,7 +42,7 @@ impl Compare {
         self.read.is_some()
     }
 
-    /// `readComparison`: the recipe on both sides, about `of`.
+    /// The recipe on both sides, about `of`.
     #[allow(clippy::too_many_arguments)]
     pub fn read(&mut self, server: &Server, ctx: &egui::Context, here: &str, project: &str, name: &str, of: &str, quiet: bool) {
         let (s, h, t, p, n) = (server.clone(), here.to_string(), self.instance.clone(), project.to_string(), name.to_string());
@@ -67,7 +67,7 @@ impl Compare {
         true
     }
 
-    /// `setDiffNote`: what the footer says of the answer.
+    /// What the footer says of the answer.
     pub fn note(&self, here: &str) -> Option<(String, bool)> {
         let other = &self.instance;
         Some(match self.got.as_ref()? {
@@ -140,7 +140,7 @@ impl Compare {
     }
 }
 
-/// `openInstanceMenu`, for "Compare this code with": the instances under `under`,
+/// The instances menu, for "Compare this code with": the instances under `under`,
 /// `Some(None)` when the menu was left.
 pub fn menu(ui: &egui::Ui, p: &Palette, under: Rect, targets: &[String]) -> Option<Option<String>> {
     let mut entries = vec![kit::Entry::Head(tr("Compare this code with", "Comparer ce code à").into())];

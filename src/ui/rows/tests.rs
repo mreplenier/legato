@@ -55,7 +55,7 @@ fn read(got: Result<Value, RowsError>) -> Value {
     got.unwrap_or_else(|e| panic!("{}", e.said()))
 }
 
-/// The page sends terms; the formula is written here and goes to DSS, and the
+/// The panel sends terms; the formula is written here and goes to DSS, and the
 /// rows come back with what each column offers to filter with.
 #[tokio::test]
 async fn the_rows_are_read_through_a_filter_written_here() {

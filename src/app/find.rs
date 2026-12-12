@@ -1,4 +1,4 @@
-//! Find and replace in the code field, as find.js has it: Ctrl+F, Ctrl+H, a
+//! Find and replace in the code field: Ctrl+F, Ctrl+H, a
 //! bar in the field's top right corner, every match lit behind the text.
 //! Replacing is an edit of the field like any other: Ctrl+Z takes it back,
 //! and "All" is one edit, so one Ctrl+Z.
@@ -272,7 +272,7 @@ impl Find {
             return field.edits() != undo;
         }
 
-        // `.find-bar`: 6 px under the field's top, 18 from its right, fading
+        // 6 px under the field's top, 18 from its right, fading
         // in as it opens.
         let now = ui.input(|i| i.time);
         let shown = kit::progress(ui, now, self.opened_at, 0.0, kit::DUR, kit::ease);
@@ -315,8 +315,8 @@ impl Find {
         painter.rect_stroke(bar, kit::RADIUS, Stroke::new(1.0, p.border_strong), egui::StrokeKind::Inside);
         let inner = bar.shrink(4.0);
         let none = n == 0;
-        // `.btn-icon`, `.btn-tiny`: the hover's ground and ink come in over
-        // --dur; disabled, they are at 0.4 and nothing happens.
+        // The hover's ground and ink come in over
+        // `DUR`; disabled, they are at 0.4 and nothing happens.
         let clicked = |ui: &mut egui::Ui, r: Rect, id: &str, off: bool| {
             let id = ui.scope_id().with(("find", id));
             let resp = ui.interact(r, id, Sense::click());
@@ -335,7 +335,7 @@ impl Find {
             painter.add(egui::Shape::line(pts, Stroke::new(1.4, c)));
         };
 
-        // `.find-more`: the chevron turns down while the replace row shows.
+        // The chevron turns down while the replace row shows.
         let more = Rect::from_min_size(inner.min, vec2(24.0, 24.0));
         let (c, more_clicked) = clicked(ui, more, "more", false);
         let turn = kit::fade(ui, ui.scope_id().with("find-more-turn"), self.replacing) * 90.0;
@@ -346,7 +346,7 @@ impl Find {
         let mut x = x0;
         let row = |top: f32| top + 12.0;
         let input = |ui: &mut egui::Ui, r: Rect, k: usize, text: &mut String, hint: &str, focus: &mut Option<usize>| {
-            // `.find-row > .input`: 7 px in.
+            // 7 px in.
             let resp = kit::input(ui, &painter, p, r, ids[k], text, hint, mono(12.0, 400), vec2(8.0, 0.0), true, None);
             if *focus == Some(k) {
                 *focus = None;
@@ -366,7 +366,7 @@ impl Find {
             let r = Rect::from_min_size(pos2(x, row(top1) - 11.0), vec2(opt_w[k], 22.0));
             let id = ui.scope_id().with(("find-opt", k));
             let resp = ui.interact(r, id, Sense::click());
-            // Ground and ink move over --dur, to the hover's and to the
+            // Ground and ink move over `DUR`, to the hover's and to the
             // pressed one's, which wins; the border does not.
             let hover = kit::fade(ui, id.with("hover"), resp.hovered());
             let pressed = kit::fade(ui, id.with("pressed"), sh.opts[k]);

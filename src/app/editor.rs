@@ -1,4 +1,4 @@
-//! The recipe editor, as editor.js and app.css's `.editor` have it: the
+//! The recipe editor: the
 //! recipe's type and name, its save state, the code, and the footer's
 //! actions. Ctrl+S saves, against the code read, so that someone else's save
 //! meanwhile is said rather than overwritten. "Settings" puts the recipe's
@@ -37,7 +37,7 @@ fn hint() -> &'static str {
     tr("Ctrl+S saves. : columns · :: tables.", "Ctrl+S enregistre. : colonnes · :: tables.")
 }
 
-/// `.save-state`'s classes.
+/// The save state's looks.
 #[derive(Clone, Copy, PartialEq)]
 enum State {
     Plain,
@@ -74,7 +74,7 @@ pub(crate) struct Editor {
     view: View,
     view_was: (View, f64),
     settings: Option<Settings>,
-    /// The title turned into its field (`titleRename`).
+    /// The title turned into its field.
     title_edit: Option<(String, bool)>,
     /// The view to show once the recipe is read (`settings: true`).
     pub open_on: Option<usize>,
@@ -100,7 +100,7 @@ pub(crate) struct Editor {
 
 /// What the code field gets from around it: the lint once typing settles,
 /// with a refused run's marks, the completion, the find bar. The recipe
-/// editor's and the console's, as lint.js and complete.js serve both.
+/// editor's and the console's, which the linter and the completion serve alike.
 #[derive(Default)]
 pub(crate) struct Assist {
     /// The tables the query reads, for the lint's column checks and the
@@ -121,7 +121,7 @@ const RUN_H: &str = "legato.runDockH";
 const RUN_W: &str = "legato.runDockW";
 const RUN_LAYOUT: &str = "legato.runLayout";
 
-/// `#editor-compare`'s views.
+/// The comparison's views.
 #[derive(Clone, Copy, PartialEq)]
 enum View {
     Code,
@@ -130,7 +130,7 @@ enum View {
     Compare,
 }
 
-/// `promptLeave` and `askLeave`: the question before unsaved code goes.
+/// The question before unsaved code goes.
 #[derive(Clone, Copy, PartialEq)]
 enum Leave {
     No,
@@ -203,7 +203,7 @@ impl Editor {
         }
     }
 
-    /// `.editor`: as wide as 52 % of the window, 660 at most, and never
+    /// As wide as 52 % of the window, 660 at most, and never
     /// leaving the flow less than 360; with its result beside the code
     /// (`wide` 1), 86 % and 1180 at most, the same way. A width pulled by
     /// hand (`slot`) is the same at both ends, and then nothing widens.
@@ -224,7 +224,7 @@ impl Editor {
         Rect::from_min_max(pos2(full.right() - 10.0 - w, full.top() + 57.0), pos2(full.right() - 10.0, full.bottom() - 10.0))
     }
 
-    /// `.editor-head`'s badge and name: the recipe's type, then its name in
+    /// The head's badge and name: the recipe's type, then its name in
     /// 13 px 550, cut short of the save state, which sits left of the two
     /// buttons.
     pub fn head(&self, painter: &egui::Painter, p: &Palette, full: Rect) -> kit::Head {
@@ -252,7 +252,7 @@ impl Editor {
         self.field.as_ref().is_some_and(|f| f.text != self.base)
     }
 
-    /// `settleUnsaved`: puts the question up, once.
+    /// Puts the question up, once.
     pub fn ask_leave(&mut self, ctx: &egui::Context, cancellable: bool) {
         if self.leave == Leave::No {
             self.leave = Leave::Asking { cancellable };
@@ -274,7 +274,7 @@ impl Editor {
         self.settings.as_ref().is_some_and(|st| st.editable) && self.renaming.is_none() && self.rename_to.is_none()
     }
 
-    /// F2, `renameInEditor`.
+    /// F2: the name turned into its field.
     pub fn start_rename(&mut self) {
         if self.renamable() && self.title_edit.is_none() {
             self.title_edit = Some((self.name.clone(), true));
@@ -348,7 +348,7 @@ impl Editor {
         kit::surface(&painter, panel, kit::RADIUS_LG, p);
         let _ = ui.interact(panel, ui.scope_id().with("editor"), Sense::click_and_drag());
 
-        // `.editor-head`: the type, the name, the state, the buttons; the
+        // The type, the name, the state, the buttons; the
         // views under them.
         let head = Rect::from_min_size(panel.min + vec2(1.0, 1.0), vec2(panel.width() - 2.0, 80.0));
         painter.hline(panel.x_range(), head.bottom(), Stroke::new(1.0, p.border));
@@ -402,7 +402,7 @@ impl Editor {
         if !text.is_empty() {
             painter.circle_filled(pos2(sx - 5.0 - 2.5, row), 2.5, color);
         }
-        // `#editor-compare`: the views of the recipe; the code is the one here.
+        // The views of the recipe; the code is the one here.
         // The comparison's, only where there is another instance, names it
         // once chosen.
         let mut views = vec!["Code", tr("Settings", "Réglages"), tr("History", "Historique")];
@@ -450,8 +450,8 @@ impl Editor {
             }
         }
 
-        // `.editor-foot`: the note, and the actions.
-        // As editor.js shows them: Format for code it can tidy, Run
+        // The note, and the actions.
+        // Format for code it can tidy, Run
         // for a query, Columns for any recipe; the settings have their own
         // "Save" in place of the code's two.
         let settings_on = self.view == View::Settings;
@@ -496,7 +496,7 @@ impl Editor {
         }
         for (key, label, look, r) in rects {
             let id = ui.scope_id().with(("editor-act", key));
-            // "Open in DSS" is an `<a>`: underlined, as the page leaves it.
+            // "Open in DSS" is a link: underlined.
             if foot_button(ui, &painter, p, r, id, label, look == Look2::Primary, key == "run" && self.run.armed(), key == "open") {
                 asked = match key {
                     "open" => Some(Ask::OpenInDss),
@@ -522,11 +522,11 @@ impl Editor {
         // the 170 ms of a morph in place.
         let work = Rect::from_min_max(pos2(panel.left() + 1.0, head.bottom() + 1.0), pos2(panel.right() - 1.0, foot.top() - 1.0));
         let now = ui.input(|i| i.time);
-        // `.sheet-work`: the result in the corner, under the code (what was
+        // The result in the corner, under the code (what was
         // pulled, else 42 %, never leaving the code less than 160) or
         // beside it (half, 240 either side at least). Both shapes are one
         // formula of how far it is beside and how far open, each moving
-        // over --dur-morph: going from one to the other is the layout moving.
+        // over `DUR_MORPH`: going from one to the other is the layout moving.
         let (side, open) = self.run.layout(now);
         let (ww, wh) = (work.width(), work.height());
         let sheet_h = self.run_h.unwrap_or(0.42 * wh).min(wh - 160.0).max(0.0);
@@ -628,7 +628,6 @@ impl Editor {
         }
     }
 
-    /// `unsavedStatus`.
     fn unsaved_status(&mut self) {
         self.status = if self.dirty() && self.conflict.is_some() {
             (State::Error, conflict().into())
@@ -639,7 +638,7 @@ impl Editor {
         };
     }
 
-    /// `refreshSettings`: the pill speaks for the code first, a buffer not in
+    /// The pill speaks for the code first, a buffer not in
     /// DSS being the bigger news.
     fn refresh_settings(&mut self) {
         let Some(st) = &self.settings else { return };
@@ -658,7 +657,6 @@ impl Editor {
         }
     }
 
-    /// `showSettings`.
     fn show_settings(&mut self, now: f64, instance: &str) {
         let Some(st) = &self.settings else { return };
         if self.view != View::Settings {
@@ -669,7 +667,7 @@ impl Editor {
         self.refresh_settings();
     }
 
-    /// `showCode`: the hint back, unless a refusal is still to be answered.
+    /// The hint back, unless a refusal is still to be answered.
     fn show_code(&mut self, now: f64) {
         if self.view != View::Code {
             self.view_was = (self.view, now);
@@ -689,7 +687,7 @@ impl Editor {
         }
     }
 
-    /// `showHistoryView`: read once per recipe; the code goes back into the
+    /// Read once per recipe; the code goes back into the
     /// field from there and nowhere else.
     fn show_history(&mut self, now: f64, server: &Server, ctx: &egui::Context, instance: &str, project: &str) {
         if self.view != View::History {
@@ -718,7 +716,7 @@ impl Editor {
         }
     }
 
-    /// `compareAgainst`: against what DSS holds, so unsaved code is saved
+    /// Against what DSS holds, so unsaved code is saved
     /// first and read once it is in (`compared`).
     fn compare_against(&mut self, other: &str, now: f64, server: &Server, ctx: &egui::Context, instance: &str, project: &str) {
         if self.dirty() {
@@ -728,7 +726,7 @@ impl Editor {
         self.show_compare(now, instance);
     }
 
-    /// `showDiff`, and `renderDiff`'s note when there is an answer.
+    /// The comparison, and its note when there is an answer.
     fn show_compare(&mut self, now: f64, instance: &str) {
         if self.view != View::Compare {
             self.view_was = (self.view, now);
@@ -741,7 +739,7 @@ impl Editor {
     }
 
     /// The comparison's reads: the first once no save is in flight, another,
-    /// quiet, after each save (`refreshComparison`), and what they answer.
+    /// quiet, after each save, and what they answer.
     fn compared(&mut self, saved: bool, server: &Server, ctx: &egui::Context, instance: &str, project: &str) {
         let Some(c) = &mut self.compare else { return };
         let text = self.field.as_ref().map_or("", |f| f.text.as_str());
@@ -761,7 +759,7 @@ impl Editor {
         }
     }
 
-    /// `runQuery`: what DSS holds is what runs, so a pending keystroke is
+    /// What DSS holds is what runs, so a pending keystroke is
     /// saved first.
     fn run_query(&mut self, statement: usize, server: &Server, ctx: &egui::Context, instance: &str, project: &str) {
         if self.recipe_type != "sql_query" {
@@ -820,7 +818,7 @@ impl Editor {
             }
             None => {}
         }
-        // `.run-grip`: the edge pulls, a double click puts the default back;
+        // The edge pulls, a double click puts the default back;
         // beside the code, its left edge.
         let side = self.run.side;
         let resp = run::grip(ui, p, sheet, side, ui.make_persistent_id(("run-grip", side)));
@@ -840,7 +838,7 @@ impl Editor {
         }
     }
 
-    /// `restoreVersion`, once DSS answered: the code goes into the field,
+    /// A version restored, once DSS answered: the code goes into the field,
     /// unsaved, and the note says what Ctrl+S and Ctrl+Z do with it, and
     /// that the settings, if they changed since, are not part of it.
     fn restored(&mut self, now: f64) {
@@ -875,7 +873,7 @@ impl Editor {
         self.note = (tr(format!("Version of {label} put back in the editor, {then}{settings}"), format!("Version du {label} remise dans l'éditeur, {then}{settings}")), r.settings_changed);
     }
 
-    /// `rsSave`: the description and the tags, together.
+    /// The description and the tags, together.
     fn save_settings(&mut self, server: &Server, ctx: &egui::Context, instance: &str, project: &str) {
         let Some(st) = &self.settings else { return };
         if !st.editable || !st.changed() || self.settings_saving.is_some() {
@@ -889,7 +887,7 @@ impl Editor {
         }));
     }
 
-    /// `renameRecipe`: a buffer not yet saved is saved first, so that what
+    /// A rename: a buffer not yet saved is saved first, so that what
     /// DSS renames is what the panel shows.
     fn rename(&mut self, to: String, server: &Server, ctx: &egui::Context, instance: &str, project: &str) {
         if to.is_empty() || to == self.name || self.renaming.is_some() {
@@ -973,7 +971,7 @@ impl Editor {
         }
     }
 
-    /// `askLeave`, once answered: given up on, or saved first.
+    /// Leaving, once answered: given up on, or saved first.
     fn leave_with(&mut self, save: bool, server: &Server, ctx: &egui::Context, instance: &str, project: &str) -> Option<Ask> {
         if !save {
             self.leave = Leave::No;
@@ -985,7 +983,7 @@ impl Editor {
         None
     }
 
-    /// `#editor-leave`: answers `Some(None)` to stay, `Some(Some(save))` to
+    /// Answers `Some(None)` to stay, `Some(Some(save))` to
     /// go, saving first or not.
     fn leave_sheet(&self, ui: &egui::Ui, p: &Palette, full: Rect, cancellable: bool) -> Option<Option<bool>> {
         let mut answer = None;
@@ -993,8 +991,8 @@ impl Editor {
             // Sized to the window, so the area takes every click.
             let _ = ui.allocate_rect(full, Sense::click());
             // Painted on layers of their own: the area's painter shows
-            // nothing on the frames it fades in. `.sheet` fades in over
-            // --dur; `.sheet-card` rises over --dur-morph, from 10 px up and
+            // nothing on the frames it fades in. The sheet fades in over
+            // `DUR`; its card rises over `DUR_MORPH`, from 10 px up and
             // 98 %, out of 8 px of blur.
             let now = ui.input(|i| i.time);
             let mut scrim = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Foreground, ui.scope_id().with("leave-scrim")));
@@ -1009,7 +1007,7 @@ impl Editor {
             let mut painter = ui.ctx().layer_painter(layer);
             let pic = motion::painted(ui.ctx(), layer, Look { opacity: rise, blur: motion::into(rise), ..STILL }, full);
             painter.multiply_opacity(pic.fade());
-            // `.leave-card`: 480 wide, a head, the note, the buttons.
+            // 480 wide, a head, the note, the buttons.
             let w = 480.0f32.min(full.width() - 48.0);
             let note = tr(format!("The code of {} is not saved in DSS. Saving creates a version in the project's history.", self.name), format!("Le code de {} n'est pas enregistré dans DSS. Enregistrer crée une version dans l'historique du projet.", self.name));
             let mut job = egui::text::LayoutJob::single_section(note, egui::TextFormat { font_id: sans(13.0, 400), color: p.text_dim, line_height: Some(13.0 * 1.55), ..Default::default() });
@@ -1030,7 +1028,7 @@ impl Editor {
             painter.text(pos2(card.left() + 1.0 + 16.0, card.top() + 1.0 + head_h / 2.0), Align2::LEFT_CENTER, tr("Code not saved", "Code non enregistré"), sans(14.0, 550), p.text);
             painter.hline(card.x_range(), head_b + 0.5, Stroke::new(1.0, p.border));
             painter.galley(pos2(card.left() + 1.0 + 16.0, head_b + 1.0 + 16.0), note, p.text_dim);
-            // `.sheet-foot`, on the panel's ground.
+            // The sheet's foot, on the panel's ground.
             let foot = Rect::from_min_max(pos2(card.left() + 1.0, card.bottom() - 1.0 - foot_h), card.max - vec2(1.0, 1.0));
             painter.rect_filled(foot, egui::CornerRadius { nw: 0, ne: 0, sw: kit::RADIUS_LG as u8 - 1, se: kit::RADIUS_LG as u8 - 1 }, p.bg_panel);
             painter.hline(card.x_range(), foot.top() - 0.5, Stroke::new(1.0, p.border));
@@ -1159,7 +1157,7 @@ impl Assist {
             *marks = super::code::shift(marks, of, &field.text);
             *of = field.text.clone();
         }
-        // `wireLint`: SQL only, once typing settles.
+        // SQL only, once typing settles.
         if let Some(context) = lint && self.linted.as_deref() != Some(field.text.as_str()) {
             if now - self.changed_at >= SETTLE_S {
                 let notes = crate::dss::sqllint::lint_sql(&field.text, context, &self.inputs, &server.lint_options());
@@ -1283,17 +1281,17 @@ impl Assist {
     }
 }
 
-/// The footer's buttons: `.btn` (its border transparent) and `.btn-primary`.
+/// The footer's buttons: quiet (its border transparent) and primary.
 #[derive(Clone, Copy, PartialEq)]
 enum Look2 {
     Quiet,
     Primary,
 }
 
-/// A footer's button in `r`: `.btn`, its border transparent, or
-/// `.btn-primary`, the hover coming in over --dur; `.btn.armed` (the second
+/// A footer's button in `r`: quiet, its border transparent, or
+/// primary, the hover coming in over `DUR`; armed (the second
 /// press is a choice) puts its border and word in the warning's colour, and
-/// `underline` draws an `<a>`'s line. Answers a click.
+/// `underline` draws a link's line. Answers a click.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn foot_button(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, r: Rect, id: egui::Id, label: &str, primary: bool, armed: bool, underline: bool) -> bool {
     let resp = ui.interact(r, id, Sense::click());
@@ -1318,7 +1316,7 @@ pub(crate) fn foot_button(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palett
     resp.clicked()
 }
 
-/// `.btn-icon`: 24 px, its glyph drawn by `glyph`; answers a click.
+/// 24 px, its glyph drawn by `glyph`; answers a click.
 pub(crate) fn icon_button(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, r: Rect, id: &str, glyph: impl Fn(&egui::Painter, Color32, egui::Pos2)) -> bool {
     let id = ui.scope_id().with(id);
     let resp = ui.interact(r, id, Sense::click());

@@ -1,4 +1,4 @@
-//! An object's history, as history.js shows it in the editor's place for the
+//! An object's history in the editor's place for the
 //! code: the saves that touched it with the bundles among them, the two
 //! questions a save answers, and what changed, in the comparison's rows.
 //! Putting an old version back is the host's; this view only says which.
@@ -18,15 +18,15 @@ use crate::ui::history::{BundlePoint, HistoryDiffResponse, HistoryResponse, hist
 
 const ARM_S: f64 = 6.0;
 
-/// `.hist-patch`'s line: 13 px code, 1.55 apart; a folded run's is its
+/// A patch's line: 13 px code, 1.55 apart; a folded run's is its
 /// 11 px words', its gutter being empty.
 const LINE: f32 = 13.0 * 1.55;
 const FOLD: f32 = 11.0 * 1.55;
-/// `.hist-row`, `.hist-sep` with its margins, `.hist-bar`.
+/// A row, a separator with its margins, the bar.
 const ROW: f32 = 4.0 + 12.0 * 1.45 + 4.0;
 const SEP: f32 = 7.0 + 3.0 + 11.0 * 1.45 + 3.0 + 7.0;
 const BAR: f32 = 7.0 + 28.0 + 7.0 + 1.0;
-/// `.hist-file`: 10 px, a 12 px line 1.55 apart, 4 px.
+/// 10 px, a 12 px line 1.55 apart, 4 px.
 const FILE: f32 = 10.0 + 12.0 * 1.55 + 4.0;
 
 /// What a patch's numbers are numbered against.
@@ -121,7 +121,7 @@ impl History {
         }
     }
 
-    /// `sinceBundle`: what changed after a bundle, or that nothing did.
+    /// What changed after a bundle, or that nothing did.
     fn since_bundle(&mut self, server: &Server, ctx: &egui::Context, b: BundlePoint) {
         let Some(Ok(h)) = &self.h else { return };
         let newest = h.commits.first().map(|c| c.id.clone());
@@ -135,7 +135,7 @@ impl History {
         self.bundle = Some(b);
     }
 
-    /// `restoreTarget`: the version the button would put back, and how the
+    /// The version the button would put back, and how the
     /// note names it.
     fn target(&self) -> Option<(String, String)> {
         let Some(Ok(h)) = &self.h else { return None };
@@ -228,7 +228,7 @@ impl History {
             }
             None => {
                 let text = if h.bundle_note.is_empty() { tr("No bundle found.", "Aucun bundle trouvé.") } else { &h.bundle_note };
-                // `.ds-hint`'s 6 px on top, which the row keeps.
+                // The hint's 6 px on top, which the row keeps.
                 painter.text(pos2(left + 14.0, y + 8.0 + 6.0 + 12.0 * 1.45 / 2.0), Align2::LEFT_CENTER, text, sans(12.0, 400), p.text_faint);
                 (8.0 + 6.0 + 12.0 * 1.45 + 8.0 + 1.0, false)
             }
@@ -244,7 +244,7 @@ impl History {
         y = bundle_top + bundle_h;
         painter.hline(area.x_range(), y - 0.5, Stroke::new(1.0, p.border));
 
-        // `.hist-list`, sized as flex sizes it: its content, at most 32 % of
+        // The list, sized to its content: at most 32 % of
         // the view and at least 60 px, and shrunk with the patch, in
         // proportion, when the two are taller than what is left.
         let list_content = if h.commits.is_empty() { 4.0 + 18.0 + 4.0 + 1.0 } else { 4.0 + h.commits.len() as f32 * ROW + seps(h).len() as f32 * SEP + 4.0 + 1.0 };
@@ -332,7 +332,7 @@ impl History {
             y = hist_note(&painter, p, left, y, w, &tr(format!("The {} most recent saves.", h.commits.len()), format!("Les {} sauvegardes les plus récentes.", h.commits.len())), false);
         }
 
-        // `.hist-bar`: the two questions, which numbers are which, the button.
+        // The two questions, which numbers are which, the button.
         let bar = Rect::from_min_size(pos2(left, y), vec2(w, BAR));
         painter.hline(area.x_range(), bar.bottom() - 0.5, Stroke::new(1.0, p.border));
         // Nothing pressed only while a bundle is the question.
@@ -374,7 +374,7 @@ impl History {
             painter.galley(pos2(seg.right() + 10.0, bar.center().y - g.size().y / 2.0), g, p.text_faint);
         }
 
-        // `.hist-patch`: the rest, scrolling both ways under its gutter.
+        // The rest, scrolling both ways under its gutter.
         let region = Rect::from_min_max(pos2(left, bar.bottom()), area.max);
         self.patch_ui(ui, &painter.with_clip_rect(region), p, region);
 
@@ -424,7 +424,7 @@ impl History {
                 if d.files.is_empty() {
                     y = kit::note(painter, p, inset - self.scroll.x, y, inner, &nothing(*label), false);
                 }
-                // `--gut-w`: as many digits as the largest number.
+                // The gutter: as many digits as the largest number.
                 let top = d.files.iter().flat_map(|f| &f.lines).map(|l| l.here.max(l.there)).max().unwrap_or(1).max(1);
                 let gut = top.to_string().len() as f32 * cw;
                 for f in &d.files {
@@ -451,7 +451,7 @@ enum Click {
     Bundle(BundlePoint),
 }
 
-/// `fileHTML`: a file's name and count, held at the left, then its lines;
+/// A file's name and count, held at the left, then its lines;
 /// answers where it ends and widens `widest` to its longest line.
 #[allow(clippy::too_many_arguments)]
 fn file_ui(painter: &egui::Painter, p: &Palette, region: Rect, mut y: f32, f: &FilePatch, gut: f32, cw: f32, sx: f32, widest: &mut f32) -> f32 {
@@ -552,7 +552,7 @@ fn expand_tabs(t: &str, tab: usize) -> String {
     out
 }
 
-/// `.hist-note`: 6 px then 14 in, 12 px 1.45 apart, wrapping.
+/// 6 px then 14 in, 12 px 1.45 apart, wrapping.
 fn hist_note(painter: &egui::Painter, p: &Palette, left: f32, top: f32, w: f32, text: &str, warn: bool) -> f32 {
     let color = if warn { p.warn } else { p.text_faint };
     let mut job = egui::text::LayoutJob::single_section(kit::unbreakable(text), egui::TextFormat { font_id: sans(12.0, 400), color, line_height: Some(12.0 * 1.45), extra_letter_spacing: kit::TRACK, ..Default::default() });
@@ -563,7 +563,7 @@ fn hist_note(painter: &egui::Painter, p: &Palette, left: f32, top: f32, w: f32, 
     top + 6.0 + h + 6.0
 }
 
-/// Words in `plain`, the bold ones (`<b>`, 550) in `bold`.
+/// Words in `plain`, the bold ones (550) in `bold`.
 fn rich(parts: &[(&str, bool)], size: f32, plain: Color32, bold: Color32) -> egui::text::LayoutJob {
     let mut job = egui::text::LayoutJob::default();
     for (text, b) in parts {

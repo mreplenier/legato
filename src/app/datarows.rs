@@ -1,5 +1,5 @@
-//! A dataset's rows, in the dataset panel's Data view, as datarows.js
-//! has them. What is on screen is always the answer to one read, and the
+//! A dataset's rows, in the dataset panel's Data view.
+//! What is on screen is always the answer to one read, and the
 //! read is what the chips above the table describe: the filter, the order,
 //! the columns left out. Every change to it is a new read — the server
 //! decides where it goes and says which — and this keeps the spec, draws
@@ -98,7 +98,7 @@ impl Rows {
         }
     }
 
-    /// `showRows`: read unless the answer on hand is to this very spec.
+    /// Read unless the answer on hand is to this very spec.
     pub fn show(&mut self, server: &Server, ctx: &egui::Context) {
         let k = key(&self.spec);
         if self.reading.as_ref().is_some_and(|r| r.0 == k) || self.got.as_ref().is_some_and(|g| g.0 == k && g.1.is_ok()) {
@@ -135,7 +135,7 @@ impl Rows {
         self.sample.escape() || self.form.take().is_some()
     }
 
-    /// `compareTo`: the rows the filter passes, here and on `instance`.
+    /// The rows the filter passes, here and on `instance`.
     fn compare(&mut self, server: &Server, ctx: &egui::Context, instance: &str, key: &str) {
         self.diff = Some(DataDiff::open(server, ctx, &self.instance, instance, &self.project, &self.name, &self.spec.filter, key));
         self.note = (String::new(), false);
@@ -146,7 +146,7 @@ impl Rows {
         self.focus = true;
     }
 
-    /// `addTerm`: a term not already asked, read at once.
+    /// A term not already asked, read at once.
     fn add_term(&mut self, server: &Server, ctx: &egui::Context, t: FilterTerm) {
         let same = |x: &FilterTerm| x.column == t.column && x.op == t.op && x.value == t.value;
         if !self.spec.filter.iter().any(same) {
@@ -156,7 +156,7 @@ impl Rows {
         self.load(server, ctx);
     }
 
-    /// `setColumns`: every column is no column list at all, the read the
+    /// Every column is no column list at all, the read the
     /// server knows best.
     fn set_columns(&mut self, server: &Server, ctx: &egui::Context, names: Vec<String>) {
         if !self.pinned.is_empty() && !names.contains(&self.pinned) {
@@ -167,13 +167,13 @@ impl Rows {
         self.load(server, ctx);
     }
 
-    /// `opsFor`: the operators the read offered for a column's kind.
+    /// The operators the read offered for a column's kind.
     fn ops_for(&self, column: &str) -> &'static [FilterOp] {
         let numeric = self.all.iter().find(|c| c.name == column).is_some_and(|c| c.numeric);
         self.ops.as_ref().and_then(|o| o.get(if numeric { "num" } else { "text" })).copied().unwrap_or(&[])
     }
 
-    /// `runCount`: COUNT(*) in the database, with the filter.
+    /// COUNT(*) in the database, with the filter.
     fn run_count(&mut self, server: &Server, ctx: &egui::Context) {
         let (s, i, p, n, filter) = (server.clone(), self.instance.clone(), self.project.clone(), self.name.clone(), self.spec.filter.clone());
         let task = Task::spawn(ctx, async move {
@@ -183,7 +183,6 @@ impl Rows {
         self.count = Some((key(&ReadSpec { filter: self.spec.filter.clone(), ..Default::default() }), Count::Reading(task)));
     }
 
-    /// `countText`.
     fn count_text(&self) -> String {
         let asked = key(&ReadSpec { filter: self.spec.filter.clone(), ..Default::default() });
         let Some((_, c)) = self.count.as_ref().filter(|(k, _)| *k == asked) else { return String::new() };
@@ -240,7 +239,6 @@ impl Rows {
         };
     }
 
-    /// `loadingText`.
     fn loading_text(&self) -> String {
         let name = &self.name;
         if self.spec.random {
@@ -254,7 +252,7 @@ impl Rows {
         }
     }
 
-    /// `termLabel`: a term as the operators the read offered name it.
+    /// A term as the operators the read offered name it.
     fn term_label(&self, t: &FilterTerm, case: &str) -> String {
         if t.op == "search" {
             return tr(format!("« {} » in the text", t.value), format!("« {} » dans le texte", t.value));
@@ -318,7 +316,7 @@ impl Rows {
         let (left, w) = (area.left(), area.width());
         let mut y = area.top();
 
-        // `.smp-filter`: the chips of what was asked, each with its cross.
+        // The chips of what was asked, each with its cross.
         let mut chips: Vec<(String, Unset)> = vec![];
         if !self.all.is_empty() {
             chips.extend(self.spec.filter.iter().enumerate().map(|(i, t)| (self.term_label(t, case), Unset::Filter(i))));
@@ -391,7 +389,7 @@ impl Rows {
                     } else {
                         ""
                     };
-                    // `sentHTML`: what went to the source, folded under the rows.
+                    // What went to the source, folded under the rows.
                     let (summary, pre) = if r.source.kind == "sql" {
                         let to = if r.source.direct.is_empty() { format!("{} ({})", r.source.connection, r.source.r#type) } else { r.source.direct.clone() };
                         (tr(format!("Query sent to {to}"), format!("Requête envoyée à {to}")), r.source.sql.clone())
@@ -410,12 +408,12 @@ impl Rows {
                     self.sample.pin = self.pinned.clone();
                     self.sample.server_sort = r.sorted.as_ref().and_then(|s| r.sample.columns.iter().position(|c| c.name == s.column).map(|j| (j, !s.desc)));
                     let rows = Rect::from_min_max(pos2(left, y), pos2(area.right(), (area.bottom() - sent_h).max(y)));
-                    // `.smp-more`: ⋯ is not in the fonts here; the page's fallback draws
+                    // ⋯ is not in the fonts here; it is drawn
                     // it 11 px wide, three dots 3.75 apart, its 1 px spacing after.
                     let (fw, mw) = (kit::tiny_width(&painter, p, tr("+ Filter", "+ Filtre")), 27.0);
                     let tail = self.count_text();
                     let mut said = self.sample.ui(ui, &painter, p, rows, &shown, head, &tail, 130.0 + 4.0 + fw + 4.0 + mw, case);
-                    // `toolsHTML`: the search, a filter, the rest under ⋯.
+                    // The search, a filter, the rest under ⋯.
                     let t = self.sample.tools_at;
                     let field = Rect::from_min_size(t.min, vec2(130.0, 22.0));
                     let resp = kit::input(ui, &painter, p, field, ui.make_persistent_id("smp-search"), &mut self.search, tr("Search…", "Chercher…"), sans(12.0, 400), vec2(8.0, 0.0), true, None);
@@ -480,7 +478,7 @@ impl Rows {
         let primary_w = |t: &str| painter.layout_no_wrap(t.into(), sans(12.0, 500), p.text).size().x + 16.0;
         let mut fill = None;
         let bottom = match form {
-            // `filterFormHTML`: the column, its operators, the value — gone
+            // The column, its operators, the value — gone
             // for an operator that takes none.
             Form::Filter { column, op, value } => {
                 if column.is_empty() {
@@ -554,7 +552,7 @@ impl Rows {
                 }
                 bottom
             }
-            // `columnsFormHTML`: a box per column, in a grid that scrolls on
+            // A box per column, in a grid that scrolls on
             // its own past 180 px.
             Form::Columns { ticked, scroll } => {
                 let cols = ((w + 10.0) / 170.0).floor().max(1.0);
@@ -606,7 +604,7 @@ impl Rows {
                 painter.galley(r[3].min, g, p.text_faint);
                 bottom
             }
-            // `randomFormHTML`: the draw armed, not sent — at random, the
+            // The draw armed, not sent — at random, the
             // source reads the whole dataset, or the whole filtered table,
             // to pick a hundred rows.
             Form::Random => {
@@ -650,7 +648,7 @@ impl Rows {
         (bottom, fill)
     }
 
-    /// `moreItems`: the ⋯ menu, while it is open, or the instances it
+    /// The ⋯ menu, while it is open, or the instances it
     /// offers to compare with.
     fn more_ui(&mut self, ui: &mut egui::Ui, server: &Server, p: &Palette) {
         if let Some(at) = self.against {
@@ -725,7 +723,7 @@ enum Unset {
     Columns,
 }
 
-/// `.smp-chips`, wrapping, "Remove all" after more than one; answers
+/// The read's chips, wrapping, "Remove all" after more than one; answers
 /// where they end and which cross was pressed.
 fn chip_bar(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, left: f32, top: f32, w: f32, chips: &[(String, Unset)]) -> (f32, Option<Unset>) {
     let (x0, right) = (left, left + w);
@@ -827,7 +825,7 @@ fn flex(x: f32, top: f32, w: f32, items: &[(f32, f32, f32)]) -> (Vec<Rect>, f32)
     (out, y - 6.0)
 }
 
-/// `toLocaleString("fr-FR")`: thousands set apart by a narrow no-break
+/// Thousands set apart by a narrow no-break
 /// space.
 fn thousands(n: i64) -> String {
     let digits = n.unsigned_abs().to_string();

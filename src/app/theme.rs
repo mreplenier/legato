@@ -1,9 +1,8 @@
-//! The two themes, with the colours of the web page's app.css, and the fonts
-//! it embeds.
+//! The two themes, their colours, and the fonts the window embeds.
 
 use eframe::egui::{self, Color32, FontData, FontDefinitions, FontFamily, FontId};
 
-/// The colours the interface paints with, named as app.css names them.
+/// The colours the interface paints with.
 #[derive(Clone, Copy)]
 pub struct Palette {
     pub dark: bool,
@@ -118,8 +117,7 @@ pub const LIGHT: Palette = Palette {
 };
 
 impl Palette {
-    /// The colour of an object of the flow, by the kind the server names
-    /// (flow.js's NODE_COLORS).
+    /// The colour of an object of the flow, by the kind the server names.
     pub fn kind(&self, kind: &str) -> Color32 {
         match kind {
             "dataset" => self.node_dataset,
@@ -160,7 +158,7 @@ impl Palette {
     }
 }
 
-/// The weights app.css asks of Inter, each its own family: egui picks a face
+/// The weights the interface asks of Inter, each its own family: egui picks a face
 /// per family, and a variable font gives one per weight with its `wght` axis.
 const SANS_WEIGHTS: [u16; 7] = [400, 450, 500, 550, 600, 650, 700];
 const MONO_WEIGHTS: [u16; 4] = [400, 500, 600, 700];
@@ -169,8 +167,8 @@ const INTER: &[u8] = include_bytes!("fonts/Inter.ttf");
 const MONO: &[u8] = include_bytes!("fonts/JetBrainsMono-latin.ttf");
 const MONO_EXT: &[u8] = include_bytes!("fonts/JetBrainsMono-latin-ext.ttf");
 
-/// Inter's optical sizes registered: Chrome sets the `opsz` axis to the size
-/// of the text (`font-optical-sizing: auto`), which draws a 34 px title
+/// Inter's optical sizes registered: the `opsz` axis follows the size
+/// of the text, which draws a 34 px title
 /// tighter than the 14 px design scaled up.
 const SANS_OPSZ: [u16; 3] = [14, 24, 32];
 
@@ -203,9 +201,8 @@ fn nearest(of: &[u16], w: u16) -> u16 {
     *of.iter().min_by_key(|&&x| x.abs_diff(w)).unwrap()
 }
 
-/// Inter for the interface and JetBrains Mono for names and code, as the page
-/// has them. Converted once from the page's woff2 files, which egui cannot
-/// read.
+/// Inter for the interface and JetBrains Mono for names and code,
+/// converted to TTF, which egui reads, from their woff2 files.
 pub fn fonts(ctx: &egui::Context) {
     let mut f = FontDefinitions::empty();
     let face = |bytes: &'static [u8], axes: &[(&[u8; 4], f32)]| {
@@ -255,14 +252,14 @@ pub fn fonts(ctx: &egui::Context) {
 mod tests {
     use super::*;
 
-    /// The same words, in the same faces and weights, measure what Chrome
-    /// measures them on the page (canvas measureText, recorded 2026-11-17):
-    /// a layout sized in the browser fits here, and the weights are applied.
+    /// The same words, in the same faces and weights, measure what they
+    /// were recorded at (2026-11-17, with OpenType shaping): a layout sized
+    /// on those widths fits here, and the weights are applied.
     /// Within a pixel and a quarter: egui does no OpenType shaping, so Inter's
-    /// contextual kerning, which Chrome applies, is missing — about a pixel
+    /// contextual kerning is missing — about a pixel
     /// over a short phrase.
     #[test]
-    fn text_measures_as_the_page_measures_it() {
+    fn text_measures_as_recorded() {
         let ctx = egui::Context::default();
         fonts(&ctx);
         ctx.begin_pass(egui::RawInput::default());
@@ -280,9 +277,9 @@ mod tests {
             (sans(12.0, 400), "En construction", 87.5),
             (sans(34.0, 650), "Bonjour, Mathieu Eplenier", 396.229),
         ];
-        for (font, text, chrome) in cases {
+        for (font, text, recorded) in cases {
             let w = ctx.fonts_mut(|f| f.layout_no_wrap(text.into(), font.clone(), Color32::WHITE).size().x);
-            assert!((w - chrome).abs() < 1.25, "{text} at {font:?}: {w} here, {chrome} in Chrome");
+            assert!((w - recorded).abs() < 1.25, "{text} at {font:?}: {w} here, {recorded} recorded");
         }
     }
 }

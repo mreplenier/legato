@@ -4,7 +4,7 @@
 //!   buttons are hidden (ours are in the top bar); the system rounds it,
 //!   shadows it and resizes it.
 //! - Windows 11: DWM is asked to round the window, and its border takes the
-//!   theme's --bg so that the frame does not announce itself.
+//!   theme's the ground so that the frame does not announce itself.
 //! - Linux: nothing frames an undecorated window (GTK did, 10 px, for the Go
 //!   one), so the window is transparent and its four corners are cut out of
 //!   what egui drew, on the GPU, at the end of each frame. Not while it fills

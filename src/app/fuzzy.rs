@@ -1,4 +1,4 @@
-//! fuzzy.js: how well a name answers what was typed, and where. Exact beats a
+//! How well a name answers what was typed, and where. Exact beats a
 //! prefix, which beats a match at a word's start, inside a word, a near miss
 //! (a typo or two), and last the letters in order with gaps.
 
@@ -141,7 +141,7 @@ fn approximate(hay: &[char], q: &[char]) -> Option<(usize, usize, usize)> {
 mod tests {
     use super::*;
 
-    /// fuzzy.js's own answers, recorded in the page (2026-11-17).
+    /// The answers recorded from the Go client's palette (2026-11-17).
     #[test]
     fn scores_as_fuzzy_js_scores() {
         let cases: [(&str, &str, f32, Option<(usize, usize)>); 16] = [

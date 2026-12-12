@@ -539,7 +539,7 @@ mod tests {
 }
 
 /// The first `n` bytes of `s`, moved back to the start of a character: a cut in
-/// the middle of an é is a byte sequence the page would draw as a replacement
+/// the middle of an é is a byte sequence that would be drawn as a replacement
 /// character.
 pub fn cut_bytes(s: &str, n: usize) -> &str {
     if s.len() <= n {

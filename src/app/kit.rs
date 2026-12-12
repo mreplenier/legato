@@ -1,31 +1,31 @@
-//! The page's controls, drawn as app.css draws them: islands, quiet buttons,
-//! the select, the dock's boxes, and the page's own SVG icons. Sizes and
-//! colours are app.css's; a change there is a change here.
+//! The window's controls: islands, quiet buttons, the select, the dock's
+//! boxes, and the app's own SVG icons. Their sizes and colours live here, for
+//! every screen to share.
 
 use eframe::egui::{self, Color32, CornerRadius, Pos2, Rect, Response, Sense, Shadow, Stroke, Ui, Vec2, pos2, vec2};
 
 use super::theme::{Palette, mono, sans};
 
-/// `--island-h`, `--radius-lg`, `--radius-sm`, `--radius`.
+/// The island's height, and the three corner radii.
 pub const ISLAND_H: f32 = 35.0;
 pub const RADIUS_LG: f32 = 10.0;
 pub const RADIUS_SM: f32 = 5.0;
 pub const RADIUS: f32 = 7.0;
-/// `--topbar-h`: the band the islands float in, and the window moves from.
+/// The top bar: the band the islands float in, and the window moves from.
 pub const TOPBAR_H: f32 = 47.0;
 
-/// `--dur`: what the page's hovers, toggles and small entrances take.
+/// What hovers, toggles and small entrances take.
 pub const DUR: f32 = 0.13;
 /// The body's `letter-spacing: -0.006em`, inherited by all its text as the
 /// length it is at 13 px: what decides where a long line wraps.
 pub const TRACK: f32 = -0.006 * 13.0;
-/// `--dur-morph`: what the seat takes to change shape.
+/// What the seat takes to change shape.
 pub const DUR_MORPH: f32 = 0.42;
 
-/// `prefers-reduced-motion: reduce`: the system asks for less movement. The
-/// page then sets every transition to 1 ms, skips its morphs and the theme's
+/// The system asks for less movement (reduced motion): every transition
+/// then takes 1 ms, the morphs and the theme's
 /// circle, and lets the flow cut where it would travel; so does the window,
-/// wherever it does what the page does there.
+/// wherever it would move.
 static STILL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 pub fn still() -> bool {
@@ -71,7 +71,7 @@ fn windows_still() -> bool {
     false
 }
 
-/// A CSS `cubic-bezier()`: the curve's height where its x is `t`, the x
+/// A cubic Bézier easing: the curve's height where its x is `t`, the x
 /// found by halving.
 pub fn bezier(x1: f32, y1: f32, x2: f32, y2: f32, t: f32) -> f32 {
     if t <= 0.0 || t >= 1.0 {
@@ -86,17 +86,17 @@ pub fn bezier(x1: f32, y1: f32, x2: f32, y2: f32, t: f32) -> f32 {
     at((lo + hi) / 2.0, y1, y2)
 }
 
-/// `--ease`.
+/// The ease of every short transition.
 pub fn ease(t: f32) -> f32 {
     bezier(0.4, 0.0, 0.2, 1.0, t)
 }
 
-/// flow.js's `easeInOut`: slow at both ends, for the camera and the cards.
+/// Slow at both ends, for the camera and the cards.
 pub fn ease_in_out(t: f32) -> f32 {
     if t < 0.5 { 4.0 * t * t * t } else { 1.0 - (-2.0 * t + 2.0).powi(3) / 2.0 }
 }
 
-/// `--ease-morph`: the spring app.css writes as `linear()`, point for point.
+/// The morph's spring, point for point.
 pub fn ease_morph(t: f32) -> f32 {
     const PTS: [f32; 33] = [
         0.0, 0.023, 0.079, 0.154, 0.237, 0.322, 0.404, 0.481, 0.552, 0.616, 0.672, 0.722, 0.765, 0.802, 0.834, 0.861, 0.884, 0.903, 0.92, 0.933, 0.945, 0.954, 0.962, 0.969, 0.975, 0.979,
@@ -107,20 +107,20 @@ pub fn ease_morph(t: f32) -> f32 {
     PTS[i] + (PTS[i + 1] - PTS[i]) * (x - i as f32)
 }
 
-/// A `transition: … var(--dur) var(--ease)` on one state of `id`: how far it
+/// A transition over `DUR` on one state of `id`: how far it
 /// has come towards `on`, from 0 to 1.
 pub fn fade(ui: &Ui, id: egui::Id, on: bool) -> f32 {
     ui.ctx().animate_bool_with_time_and_easing(id, on, dur(), ease)
 }
 
-/// What a `transition: … var(--dur)` takes: --dur, or 1 ms under reduced
-/// motion (app.css's `* { transition-duration: 1ms }`).
+/// What a transition takes: `DUR`, or 1 ms under reduced
+/// motion.
 pub fn dur() -> f32 {
     if still() { 0.001 } else { DUR }
 }
 
-/// `fade` on the pointer over `resp`: the `:hover` of a control whose
-/// ground and ink have a --dur transition.
+/// `fade` on the pointer over `resp`: the hover of a control whose
+/// ground and ink change over `DUR`.
 pub fn hover(ui: &Ui, resp: &Response) -> f32 {
     fade(ui, resp.id.with("hover"), resp.hovered())
 }
@@ -158,8 +158,8 @@ pub const SETTLE: u8 = 2;
 /// Whether the clock of an animation started on a frame slow to draw — a
 /// panel laid out for the first time, ~20 ms — is to be set again now, as if
 /// this frame came 1/60 s after the start: the slow frame stays the first
-/// picture instead of the next one jumping ahead, as a browser starts a
-/// transition once its pictures are taken. `wait` starts at `SETTLE`.
+/// picture instead of the next one jumping ahead, and a transition starts
+/// once its pictures are taken. `wait` starts at `SETTLE`.
 pub fn settle(wait: &mut u8) -> bool {
     let again = *wait == 1;
     *wait = wait.saturating_sub(1);
@@ -185,8 +185,8 @@ pub fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
     a.lerp_to_gamma(b, t)
 }
 
-/// `.input`: a field on the panel's ground, its border going to the
-/// hover's and then the focus's over --dur, its words `pad` in from its
+/// A field on the panel's ground, its border going to the
+/// hover's and then the focus's over `DUR`, its words `pad` in from its
 /// edges (the border included). Disabled,
 /// its words are faint and nothing changes under the pointer. Several lines
 /// are written `line` apart, as `line-height` has them.
@@ -230,7 +230,7 @@ fn field(ui: &mut Ui, painter: &egui::Painter, p: &Palette, r: Rect, id: egui::I
     resp
 }
 
-/// `wireCaseKeys`: in the text field `id` while it has the keyboard,
+/// In the text field `id` while it has the keyboard,
 /// Ctrl+Maj+U / Ctrl+Maj+L, or Alt+U / Alt+L (IBus takes Ctrl+Maj+U for
 /// Unicode entry), put the selection in capitals or in small letters, and
 /// keep it selected so that the two can be tried in turn. Called before
@@ -269,7 +269,7 @@ pub fn case_keys(ui: &Ui, id: egui::Id, text: &mut String) -> bool {
     true
 }
 
-/// A checkbox as Chrome draws one with `accent-color`: 13 px, its corners
+/// A checkbox: 13 px, its corners
 /// 2 px, ticked white on the accent.
 pub fn check(painter: &egui::Painter, p: &Palette, r: Rect, on: bool) {
     if on {
@@ -281,7 +281,7 @@ pub fn check(painter: &egui::Painter, p: &Palette, r: Rect, on: bool) {
     }
 }
 
-/// `.badge`: a 19 px pill, a 6 px dot, the word in 12 px 500.
+/// A badge: a 19 px pill, a 6 px dot, the word in 12 px 500.
 #[derive(Clone)]
 pub struct Badge {
     pub text: String,
@@ -339,7 +339,7 @@ impl Head {
     }
 }
 
-/// The page's icons, as index.html writes them, `currentColor` made white so
+/// The app's icons, as SVG, `currentColor` made white so
 /// that a tint gives them their colour.
 #[derive(Clone, Copy, PartialEq)]
 pub enum Icon {
@@ -360,9 +360,9 @@ pub enum Icon {
     Restore,
     Close,
     Console,
-    /// `#stale-btn`'s turning arrow.
+    /// The stale flow's turning arrow.
     Stale,
-    /// The settings' tabs (`.sheet-tab svg`), 15 px.
+    /// The settings' tabs, 15 px.
     TabInstances,
     TabRepo,
     TabSnowflake,
@@ -399,11 +399,11 @@ impl Icon {
         Icon::TabStorage,
     ];
 
-    /// The SVG and the size the page draws it at.
+    /// The SVG and the size it is drawn at.
     fn svg(self) -> (&'static str, f32) {
         match self {
-            // legato's mark, index.html's #legato-mark in the dark theme's
-            // tones and then in the light one's (app.css's --mark-*), 22 px in
+            // legato's mark in the dark theme's
+            // tones and then in the light one's, 22 px in
             // its 25 px button: drawn as it is, not tinted.
             Icon::Brand => (
                 r##"<svg width="22" height="22" viewBox="1 1 22 22" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#8f83f6" stroke-width="1.4" stroke-linecap="round"><path d="M9 6.8C12 6.8 12 12 15 12"/><path d="M9 17.2C12 17.2 12 12 15 12"/></g><rect x="3" y="4.6" width="6" height="4.4" rx="1.5" fill="#c3bbff"/><rect x="3" y="15" width="6" height="4.4" rx="1.5" fill="#a397fa"/><rect x="15" y="9.8" width="6" height="4.4" rx="1.5" fill="#8677f2"/></svg>"##,
@@ -508,7 +508,7 @@ impl Icon {
         format!("bytes://icon{}.svg", Icon::ALL.iter().position(|&i| i == self).unwrap())
     }
 
-    /// The page's size for the icon.
+    /// The size the icon is drawn at.
     pub fn size(self) -> f32 {
         self.svg().1
     }
@@ -535,15 +535,14 @@ pub fn install(ctx: &egui::Context) {
     }
 }
 
-/// The glass of the floating surfaces, the native client's own (the page
-/// keeps them opaque, WebKitGTK blurring every backdrop again on every
-/// frame): what is under them blurred by this many points, saturated by
+/// The glass of the floating surfaces:
+/// what is under them blurred by this many points, saturated by
 /// this much, through their ground at `GLASS_GROUND`.
 pub const GLASS_BLUR: f32 = 14.0;
 pub const GLASS_SATURATE: f32 = 1.8;
 pub const GLASS_GROUND: f32 = 0.45;
 
-/// A floating surface: `--shadow-md` (a soft drop and a close one), its
+/// A floating surface: its medium shadow (a soft drop and a close one), its
 /// glass, its ground, its border, and on a dark theme the inset light on
 /// its top edge.
 pub fn surface(painter: &egui::Painter, rect: Rect, radius: f32, p: &Palette) {
@@ -574,21 +573,20 @@ pub fn surface(painter: &egui::Painter, rect: Rect, radius: f32, p: &Palette) {
 /// set against the right edge of the window.
 #[derive(Clone)]
 pub enum Item<'a> {
-    /// `.brand`, the way home, and the app's name beside it, the root of
-    /// the path the bar reads as (`.brand-name`, then « / »).
+    /// The brand, the way home, and the app's name beside it, the root of
+    /// the path the bar reads as (the name, then « / »).
     Brand(Option<&'a str>),
-    /// `.select`, with its value, as wide as its widest option — which is
-    /// how a `<select>` is sized.
+    /// A select, with its value, as wide as its widest option.
     Select(&'a str, f32),
-    /// `.topbar-project`: "/" then the project, at most 220 px.
+    /// The project: "/" then its name, at most 220 px.
     Project(&'a str),
-    /// `.btn.btn-quiet`, glyph and word, either optional.
+    /// A quiet button, glyph and word, either optional.
     Button(Option<Icon>, Option<&'a str>),
-    /// `.island-window .btn`: 30 px wide, the close one red under the pointer.
+    /// The window's buttons: 30 px wide, the close one red under the pointer.
     Window(Icon),
-    /// `.island-sep`.
+    /// A separator.
     Sep,
-    /// `.stats`: counts in bold, then their word, dot between.
+    /// Counts in bold, then their word, dot between.
     Stats(&'a [(String, &'static str)]),
 }
 
@@ -600,7 +598,7 @@ impl Item<'_> {
             Item::Brand(Some(t)) => 29.0 + 2.0 + w(t, sans(15.0, 650)) - 15.0 * 0.02 * t.chars().count() as f32 + 8.0 + w("/", sans(13.0, 400)),
             Item::Select(_, widest) => 1.0 + 9.0 + widest + 22.0 + 1.0,
             Item::Project(t) => 4.0 + w("/", sans(13.0, 400)) + 8.0 + w(t, sans(13.0, 550)).min(220.0 - 4.0 - 9.0 - 16.0) + 9.0,
-            // A 1 px border, transparent, on each side of every `.btn`.
+            // A 1 px border, transparent, on each side of every button.
             Item::Button(i, None) => 1.0 + 9.0 + i.map_or(0.0, |i| i.size()) + 9.0 + 1.0,
             Item::Button(i, Some(t)) => 1.0 + 9.0 + i.map_or(0.0, |i| i.size() + 6.0 - 1.0) + w(t, sans(13.0, 450)) + 9.0 + 1.0,
             Item::Window(_) => 30.0,
@@ -640,7 +638,7 @@ pub fn island(ui: &mut Ui, p: &Palette, left: Pos2, items: &[Item]) -> (Rect, Op
     island_busy(ui, p, left, items, None)
 }
 
-/// `island`, item `busy` at 0.55 while its read is out (`.btn[aria-busy]`).
+/// `island`, item `busy` at 0.55 while its read is out.
 pub fn island_busy(ui: &mut Ui, p: &Palette, left: Pos2, items: &[Item], busy: Option<usize>) -> (Rect, Option<usize>) {
     let rect = Rect::from_min_size(left, vec2(island_width(ui, items), ISLAND_H));
     surface(ui.painter(), rect, RADIUS_LG, p);
@@ -685,7 +683,7 @@ fn draw(ui: &mut Ui, p: &Palette, item: &Item, r: Rect, n: usize) -> Response {
             resp.on_hover_cursor(egui::CursorIcon::PointingHand)
         }
         Item::Select(t, _) => {
-            // In an island the select loses its box: `.island .select`.
+            // In an island the select loses its box.
             let resp = ui.interact(r, id, Sense::click());
             ui.painter().rect_filled(r, RADIUS_SM, p.bg_hover.gamma_multiply(hover(ui, &resp)));
             ui.painter().text(pos2(r.left() + 10.0, r.center().y), egui::Align2::LEFT_CENTER, *t, sans(13.0, 400), p.text);
@@ -751,11 +749,11 @@ fn draw(ui: &mut Ui, p: &Palette, item: &Item, r: Rect, n: usize) -> Response {
     }
 }
 
-/// `.btn.btn-quiet`: 27 px high, 9 px of padding, an optional glyph a shade
+/// A quiet button: 27 px high, 9 px of padding, an optional glyph a shade
 /// quieter than its word.
 fn quiet_button(ui: &mut Ui, p: &Palette, rect: Rect, id: egui::Id, icon: Option<Icon>, text: Option<&str>) -> Response {
     let resp = ui.interact(rect, id, Sense::click());
-    // `:hover` then `:active`, each coming in over --dur.
+    // Hover then press, each coming in over `DUR`.
     let h = hover(ui, &resp);
     let down = fade(ui, id.with("active"), resp.is_pointer_button_down_on());
     ui.painter().rect_filled(rect, RADIUS_SM, mix(p.bg_hover, p.bg_active, down).gamma_multiply(h.max(down)));
@@ -776,7 +774,7 @@ fn quiet_button(ui: &mut Ui, p: &Palette, rect: Rect, id: egui::Id, icon: Option
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
-/// `--scrim`: what dims the page under the palette and the sheets.
+/// What dims the window under the palette and the sheets.
 pub fn scrim(p: &Palette) -> Color32 {
     if p.dark { Color32::from_black_alpha(158) } else { Color32::from_rgba_unmultiplied(16, 18, 22, 82) }
 }
@@ -785,12 +783,12 @@ pub fn accent_hover(p: &Palette) -> Color32 {
     if p.dark { Color32::from_rgb(0x84, 0x76, 0xee) } else { Color32::from_rgb(0x4e, 0x3c, 0xb4) }
 }
 
-/// A box of the canvas dock: 30 px high, `--radius`, glass like the islands.
+/// A box of the canvas dock: 30 px high, `RADIUS`, glass like the islands.
 pub fn dock_box(painter: &egui::Painter, rect: Rect, p: &Palette) {
     surface(painter, rect, RADIUS, p);
 }
 
-/// `.lens-seg.lens-lit` in the dock box `r`: its words in the accent, then
+/// The lit lens in the dock box `r`: its words in the accent, then
 /// a cross; the hover in the accent's wash. Answers a click.
 pub fn lens_lit(ui: &mut Ui, painter: &egui::Painter, p: &Palette, r: Rect, id: egui::Id, text: &str) -> bool {
     let resp = ui.interact(r, id, Sense::click());
@@ -819,25 +817,25 @@ mod tests {
 
     #[test]
     fn the_curves_are_app_css_ones() {
-        // cubic-bezier(0.4, 0, 0.2, 1) at its middle, as a browser gives it.
+        // The ease at its middle.
         assert!((ease(0.5) - 0.7756).abs() < 0.002, "{}", ease(0.5));
         assert_eq!((ease(0.0), ease(1.0)), (0.0, 1.0));
-        // --ease-morph's points, and between two of them.
+        // The spring's points, and between two of them.
         assert_eq!(ease_morph(1.0 / 32.0), 0.023);
         assert!((ease_morph(0.06 / 0.42) - 0.285).abs() < 0.005);
         assert_eq!(ease_morph(2.0), 1.0);
     }
 }
 
-/// `.seg.seg-compact` with its top-left at `at`: 28 px, its buttons 22 px
+/// A compact segmented control with its top-left at `at`: 28 px, its buttons 22 px
 /// with 9 px either side of their word, the pressed one in the accent, the
-/// others' hover coming in over --dur. Answers its box and the button clicked.
+/// others' hover coming in over `DUR`. Answers its box and the button clicked.
 pub fn seg(ui: &mut Ui, painter: &egui::Painter, p: &Palette, at: Pos2, id: egui::Id, labels: &[&str], pressed: Option<usize>) -> (Rect, Option<usize>) {
     let labels: Vec<(&str, Option<usize>)> = labels.iter().map(|l| (*l, None)).collect();
     seg_with(ui, painter, p, at, id, &labels, pressed)
 }
 
-/// `seg` whose buttons end on a count, `.ds-count`: faint, at 450.
+/// `seg` whose buttons end on a count: faint, at 450.
 pub fn seg_counted(ui: &mut Ui, painter: &egui::Painter, p: &Palette, at: Pos2, id: egui::Id, labels: &[(&str, usize)], pressed: Option<usize>) -> (Rect, Option<usize>) {
     let labels: Vec<(&str, Option<usize>)> = labels.iter().map(|(l, n)| (*l, Some(*n))).collect();
     seg_with(ui, painter, p, at, id, &labels, pressed)
@@ -884,12 +882,12 @@ pub fn seg_width(painter: &egui::Painter, p: &Palette, labels: &[&str]) -> f32 {
     3.0 + words + 2.0 * (labels.len() as f32 - 1.0) + 3.0
 }
 
-/// `.btn-tiny`'s width for `text`.
+/// A tiny button's width for `text`.
 pub fn tiny_width(painter: &egui::Painter, p: &Palette, text: &str) -> f32 {
     painter.layout_no_wrap(text.into(), sans(12.0, 450), p.text).size().x + 16.0
 }
 
-/// `.btn.btn-tiny` in `r`: quiet, its hover coming in over --dur; `.armed`
+/// A tiny button in `r`: quiet, its hover coming in over `DUR`; armed, it
 /// puts its border and word in the warning's colour. Answers a click.
 pub fn tiny(ui: &mut Ui, painter: &egui::Painter, p: &Palette, r: Rect, id: egui::Id, text: &str, armed: bool) -> bool {
     let resp = ui.interact(r, id, Sense::click());
@@ -906,7 +904,7 @@ pub fn tiny(ui: &mut Ui, painter: &egui::Painter, p: &Palette, r: Rect, id: egui
     resp.clicked()
 }
 
-/// `.btn.btn-tiny.btn-primary` in `r`. Answers a click.
+/// A tiny primary button in `r`. Answers a click.
 pub fn tiny_primary(ui: &mut Ui, painter: &egui::Painter, p: &Palette, r: Rect, id: egui::Id, text: &str) -> bool {
     let resp = ui.interact(r, id, Sense::click());
     let hover = fade(ui, id, resp.hovered());
@@ -918,15 +916,15 @@ pub fn tiny_primary(ui: &mut Ui, painter: &egui::Painter, p: &Palette, r: Rect, 
     resp.clicked()
 }
 
-/// `select.input` in `r`, showing `text`: the field's box with the
-/// engine's chevron, its words `pad` and Chrome's 4 px in, the chevron
+/// A select field in `r`, showing `text`: the field's box with a
+/// chevron, its words `pad` and 4 px more in, the chevron
 /// 9.5 px from the end whatever the padding — the list it opens is the
 /// owner's, a `menu` under it.
 pub fn select(ui: &mut Ui, painter: &egui::Painter, p: &Palette, r: Rect, id: egui::Id, text: &str, pad: f32) -> Response {
     select_sized(ui, painter, p, r, id, text, pad, 12.0)
 }
 
-/// `select` in words of `size`: a `.input` outside a `.ds-body` keeps
+/// `select` in words of `size`: a field outside a dataset panel keeps
 /// its 13 px.
 #[allow(clippy::too_many_arguments)]
 pub fn select_sized(ui: &mut Ui, painter: &egui::Painter, p: &Palette, r: Rect, id: egui::Id, text: &str, pad: f32, size: f32) -> Response {
@@ -941,7 +939,7 @@ pub fn select_sized(ui: &mut Ui, painter: &egui::Painter, p: &Palette, r: Rect, 
     resp
 }
 
-/// What `select` takes for its words: Chrome sizes it on its widest
+/// What `select` takes for its words: as wide as its widest
 /// option, the inherited spacing included, with the padding either side
 /// and 22 px of border, inset and chevron.
 pub fn select_width(painter: &egui::Painter, p: &Palette, options: &[&str], pad: f32) -> f32 {
@@ -949,7 +947,7 @@ pub fn select_width(painter: &egui::Painter, p: &Palette, options: &[&str], pad:
     options.iter().map(|t| width(t)).fold(0.0, f32::max) + 2.0 * pad + 22.0
 }
 
-/// `.ed-note` from `top`: 12 px, 1.5 apart, 12 then 14 px in, wrapping in
+/// An editor note from `top`: 12 px, 1.5 apart, 12 then 14 px in, wrapping in
 /// `w`. Answers where it ends.
 pub fn note(painter: &egui::Painter, p: &Palette, left: f32, top: f32, w: f32, text: &str, warn: bool) -> f32 {
     let color = if warn { p.warn } else { p.text_faint };
@@ -963,7 +961,7 @@ pub fn note(painter: &egui::Painter, p: &Palette, left: f32, top: f32, w: f32, t
     top + 12.0 + h + 12.0
 }
 
-/// French punctuation held to its word, as a browser's line breaking does:
+/// French punctuation held to its word:
 /// no line starts with « : », « ; », « ! », « ? » or a closing guillemet,
 /// nor ends on an opening one.
 pub fn unbreakable(text: &str) -> String {
@@ -972,7 +970,7 @@ pub fn unbreakable(text: &str) -> String {
         .fold(text.to_string(), |t, (from, to)| t.replace(from, to))
 }
 
-/// skeleton.js's shapes.
+/// The skeletons' shapes.
 #[derive(Clone, Copy)]
 pub enum Skeleton {
     /// A list of saves: a dot, a line and a shorter one under it.
@@ -984,7 +982,7 @@ pub enum Skeleton {
 }
 
 impl Skeleton {
-    /// `.skel`'s height.
+    /// A skeleton bar's height.
     pub fn height(self) -> f32 {
         match self {
             Skeleton::List => 2.0 + 4.0 * 22.0 + 3.0 * 9.0 + 14.0,
@@ -994,7 +992,7 @@ impl Skeleton {
     }
 
     /// The bars from `top`, `w` wide, put up at `since`: they come in after
-    /// 180 ms over --dur (`skel-in`) and shimmer every 1.5 s (`skel-sweep`).
+    /// 180 ms over `DUR` and shimmer every 1.5 s.
     pub fn paint(self, ui: &Ui, painter: &egui::Painter, p: &Palette, left: f32, top: f32, w: f32, since: f64) {
         const WIDTHS: [f32; 8] = [62.0, 38.0, 78.0, 50.0, 70.0, 44.0, 84.0, 56.0];
         let width = |i: usize| WIDTHS[i % WIDTHS.len()] / 100.0;
@@ -1032,7 +1030,7 @@ impl Skeleton {
                         let share = if r == 0 { 0.55 } else { width(r * 2 + c * 3) };
                         let at = Rect::from_min_size(pos2(x + c as f32 * (cell + 14.0), y), vec2(cell * share, h));
                         if r == 0 {
-                            // `.skel-row.head`: thinner, at 70 %.
+                            // The head row: thinner, at 70 %.
                             shimmer(painter, at, p.bg_hover.gamma_multiply(shown * 0.7), hi.gamma_multiply(shown * 0.7), sweep);
                         } else {
                             bar(at);
@@ -1045,7 +1043,7 @@ impl Skeleton {
     }
 }
 
-/// A `.skel-bar`: a pill in `base` with its gradient's light band, 1.2 bars
+/// A skeleton bar: a pill in `base` with its gradient's light band, 1.2 bars
 /// wide, `t` of the way across from -0.5 to 1.5 bars, drawn column by column.
 fn shimmer(painter: &egui::Painter, r: Rect, base: Color32, hi: Color32, t: f32) {
     let radius = (r.height() / 2.0).min(if r.width() == r.height() { r.width() / 2.0 } else { 5.0 });
@@ -1081,7 +1079,7 @@ fn shimmer(painter: &egui::Painter, r: Rect, base: Color32, hi: Color32, t: f32)
     painter.add(mesh);
 }
 
-/// `--shadow-md` under `r`.
+/// The medium shadow under `r`.
 pub fn lift_md(painter: &egui::Painter, p: &Palette, r: Rect, radius: f32) {
     let lift: &[(i8, u8, f32)] = if p.dark { &[(1, 2, 0.28), (6, 18, 0.3)] } else { &[(1, 2, 0.04), (4, 14, 0.05)] };
     let shade = if p.dark { Color32::BLACK } else { Color32::from_rgb(16, 18, 22) };
@@ -1090,7 +1088,7 @@ pub fn lift_md(painter: &egui::Painter, p: &Palette, r: Rect, radius: f32) {
     }
 }
 
-/// `--shadow-lg` under `r`, at `--radius-lg`.
+/// The large shadow under `r`, at `RADIUS_LG`.
 pub fn lift_lg(painter: &egui::Painter, p: &Palette, r: Rect) {
     let lift: &[(i8, u8, f32)] = if p.dark { &[(1, 3, 0.30), (12, 32, 0.38)] } else { &[(1, 3, 0.05), (12, 32, 0.08)] };
     let shade = if p.dark { Color32::BLACK } else { Color32::from_rgb(16, 18, 22) };
@@ -1099,12 +1097,12 @@ pub fn lift_lg(painter: &egui::Painter, p: &Palette, r: Rect) {
     }
 }
 
-/// One line of `openMenu`'s list.
+/// One line of a menu's list.
 pub enum Entry {
     Head(String),
     Sep,
     Item { label: String, hint: String, disabled: bool },
-    /// `.menu-item-danger`: quiet until hovered, then the danger's.
+    /// A dangerous item: quiet until hovered, then the danger's.
     Danger { label: String, hint: String },
 }
 
@@ -1114,7 +1112,7 @@ impl Entry {
     }
 }
 
-/// `.menu` at `at`, pulled back inside the window: as wide as its longest
+/// A menu at `at`, pulled back inside the window: as wide as its longest
 /// entry, 194 to 340. Answers the item chosen, by its index in `entries`,
 /// or `Some(None)` once a press elsewhere or the wheel closed it; Escape is
 /// the owner's, which hears it first.
@@ -1122,7 +1120,7 @@ pub fn menu(ui: &Ui, p: &Palette, id: egui::Id, at: Pos2, entries: &[Entry]) -> 
     menu_at_least(ui, p, id, at, 0.0, entries)
 }
 
-/// `openMenu` from a button: the menu takes its island's place and is at
+/// A menu from a button: the menu takes its island's place and is at
 /// least as wide (the owner stops drawing the island meanwhile).
 pub fn menu_from(ui: &Ui, p: &Palette, id: egui::Id, island: Rect, entries: &[Entry]) -> Option<Option<usize>> {
     menu_at_least(ui, p, id, island.min, island.width(), entries)
@@ -1193,7 +1191,7 @@ fn menu_at_least(ui: &Ui, p: &Palette, id: egui::Id, at: Pos2, min_w: f32, entri
                     let label = super::canvas::truncate(label, room, |s| measure(s, font.clone()));
                     painter.text(pos2(row.left() + 8.0, row.center().y), egui::Align2::LEFT_CENTER, label, font, ink);
                     if !hint.is_empty() {
-                        // `.kbd-hint`, back in the flow at the item's end.
+                        // The key hint, back in the flow at the item's end.
                         let g = painter.layout_no_wrap(hint.clone(), sans(11.0, 400), p.text_faint);
                         let kr = Rect::from_min_max(pos2(row.right() - 8.0 - (g.size().x + 10.0).max(16.0), row.center().y - 8.0), pos2(row.right() - 8.0, row.center().y + 8.0));
                         painter.rect(kr, 3.0, p.bg_panel, Stroke::new(1.0, p.border), egui::StrokeKind::Inside);
@@ -1218,9 +1216,9 @@ fn menu_at_least(ui: &Ui, p: &Palette, id: egui::Id, at: Pos2, min_w: f32, entri
     picked
 }
 
-/// rename.js's `wireInlineRename`: the heading in `title` takes
-/// `.renamable`'s ground under the pointer (it has no transition) and a
-/// text cursor; a click turns it into its field (`.input.mono.inline-rename`)
+/// A heading renamed in place: the heading in `title` takes
+/// a ground under the pointer (it has no transition) and a
+/// text cursor; a click turns it into its field (mono, inline)
 /// in `field`, all of it selected. Enter answers the new name when it is
 /// one; Escape or a click away give up. `edit` holds what is typed and
 /// whether it opened this frame — the owner starts it for F2, leaves the
@@ -1255,14 +1253,14 @@ pub fn inline_rename(ui: &mut Ui, painter: &egui::Painter, p: &Palette, id: egui
     (enter && !next.is_empty() && next != name).then_some(next)
 }
 
-/// Whether a `suggest` list was on screen last frame: its Escape is
-/// Chrome's popup's, which closes it and nothing under it.
+/// Whether a `suggest` list was on screen last frame: its Escape
+/// closes it and nothing under it.
 pub fn suggesting(ctx: &egui::Context) -> bool {
     ctx.data(|d| d.get_temp::<u64>(egui::Id::unique("suggest-open"))).is_some_and(|n| n + 1 >= ctx.cumulative_pass_nr())
 }
 
-/// `<input list>` and its `<datalist>`, after the field `resp` in `r`:
-/// Chrome's ▾ in the field while it is hovered or focused, and under it
+/// A field's suggestions, after the field `resp` in `r`:
+/// a ▾ in the field while it is hovered or focused, and under it
 /// the options holding what is typed (case aside), opened by a press in
 /// the field, by typing or by ↓, walked by ↑/↓, taken by a click or by
 /// Enter, closed by Escape, a press elsewhere or the field left. The list
@@ -1323,7 +1321,7 @@ pub fn suggest(ui: &Ui, painter: &egui::Painter, p: &Palette, resp: &Response, r
         *text = shown[i].clone();
         (open, hot) = (false, None);
         ui.memory_mut(|m| m.request_focus(resp.id));
-        // The caret after what was taken, as Chrome leaves it.
+        // The caret after what was taken.
         let mut st = egui::TextEdit::load_state(ui.ctx(), resp.id).unwrap_or_default();
         st.cursor.set_char_range(Some(egui::text::CCursorRange::one(egui::text::CCursor::new(text.chars().count()))));
         st.store(ui.ctx(), resp.id);

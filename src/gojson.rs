@@ -3,8 +3,8 @@
 //! A few texts are compared, hashed or shown to the person as JSON: a scope of
 //! variables being edited, a value pasted into SQL, the token that says a
 //! schema has not moved. The Go client wrote them with sorted keys, HTML
-//! characters escaped and Go's float format, and the page and the tests expect
-//! those texts byte for byte. serde_json keeps the keys in the order DSS sent
+//! characters escaped and Go's float format, and the goldens and the tests
+//! expect those texts byte for byte. serde_json keeps the keys in the order DSS sent
 //! them — which is what a write back to DSS wants — so these texts go through
 //! here instead.
 

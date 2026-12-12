@@ -1,5 +1,5 @@
-//! The code field: the editor's text, drawn as the page's `.editor-code`
-//! draws it — JetBrains Mono 13 px on 1.55 lines, the gutter's numbers, the
+//! The code field: the editor's text, drawn
+//! — JetBrains Mono 13 px on 1.55 lines, the gutter's numbers, the
 //! tokens' colours — and edited in place. Only the lines in sight are laid
 //! out; the font's fixed advance turns a column into a pixel and back.
 
@@ -13,7 +13,7 @@ mod multi;
 use super::theme::{Palette, mono};
 
 const SIZE: f32 = 13.0;
-/// A line at `--fs-code`, the editor's; a field of another size has its
+/// A line at 13 px, the editor's; a field of another size has its
 /// own (`CodeField::size`).
 pub const LINE: f32 = SIZE * 1.55;
 const PAD_TOP: f32 = 12.0;
@@ -35,7 +35,7 @@ pub struct CodeField {
     typed_at: f64,
     tokens: Option<(u64, Vec<Token>)>,
     pub read_only: bool,
-    /// The font's size: `--fs-code`, or `--fs-xs` in a `.cp-code-wrap`.
+    /// The font's size: 13 px, or 12 px in a compared code's box.
     pub size: f32,
     /// The caret moved or the text changed: scroll it into sight.
     follow: bool,
@@ -53,7 +53,7 @@ pub struct CodeField {
     tip_since: Option<f64>,
     /// What the find bar found, and which of it is current.
     pub found: (Vec<Range<usize>>, Option<usize>),
-    /// Bring this byte into sight as find.js and multicaret.js do: a third
+    /// Bring this byte into sight, as find and several carets do: a third
     /// down when it is out of sight or within 24 px of an edge.
     reveal_at: Option<usize>,
     /// The carets besides the primary (multi.rs).
@@ -240,7 +240,7 @@ impl CodeField {
         }
     }
 
-    /// codekeys.js on one typed character: a bracket or a quote closed as it
+    /// One typed character: a bracket or a quote closed as it
     /// is opened, a selection wrapped rather than replaced, a closer typed
     /// over when it is already there, a closing bracket alone on its line put
     /// back under the line that opened it. Answers whether the text changed,
@@ -418,7 +418,7 @@ impl CodeField {
 
     /// Called after `ui` on the same `ui`: the next Escape is for what is
     /// open over the field — a list, the find bar, several carets — and the
-    /// field keeps its focus through it, as the page's capture keeps it.
+    /// field keeps its focus through it.
     pub fn hold_escape(&self, ui: &egui::Ui) {
         hold_focus(ui, ui.make_persistent_id("code-field"), true);
     }
@@ -560,8 +560,8 @@ impl CodeField {
         let first = (self.scroll.y / lh).floor() as usize;
         let shown = (rect.height() / lh).ceil() as usize + 1;
         let caret_line = Self::line_of(&starts, self.caret);
-        // The current match, once selected, is shown by its ring alone, as
-        // the page does while the find bar has the focus.
+        // The current match, once selected, is shown by its ring alone
+        // while the find bar has the focus.
         let sel = Some(self.selection()).filter(|r| self.found.1.is_none_or(|c| self.found.0.get(c) != Some(r))).unwrap_or(0..0);
         let tokens = self.token_list(recipe_type).to_vec();
         let code_clip = painter.with_clip_rect(Rect::from_min_max(pos2(code_left, rect.top()), rect.max));
@@ -570,13 +570,13 @@ impl CodeField {
             let (ls, le) = (starts[line], self.line_end(&starts, line));
             let y = rect.top() + PAD_TOP + line as f32 * lh - self.scroll.y;
             // The gutter: numbers right-aligned 8 px from its edge.
-            // `.lint-*`: the line's worst remark colours its number.
+            // The line's worst remark colours its number.
             let worst = self.marks.iter().filter(|m| m.from < le.max(ls + 1) && m.to >= ls).map(|m| m.level).max();
             let num_color = match worst {
                 Some(2) => p.danger,
                 Some(1) => p.warn,
                 Some(_) => p.text_dim,
-                // `markActive` runs on every `syncGutter`, focused or not.
+                // The current line is marked, focused or not.
                 None if line == caret_line => p.text,
                 None => p.text_faint,
             };
@@ -589,7 +589,7 @@ impl CodeField {
                 let r = Rect::from_min_max(pos2(code_left + a * cw - self.scroll.x, y), pos2(code_left + b * cw - self.scroll.x, y + lh));
                 code_clip.rect_filled(r, 0.0, p.accent.gamma_multiply(if p.dark { 0.34 } else { 0.24 }));
             }
-            // `.editor-carets .sel`: the other carets' selections, a line end
+            // The other carets' selections, a line end
             // drawn as one space.
             for r in &self.extra {
                 let (a, b) = (r.a.min(r.h), r.a.max(r.h));
@@ -616,7 +616,7 @@ impl CodeField {
             }
             let galley = painter.layout_job(job);
             let base = y + (lh - galley.size().y) / 2.0;
-            // `.editor-find .fm`: the matches on this line, amber, the
+            // The matches on this line, amber, the
             // current one stronger and ringed, as tall as the glyphs.
             let (found, current) = &self.found;
             let first_found = found.partition_point(|m| m.end < ls);
@@ -630,7 +630,7 @@ impl CodeField {
                     code_clip.rect_filled(r, 2.0, p.warn.gamma_multiply(0.24));
                 }
             }
-            // `.editor-lint`: the remarks' words, wavy, 3 px under the text.
+            // The remarks' words, wavy, 3 px under the text.
             for m in self.marks.iter().filter(|m| m.from < le && m.to > ls) {
                 let a = code_left + Self::col_of(text, m.from.max(ls) - ls) as f32 * cw - self.scroll.x;
                 let b = code_left + Self::col_of(text, m.to.min(le) - ls) as f32 * cw - self.scroll.x;
@@ -650,7 +650,7 @@ impl CodeField {
             let glyph_h = galley.size().y;
             code_clip.galley(pos2(code_left - self.scroll.x, base), galley, p.text);
             // The caret, accent, blinking while the field has the focus.
-            // With several, `.editor-carets .mc`: 2 px each, as tall as the
+            // With several: 2 px each, as tall as the
             // glyphs, all on one clock.
             if focused && lit {
                 if self.extra.is_empty() {
@@ -676,7 +676,7 @@ impl CodeField {
         out
     }
 
-    /// `.lint-tip`: what the remarks under the pointer, resting 280 ms, or
+    /// What the remarks under the pointer, resting 280 ms, or
     /// under the caret after half a second without typing, say.
     /// Answers whether it is up.
     #[allow(clippy::too_many_arguments)]
@@ -997,7 +997,7 @@ fn pair(c: char) -> Option<char> {
     }
 }
 
-/// codekeys.js's `wordEdge`: where Ctrl and an arrow land from `at`, past
+/// Where Ctrl and an arrow land from `at`, past
 /// the blanks and the line ends, then past one run of the same kind, so
 /// that a.col_name is three stops. `lines` false stops at a line end, for
 /// the deletions: Ctrl+Backspace at the start of a line takes the
@@ -1068,7 +1068,7 @@ fn indent_of(v: &str, at: usize) -> String {
     v[start..at].chars().take_while(|&c| c == ' ' || c == '\t').map(|c| if c == '\t' { INDENT } else { " " }).collect()
 }
 
-/// A token's colour and weight, as `.tok-*` has them, the `${…}` in a SQL
+/// A token's colour and weight, the `${…}` in a SQL
 /// string or name in the accent.
 pub(crate) fn append_token(job: &mut egui::text::LayoutJob, text: &str, class: Class, p: &Palette, size: f32) {
     let fmt = |color: Color32, weight: u16, italics: bool| egui::TextFormat { font_id: mono(size, weight), color, italics, ..Default::default() };
@@ -1103,7 +1103,7 @@ pub(crate) fn append_token(job: &mut egui::text::LayoutJob, text: &str, class: C
     job.append(text, 0.0, f);
 }
 
-/// lint.js's `shift`: marks on `before` moved onto `after`. The edit is the
+/// `shift`: marks on `before` moved onto `after`. The edit is the
 /// stretch between what the two share at their start and at their end; a
 /// mark before it stays, one after it moves by what the edit added, and one
 /// it touches goes — its words are not the ones that were read.

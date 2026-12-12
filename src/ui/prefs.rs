@@ -1,11 +1,9 @@
 //! The interface state worth keeping between two openings: recent projects,
 //! the width of the right-hand panel, the theme last chosen.
 //!
-//! It lives on the server and not in the browser's localStorage because the
-//! server listens on a port the OS picks, and localStorage is keyed by origin,
-//! port included: every launch was a new origin and found an empty store.
-//! Values are strings the frontend encodes itself — the server has no opinion
-//! on what a width or a recents list looks like.
+//! Kept in ui.json beside the configuration. Values are strings the window
+//! encodes itself — the server has no opinion on what a width or a recents
+//! list looks like.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
@@ -83,7 +81,7 @@ impl Server {
     }
 
     /// The names the user gave a project's lanes, by lower-cased colour, from
-    /// the keys flow.js keeps them under (_laneKey there). The layout needs
+    /// the keys the canvas keeps them under. The layout needs
     /// them because a header is as wide as its name and a lane no narrower.
     pub(crate) fn lane_names(&self, instance: &str, project: &str) -> HashMap<String, String> {
         let prefix = format!("lane:{instance}/{project}/");

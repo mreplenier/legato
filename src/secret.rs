@@ -108,7 +108,7 @@ impl Store {
         self.values.write().unwrap().remove(name);
     }
 
-    /// The stored secret names, sorted. The values never leave by this route.
+    /// The stored secret names, sorted. The values never leave this way.
     pub fn names(&self) -> Vec<String> {
         self.values.read().unwrap().keys().cloned().collect()
     }

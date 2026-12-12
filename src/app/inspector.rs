@@ -1,5 +1,5 @@
 //! The inspector: the floating panel on the right that says what the flow
-//! knows of the selected object, as app.css's `.inspector` lays it out — the
+//! knows of the selected object — the
 //! kind's badge, the name, the fields, the columns, the zone, the builds and
 //! the actions, these last three held to the bottom.
 
@@ -13,11 +13,11 @@ use crate::dss::build::BuildMode;
 use crate::ui::details::DetailsResponse;
 use crate::ui::flow::{ColumnsResponse, FlowNode, FlowResponse};
 
-/// `.inspector`: 310 px, 10 px from the window's right and bottom edges, under
+/// 310 px, 10 px from the window's right and bottom edges, under
 /// the top bar.
 pub const WIDTH: f32 = 310.0;
 const PAD: f32 = 13.0;
-/// `line-height: 1.45` at `--fs-xs`.
+/// `line-height: 1.45` at 12 px.
 const LINE: f32 = 12.0 * 1.45;
 
 /// What the inspector reads besides the flow, when it has been read.
@@ -35,11 +35,11 @@ pub struct Extra<'a> {
     pub hide_head: bool,
     /// The instance takes writes: a recipe's inputs may be changed.
     pub writable: bool,
-    /// `colName`'s case, from the settings.
+    /// The case column names are written in, from the settings.
     pub case: &'a str,
 }
 
-/// `.build-note`'s classes.
+/// The build note's looks.
 #[derive(Clone, Copy, PartialEq)]
 pub enum Tone {
     Running,
@@ -62,9 +62,9 @@ pub enum Ask {
     MoveZone { zone: String, new_zone: String },
     /// "Change" beside it: the zone panel.
     EditZone,
-    /// The name typed in the heading's field (`inspRename`).
+    /// The name typed in the heading's field.
     Rename(String),
-    /// `changeInputs`: datasets the recipe reads from now on, or no longer.
+    /// Datasets the recipe reads from now on, or no longer.
     Inputs { add: Vec<String>, remove: Vec<String> },
     /// An input's name clicked: the card brought to the middle.
     Focus(String),
@@ -83,7 +83,7 @@ pub fn rect(full: Rect) -> Rect {
     Rect::from_min_max(pos2(full.right() - 10.0 - WIDTH, full.top() + 57.0), pos2(full.right() - 10.0, full.bottom() - 10.0))
 }
 
-/// `.inspector-head` and `.inspector-name`: the badge, then the name, 14 px
+/// The head: the badge, then the name, 14 px
 /// 550, on as many lines as it takes.
 pub fn head(painter: &egui::Painter, p: &Palette, n: &FlowNode, full: Rect) -> kit::Head {
     let inner = rect(full).shrink(PAD);
@@ -119,7 +119,7 @@ pub fn ui(ui: &mut egui::Ui, p: &Palette, f: &FlowResponse, n: &FlowNode, extra:
     let w = inner.width();
     let mut asked = None;
 
-    // `.inspector-head`: the badge, and the close button.
+    // The badge, and the close button.
     let head = Rect::from_min_size(inner.min, vec2(w, 24.0));
     let mut named = self::head(&painter, p, n, full);
     named.name.0.y -= scroll;
@@ -128,7 +128,7 @@ pub fn ui(ui: &mut egui::Ui, p: &Palette, f: &FlowResponse, n: &FlowNode, extra:
     }
     let mut name_h = 20.0 * named.name.1.len() as f32;
     if !extra.hide_head {
-        // `.inspector-name + .inline-rename`: 29 px where the name was.
+        // 29 px where the name was.
         if let Some(edit) = rename {
             let top = named.name.0.y - 10.0;
             let title = Rect::from_min_size(pos2(x, top), vec2(w, name_h));
@@ -149,7 +149,7 @@ pub fn ui(ui: &mut egui::Ui, p: &Palette, f: &FlowResponse, n: &FlowNode, extra:
 
     let mut y = head.bottom() + 9.0 + name_h + 12.0;
 
-    // `.fields`: a row per fact, a hairline over each.
+    // A row per fact, a hairline over each.
     for (label, value, kind) in fields(n, extra) {
         let (font, color) = match kind {
             Kind::Plain => (mono(12.0, 400), p.text),
@@ -178,7 +178,7 @@ pub fn ui(ui: &mut egui::Ui, p: &Palette, f: &FlowResponse, n: &FlowNode, extra:
         bottom = b;
         asked = asked.or(ask);
     }
-    // `.columns`' floor, about six rows, then `.insp-spacer`, which as a
+    // The columns' floor, about six rows, then a spacer, which as a
     // flex item gives up its 11 px before anything overflows.
     let listed = n.kind == "dataset" && n.foreign.is_empty();
     let foot = inner.bottom() - bottom;
@@ -198,7 +198,7 @@ pub fn ui(ui: &mut egui::Ui, p: &Palette, f: &FlowResponse, n: &FlowNode, extra:
     asked
 }
 
-/// `.fields div` at `y`: a hairline, the label in 84 px, the value wrapped
+/// A field at `y`: a hairline, the label in 84 px, the value wrapped
 /// at the separators beside it; answers where the row ends.
 #[allow(clippy::too_many_arguments)]
 pub fn field_row(painter: &egui::Painter, p: &Palette, x: f32, right: f32, mut y: f32, label: &str, value: &str, font: FontId, color: Color32) -> f32 {
@@ -213,7 +213,7 @@ pub fn field_row(painter: &egui::Painter, p: &Palette, x: f32, right: f32, mut y
     y + LINE * lines.len().max(1) as f32 + 5.0
 }
 
-/// `#insp-close`: a 24 px cross from `at`, its hover coming in over --dur.
+/// A 24 px cross from `at`, its hover coming in over `DUR`.
 pub fn close_button(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, at: egui::Pos2) -> bool {
     let close = Rect::from_min_size(at, vec2(24.0, 24.0));
     let close_id = ui.scope_id().with("insp-close");
@@ -233,7 +233,6 @@ enum Kind {
     Prose,
 }
 
-/// `renderInspectorFields`.
 fn fields(n: &FlowNode, extra: &Extra) -> Vec<(String, String, Kind)> {
     let mut out: Vec<(String, String, Kind)> = vec![];
     let read = extra.details.and_then(|d| d.nodes.get(&n.id));
@@ -305,9 +304,9 @@ fn fields(n: &FlowNode, extra: &Extra) -> Vec<(String, String, Kind)> {
     out
 }
 
-/// `.badge`: the kind, after a dot of its colour.
-/// Lines no wider than `room`, broken after `_ . - /` the way the page's
-/// `softBreak` allows, and at spaces; in the middle of a word only for a
+/// The kind, after a dot of its colour.
+/// Lines no wider than `room`, broken after `_ . - /`
+/// and at spaces; in the middle of a word only for a
 /// piece that would still not fit.
 pub fn soft_wrap(painter: &egui::Painter, s: &str, font: &FontId, room: f32) -> Vec<String> {
     let width = |t: &str| painter.layout_no_wrap(t.to_string(), font.clone(), Color32::WHITE).size().x;
@@ -349,7 +348,7 @@ pub fn soft_wrap(painter: &egui::Painter, s: &str, font: &FontId, room: f32) -> 
     lines
 }
 
-/// `.columns`: "Columns n", then a row per column, its type on the right;
+/// "Columns n", then a row per column, its type on the right;
 /// « Copy » at the end of the heading takes the names.
 #[allow(clippy::too_many_arguments)]
 fn columns(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, n: &FlowNode, index: Option<&ColumnsResponse>, case: &str, x: f32, w: f32, top: f32, bottom: f32) -> Option<Ask> {
@@ -398,16 +397,16 @@ pub struct InputsEdit {
     /// The input whose × was pressed once, and when: a second press within
     /// six seconds takes it away.
     pub armed: Option<(String, f64)>,
-    /// `#inputs-add`.
+    /// The « add » button.
     pub text: String,
-    /// `#inputs-note`.
+    /// The note.
     pub note: Option<(String, Tone)>,
 }
 
-/// How long a × stays armed (`inputsArmTimer`).
+/// How long a × stays armed.
 const INPUT_ARM_S: f64 = 6.0;
 
-/// `#inputs-box`: what the recipe reads, read off the flow's edges, each
+/// What the recipe reads, read off the flow's edges, each
 /// taken away by its × pressed twice — the code may still read it — and a
 /// field to add one, offered what can be read without making a loop.
 #[allow(clippy::too_many_arguments)]
@@ -423,7 +422,7 @@ fn inputs(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, f: &FlowRespo
     let refs: Vec<&str> = f.edges.iter().filter(|e| e.to == n.id).map(|e| e.from.as_str()).collect();
     let droppable = writable && refs.len() > 1;
     let name_font = mono(11.5, 400);
-    // `.multi-name`'s `font` shorthand: the line is the face's own.
+    // The line is the face's own.
     let pitch = 11.5 * 1.32;
     let name_room = w - 4.0 - 2.0 - 6.0 - 7.0 - if droppable { 7.0 + 20.0 } else { 0.0 };
     let rows: Vec<(&str, Option<&FlowNode>, Vec<String>, f32)> = refs
@@ -445,7 +444,7 @@ fn inputs(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, f: &FlowRespo
     let mut y = top + 14.0 + 1.0 + 13.0 + LINE + 7.0;
     let mut asked = None;
     for (r, node, lines, row_h) in &rows {
-        // `.multi-item`: the dot, the name, and × on hover — armed, in the
+        // The dot, the name, and × on hover — armed, in the
         // danger's tint.
         let item = Rect::from_min_size(pos2(x, y.round()), vec2(w, *row_h));
         let id = ui.scope_id().with(("input", *r));
@@ -496,7 +495,7 @@ fn inputs(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, f: &FlowRespo
     }
     y = top + 14.0 + 1.0 + 13.0 + LINE + 7.0 + list_h;
 
-    // `.zone-row`: the field, offered every dataset that is neither read
+    // The field, offered every dataset that is neither read
     // already nor downstream of the recipe.
     if writable {
         y += 7.0;
@@ -551,11 +550,11 @@ pub struct ZoneEdit {
     /// "New zone…" was picked: the row to name it is shown.
     pub naming: bool,
     pub name: String,
-    /// `#zone-note`: "Moving…", or why the move failed (`warn`).
+    /// "Moving…", or why the move failed (`warn`).
     pub note: Option<(String, bool)>,
 }
 
-/// `.zone-box`: the zone the object is in, and the way to change it — a
+/// The zone the object is in, and the way to change it — a
 /// zone of the project, or a new one named on the spot.
 #[allow(clippy::too_many_arguments)]
 fn zone(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, f: &FlowResponse, n: &FlowNode, x: f32, w: f32, bottom: f32, edit: &mut ZoneEdit) -> (f32, Option<Ask>) {
@@ -575,7 +574,7 @@ fn zone(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, f: &FlowRespons
         0.0
     };
     let select = Rect::from_min_size(pos2(x, row), vec2(w - if edit_w > 0.0 { edit_w + 6.0 } else { 0.0 }, 27.0));
-    // `renderZoneBox`'s options, in the select's list.
+    // The zone box's options, in the select's list.
     let mut options: Vec<(String, String)> = vec![];
     if current.is_none() {
         options.push((String::new(), tr("Default zone", "Zone par défaut").into()));
@@ -604,7 +603,7 @@ fn zone(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, f: &FlowRespons
         }
     }
 
-    // `#zone-new-row`: the new zone's name, and "Create" (Enter too).
+    // The new zone's name, and "Create" (Enter too).
     let mut y = row + 27.0;
     if edit.naming {
         y += 7.0;
@@ -656,12 +655,12 @@ pub enum Picked {
 /// How many rows the picker's list shows before it scrolls.
 const PICKER_ROWS: f32 = 10.0;
 
-/// `.select` with its word and its caret; while `open`, a picker on the
+/// A select with its word and its caret; while `open`, a picker on the
 /// side that has room — a field that filters the zones as it is typed in
 /// and names a new one, the zones with their colour and what they hold,
 /// scrolled past ten, walked by ↑/↓, taken by Enter or a click, closed by
-/// Escape or a press elsewhere. Departs from the page's `<select>`, whose
-/// list ran off the window under the inspector and could not be searched.
+/// Escape or a press elsewhere. Unlike a plain list, it never runs off
+/// the window under the inspector, and it can be searched.
 #[allow(clippy::too_many_arguments)]
 pub fn zone_select(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, select: Rect, salt: &str, label: &str, open: &mut bool, options: &[(String, String)], current: &str, enabled: bool, f: &FlowResponse) -> Option<Picked> {
     let s = ui.interact(select, ui.scope_id().with((salt, "select")), Sense::click());
@@ -819,12 +818,12 @@ pub fn zone_select(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, sele
     picked
 }
 
-/// `.build`: the three ways to build the object, `flex: 1` each, the widest
+/// The three ways to build the object, `flex: 1` each, the widest
 /// word taking what it needs; the widest build arms before it runs, and a
 /// note under them says what the last one did.
 #[allow(clippy::too_many_arguments)]
 fn build(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, x: f32, w: f32, bottom: f32, n: &FlowNode, extra: &Extra) -> (f32, Option<Ask>) {
-    // `renderBuild` and `armBuild`: the reason nothing may be built, or the
+    // The reason nothing may be built, or the
     // warning of the armed button, or the last build's news.
     let armed_text = tr(format!("Will rebuild all upstream of {}, up to date or not. Confirm to start.", n.name), format!("Reconstruira tout l'amont de {}, à jour ou non. Confirmez pour lancer.", n.name));
     let note: Option<(String, Color32)> = if let Some(why) = extra.unbuildable {
@@ -865,7 +864,7 @@ fn build(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, x: f32, w: f32
     (top, asked)
 }
 
-/// `.build-row` at `row`: three `.build-btn`s, `flex: 1` each, the widest word
+/// The build row at `row`: three buttons sharing the width, the widest word
 /// taking what it needs, the one `armed` saying « Confirm ». Answers the
 /// one pressed.
 #[allow(clippy::too_many_arguments)]
@@ -891,7 +890,7 @@ pub fn build_row(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, x: f32
     pressed
 }
 
-/// `.inspector-actions`: the main action across, then two side by side.
+/// The main action across, then two side by side.
 fn actions(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, n: &FlowNode, x: f32, w: f32, bottom: f32) -> (f32, Option<Ask>) {
     let primary = match n.kind.as_str() {
         "recipe" => Some(tr("Edit the code", "Éditer le code")),
@@ -928,7 +927,7 @@ fn actions(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, n: &FlowNode
 
 /// A section's hairline, its padding and its label.
 fn section(painter: &egui::Painter, p: &Palette, x: f32, w: f32, rule: f32, label: &str) {
-    // The border's top at `rule`, on the pixel row Chrome snaps it to.
+    // The border's top at `rule`, on a whole pixel row.
     painter.hline(x..=x + w, rule.round() + 0.5, Stroke::new(1.0, p.border));
     painter.text(pos2(x, rule + 1.0 + 13.0 + LINE / 2.0), Align2::LEFT_CENTER, label, sans(12.0, 400), p.text_faint);
 }
@@ -938,19 +937,19 @@ pub enum ButtonLook {
     Quiet,
     Bordered,
     Primary,
-    /// `.btn-primary:disabled`, at 0.45.
+    /// Primary, disabled, at 0.45.
     PrimaryOff,
     Danger,
-    /// `.build-btn[data-armed]`: the danger's border and word.
+    /// The danger's border and word.
     Armed,
-    /// `:disabled`, at 0.45.
+    /// Disabled, at 0.45.
     Disabled,
 }
 
-/// `.btn` in its inspector variants, its word centred.
+/// A button in its inspector variants, its word centred.
 pub fn button(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, r: Rect, text: &str, look: ButtonLook, size: f32) -> egui::Response {
     let resp = ui.interact(r, ui.scope_id().with(("insp-btn", text)), Sense::click());
-    // The hover's ground, border and word come in over --dur.
+    // The hover's ground, border and word come in over `DUR`.
     let h = if matches!(look, ButtonLook::PrimaryOff | ButtonLook::Disabled) { 0.0 } else { kit::hover(ui, &resp) };
     let (fill, edge, color) = match look {
         ButtonLook::Primary => (kit::mix(p.accent, kit::accent_hover(p), h), Color32::TRANSPARENT, Color32::WHITE),
@@ -983,7 +982,7 @@ fn stamp(ms: i64) -> String {
     format!("{}{year} {}", t.format("%d/%m"), t.format("%H:%M"))
 }
 
-/// `since` (app.js): how long ago, in the terms anyone reads it in.
+/// `since`: how long ago, in the terms anyone reads it in.
 pub fn since(ms: i64) -> String {
     let minutes = (chrono::Utc::now().timestamp_millis() - ms).max(0) as f64 / 60000.0;
     if minutes < 1.0 {
@@ -1000,7 +999,6 @@ pub fn since(ms: i64) -> String {
     if days == 1.0 { tr("yesterday", "hier").into() } else { tr(format!("{days} days ago"), format!("il y a {days} jours")) }
 }
 
-/// `humanMS` (app.js).
 fn human_ms(ms: i64) -> String {
     if ms <= 0 {
         return "—".into();
@@ -1017,7 +1015,7 @@ fn human_ms(ms: i64) -> String {
     format!("{} h {:02} min", ms / 3_600_000, (ms % 3_600_000) / 60_000)
 }
 
-/// `toLocaleString("fr-FR")`: groups of three, a narrow no-break space
+/// Groups of three, a narrow no-break space
 /// between.
 fn thousands(n: i64) -> String {
     let digits = n.unsigned_abs().to_string();

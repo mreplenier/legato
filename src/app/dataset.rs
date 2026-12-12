@@ -1,4 +1,4 @@
-//! A dataset's settings, as dataset.js has them in the seat: which
+//! A dataset's settings in the seat: which
 //! connection it lives on, which table it writes, what it is called. It
 //! saves on demand — half a connection name is a dataset pointing at
 //! nothing — and renaming is its own button, since DSS rewrites every recipe
@@ -19,7 +19,7 @@ use crate::dss::schema::SchemaRefresh;
 use crate::ui::Server;
 use crate::ui::datasets::DatasetResponse;
 
-/// `.save-state`'s classes.
+/// The save state's looks.
 #[derive(Clone, Copy, PartialEq)]
 enum State {
     Plain,
@@ -41,7 +41,7 @@ enum Schema {
     Write(Option<String>, Read),
 }
 
-/// `#ds-compare`'s views.
+/// The comparison's views.
 #[derive(Clone, Copy, PartialEq)]
 enum View {
     Settings,
@@ -93,7 +93,7 @@ pub(crate) struct Dataset {
     refresh: Option<SchemaRefresh>,
     schema: Option<Schema>,
     reveal: bool,
-    /// The title turned into its field (`wireInlineRename`), with what is
+    /// The title turned into its field, with what is
     /// typed in it; true the first frame, to focus and select it.
     title_edit: Option<(String, bool)>,
     /// The view to show once the settings are read (`data: true`).
@@ -152,7 +152,7 @@ impl Dataset {
     /// Escape, for what is open in the view on screen; true when
     /// something went and the panel stays.
     pub fn escape(&mut self) -> bool {
-        // The title's field keeps its Escape (`stopPropagation`): egui has
+        // The title's field keeps its Escape: egui has
         // already taken the focus from it by the time the flow asks.
         if self.title_edit.take().is_some() || self.compare_menu.take().is_some() {
             return true;
@@ -160,7 +160,7 @@ impl Dataset {
         self.view == View::Data && self.rows.as_mut().is_some_and(|r| r.escape())
     }
 
-    /// `.dsettings`: 42 % of the window, 470 at most, or the width pulled
+    /// 42 % of the window, 470 at most, or the width pulled
     /// by hand (`slot`), never leaving the flow less than 360.
     pub fn rect(full: Rect) -> Rect {
         let w = super::slot::width((full.width() * 0.42).min(470.0)).min(full.width() - 360.0);
@@ -193,8 +193,8 @@ impl Dataset {
         }
     }
 
-    /// The title as rename.js has it: `.renamable` under the pointer, a
-    /// click for its field (`.input.mono.inline-rename`, 24 px) in the
+    /// The title: a ground under the pointer, a
+    /// click for its field (mono, inline, 24 px) in the
     /// name's cell, Enter to rename, Escape or a click away to give up.
     /// Answers a rename asked; the name is not painted while it is typed.
     fn title_box(&mut self, ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, full: Rect, h: &mut kit::Head) -> Option<String> {
@@ -239,7 +239,7 @@ impl Dataset {
         self.held = Some(r);
     }
 
-    /// `refreshButtons`: the name is the rename's, everything else the save's.
+    /// The name is the rename's, everything else the save's.
     fn changes(&self) -> (bool, bool) {
         let Some(h) = &self.held else { return (false, false) };
         let s = &h.settings;
@@ -342,7 +342,7 @@ impl Dataset {
                 let summary = summary.take();
                 self.schema = None;
                 match got {
-                    // `takeColumns`: the columns, and nothing else of the
+                    // The columns, and nothing else of the
                     // answer — refilling the form would drop what is typed.
                     Ok(r) => {
                         let h = self.held.as_mut()?;
@@ -378,7 +378,7 @@ impl Dataset {
         self.refresh = None;
     }
 
-    /// `#ds-infer`'s press: replace what is compared, compare a declared
+    /// The « infer » press: replace what is compared, compare a declared
     /// schema, or declare one where there is none.
     fn read_schema(&mut self, server: &Server, ctx: &egui::Context, instance: &str) {
         let Some(h) = &self.held else { return };
@@ -414,7 +414,7 @@ impl Dataset {
         kit::surface(&painter, panel, kit::RADIUS_LG, p);
         let _ = ui.interact(panel, ui.make_persistent_id("dsettings"), Sense::click_and_drag());
 
-        // `.editor-head`: the type, the name, the state, the cross; the views
+        // The type, the name, the state, the cross; the views
         // under them.
         let head = Rect::from_min_size(panel.min + vec2(1.0, 1.0), vec2(panel.width() - 2.0, 80.0));
         painter.hline(panel.x_range(), head.bottom(), Stroke::new(1.0, p.border));
@@ -502,7 +502,7 @@ impl Dataset {
             }
         }
 
-        // `.editor-foot`: the note, and the one button, the settings' alone.
+        // The note, and the one button, the settings' alone.
         let (renamed, changed) = self.changes();
         if self.view == View::Data
             && let Some(r) = &self.rows
@@ -596,13 +596,13 @@ impl Dataset {
         }
     }
 
-    /// `compareAgainst`: the schema here and on `against`.
+    /// The schema here and on `against`.
     fn compare_against(&mut self, server: &Server, ctx: &egui::Context, instance: &str, against: &str, now: f64) {
         self.compare = Some(SchemaDiff::read(server, ctx, instance, against, &self.project, &self.name));
         self.show(View::Diff, now);
     }
 
-    /// `showSettings`, `showHistoryView`: the state and the note each view
+    /// The settings and the history: the state and the note each view
     /// says, the save only under the settings.
     fn show(&mut self, view: View, now: f64) {
         if self.view != view {
@@ -629,7 +629,7 @@ impl Dataset {
         }
     }
 
-    /// `.ds-body`, scrolling: Identity, Storage, Description, Columns.
+    /// The body, scrolling: Identity, Storage, Description, Columns.
     /// Answers whether a rename was asked, and a read of the table.
     fn settings_ui(&mut self, ui: &mut egui::Ui, p: &Palette, body: Rect) -> (bool, bool) {
         let painter = ui.painter_at(body);
@@ -747,7 +747,7 @@ impl Dataset {
             }
         }
         y = list.bottom() + 6.0;
-        // `renderSchemaActions`: a table no recipe fills declares its
+        // A table no recipe fills declares its
         // columns from the table — once when there are none, again in two
         // presses when it has changed; a managed dataset's are its recipe's.
         let declared = !s.columns.is_empty();
@@ -770,7 +770,7 @@ impl Dataset {
             let bw = kit::tiny_width(painter, p, label);
             let busy = self.schema.is_some();
             infer = kit::tiny(ui, painter, p, Rect::from_min_size(pos2(x, y), vec2(bw, 20.0)), ui.make_persistent_id("ds-infer"), label, self.refresh.is_some()) && !busy;
-            // Hidden while the replace is under way, as the page does.
+            // Hidden while the replace is under way.
             let replacing = matches!(self.schema, Some(Schema::Write(Some(_), _)));
             if self.refresh.is_some() && !replacing {
                 let cw = kit::tiny_width(painter, p, tr("Cancel", "Annuler"));
@@ -781,7 +781,7 @@ impl Dataset {
                 }
             }
             y += 20.0;
-            // `scrollIntoView({ block: "nearest" })`: the second press is
+            // The second press is
             // under the list it is about, often below the fold.
             // Painted where it was this frame: the next one shows it moved.
             if std::mem::take(&mut self.reveal) && y > body.bottom() {
@@ -818,7 +818,7 @@ impl Dataset {
         }));
     }
 
-    /// `renameDataset`: every recipe around it rewritten by DSS.
+    /// A rename: every recipe around it rewritten by DSS.
     fn rename(&mut self, server: &Server, ctx: &egui::Context, instance: &str, to: &str) {
         let Some(h) = &self.held else { return };
         let (was, to) = (h.settings.name.clone(), to.to_string());
@@ -834,7 +834,7 @@ impl Dataset {
     }
 }
 
-/// `refreshRow`: one column of the table read against the declared schema,
+/// One column of the table read against the declared schema,
 /// with the marks and tints of the instance comparison — here the table,
 /// there the schema, so a changed type reads from there to here.
 fn refresh_row(lp: &egui::Painter, p: &Palette, row: Rect, c: &crate::dss::schema::ColumnDiff, case: &str) {

@@ -2,7 +2,7 @@
 //! tessellated as egui would draw it, rendered by egui's own renderer into a
 //! texture of its own, blurred there in two Gaussian passes (across, then
 //! down, `blur(n)` being a deviation of n px), and put back in its layer as
-//! one textured rectangle, faded as the page fades the blurred picture.
+//! one textured rectangle, faded as a whole.
 //! The same passes make the glass of the floating surfaces (`backdrop`):
 //! what egui will composite under a surface, drawn ahead of time, blurred,
 //! saturated, and laid as the surface's fill.
@@ -29,7 +29,7 @@ struct Params { dir: vec2<i32>, size: vec2<i32>, sigma: f32, saturate: f32, clam
     return vec4<f32>(at * 2.0 - 1.0, 0.0, 1.0);
 }
 
-// Premultiplied, in the framebuffer's gamma space as Chrome blurs; what lies
+// Premultiplied, in the framebuffer's gamma space; what lies
 // outside the picture is transparent, or the edge for a backdrop. Then
 // `saturate()`, its matrix being linear.
 @fragment fn fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {

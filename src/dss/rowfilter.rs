@@ -6,7 +6,7 @@
 //! read are the first ones that pass — a statement about the dataset, which is
 //! why it is sent to DSS rather than applied to the rows already read.
 //!
-//! The page never writes a formula. It sends terms — a column, an operator, a
+//! The panel never writes a formula. It sends terms — a column, an operator, a
 //! value — and this module turns them into DSS's formula language, decides
 //! which operators a column offers, and checks the rows that come back against
 //! the same terms: a DSS that ignored the parameter would otherwise hand back
@@ -37,7 +37,7 @@ pub struct FilterTerm {
     pub values: Vec<String>,
 }
 
-/// An operator as the page offers it.
+/// An operator as the panel offers it.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct FilterOp {
     pub op: &'static str,

@@ -1,5 +1,5 @@
-//! « Durations », as timing.js shows them: every card painted by how long it
-//! took (`heatLevels`), and the list the island turns into — the two totals,
+//! « Durations »: every card painted by how long it
+//! took, and the list the island turns into — the two totals,
 //! what they cover, the longest chain with its « Show the chain », and the
 //! forty slowest objects with their bars.
 
@@ -17,7 +17,7 @@ use super::views::{Ask, Pop, ramp};
 use crate::ui::Server;
 use crate::ui::timing::TimingResponse;
 
-/// `line-height: 1.45` and `1.5` at `--fs-xs`.
+/// `line-height: 1.45` and `1.5` at 12 px.
 const LINE: f32 = 12.0 * 1.45;
 const LINE_15: f32 = 12.0 * 1.5;
 
@@ -32,7 +32,6 @@ pub struct Timing {
 }
 
 impl Timing {
-    /// `isTimingOn`.
     pub fn on(&self) -> bool {
         self.current.is_some()
     }
@@ -41,7 +40,7 @@ impl Timing {
         self.read.as_ref().is_some_and(|r| !r.1)
     }
 
-    /// For the reading box (`openOnAnswer` tracks it): out (`None`), or
+    /// For the reading box: out (`None`), or
     /// in, with why it failed; nothing before the first read.
     pub fn reading(&self) -> Option<Option<Result<(), String>>> {
         if self.read.is_some() {
@@ -57,7 +56,7 @@ impl Timing {
         (!self.heat.is_empty()).then_some(&self.heat)
     }
 
-    /// `#timing-title`.
+    /// The list's title.
     pub fn title(&self) -> String {
         match &self.current {
             Some(t) if !t.timing.objects.is_empty() => format!("{} · {} builds", tr("Durations", "Durées"), t.timing.jobs),
@@ -65,7 +64,6 @@ impl Timing {
         }
     }
 
-    /// `clearTiming`.
     pub fn clear(&mut self, now: f64) {
         self.read = None;
         self.current = None;
@@ -73,8 +71,8 @@ impl Timing {
         self.pop.set_open(false, now);
     }
 
-    /// `loadTiming`: the history and every dataset's metrics; the list
-    /// opens on the answer (`openOnAnswer`).
+    /// The history and every dataset's metrics; the list
+    /// opens on the answer.
     pub fn load(&mut self, server: &Server, ctx: &egui::Context, instance: &str, project: &str) {
         // A second press while the first read is out: it is on its way.
         if self.read.is_some() {
@@ -92,7 +90,7 @@ impl Timing {
     }
 
     /// The answer, once in: written, and the list opened on it — or, open
-    /// already, its height travelling to the new one (`growPanel`).
+    /// already, its height travelling to the new one.
     fn poll(&mut self, now: f64) {
         let Some(got) = self.read.as_mut().and_then(|r| r.0.ready()).map(|g| std::mem::replace(g, Err(String::new()))) else { return };
         let was_open = self.read.take().is_some_and(|r| r.1);
@@ -135,7 +133,7 @@ impl Timing {
         let x = r.left() + 1.0 + 8.0;
         let w = r.width() - 2.0 - 16.0;
 
-        // `.jobs-head`: the title against Clear.
+        // The title against Clear.
         let mid = y + 2.0 + 10.0;
         painter.text(pos2(x + 4.0, mid), Align2::LEFT_CENTER, self.title(), sans(12.0, 500), p.text_dim);
         let cw = kit::tiny_width(&painter, p, tr("Clear", "Effacer"));
@@ -145,13 +143,13 @@ impl Timing {
         y += 29.0;
 
         // What the list showed stays while the next read runs, dimmed and
-        // out of reach (`.diff-panel[aria-busy]`).
+        // out of reach.
         let busy = kit::fade(ui, ui.scope_id().with("timing-busy"), self.read.is_some());
         let pic = motion::begin(ui, Look { opacity: 1.0 - 0.55 * busy, ..motion::STILL });
         let painter = ui.painter_at(r.shrink(1.0));
         let reach = self.read.is_none();
 
-        // `#timing-summary`: the work, and the wait.
+        // The work, and the wait.
         y += 4.0;
         let t = self.current.as_ref();
         if let Some(t) = t.filter(|t| !t.timing.objects.is_empty()) {
@@ -163,7 +161,7 @@ impl Timing {
         }
         y += 9.0;
 
-        // `.timing-critical-box`es: what the total covers, never folded,
+        // The total's boxes: what the total covers, never folded,
         // then the chain.
         let rule = |y: f32| painter.hline(x..=x + w, y + 0.5, Stroke::new(1.0, p.border));
         if let Some(t) = t.filter(|t| !t.timing.coverage.is_empty()) {
@@ -190,7 +188,7 @@ impl Timing {
             y += 1.0;
         }
 
-        // `#timing-list`: the slowest forty, or why there is nothing.
+        // The slowest forty, or why there is nothing.
         let empty = |painter: &egui::Painter, y: f32, text: String| y + paint(painter, pos2(x, y), w, &[(text, sans(12.0, 400), p.text_faint)], LINE_15);
         match (t, &self.failed) {
             (_, Some(e)) => y = empty(&painter, y, tr(format!("Durations unavailable: {e}"), format!("Durées indisponibles : {e}"))),
@@ -202,7 +200,7 @@ impl Timing {
                 let slowest = t.slowest.max(1) as f32;
                 let objects = &t.timing.objects[..t.timing.objects.len().min(40)];
                 for (k, o) in objects.iter().enumerate() {
-                    // `.timing-item`: 7 px, the row, the bar, the sub, 7 px.
+                    // 7 px, the row, the bar, the sub, 7 px.
                     let item = Rect::from_min_size(pos2(x, y), vec2(w, 7.0 + 18.39 + 12.0 + 18.94 + 7.0));
                     let resp = ui.interact(item, ui.scope_id().with(("timing-item", k)), Sense::click());
                     if resp.hovered() && reach {
@@ -222,7 +220,7 @@ impl Timing {
                     let room = w - 8.0 - 8.0 - ms_w;
                     let name = super::canvas::truncate(&o.r#ref, room, |s| painter.layout_no_wrap(s.into(), font.clone(), p.text).size().x);
                     painter.text(pos2(x + 4.0, row - 0.5 + 17.39 / 2.0), Align2::LEFT_CENTER, name, font, if on_path { p.accent } else { p.text });
-                    // `.timing-bar`: never under 2 % of the slowest.
+                    // Never under 2 % of the slowest.
                     let bar = Rect::from_min_size(pos2(x + 4.0, row + 18.39 + 5.0), vec2(w - 8.0, 3.0));
                     painter.rect_filled(bar, 2.0, p.bg_active);
                     let share = ((o.last_ms as f32 / slowest) * 100.0).round().max(2.0) / 100.0;

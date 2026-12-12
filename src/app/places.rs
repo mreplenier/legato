@@ -1,8 +1,8 @@
-//! Back and forward through the places the window has been (places.js).
+//! Back and forward through the places the window has been.
 //!
 //! A place is the home screen, or a project and the object looked at in it.
-//! The page leaves the list to the browser's history; the window keeps its
-//! own, with the same rules: a new place drops those ahead, and a walk — the
+//! The window keeps its
+//! own list, with these rules: a new place drops those ahead, and a walk — the
 //! arrows over a dozen cards, a project opened and its first object chosen —
 //! is one place, not one per step.
 //!
@@ -65,7 +65,7 @@ impl Places {
     }
 
     /// The place one step back (`by` −1) or forward (+1), now the current
-    /// one; none at either end, where the page does not leave the tab.
+    /// one; none at either end.
     pub fn step(&mut self, by: isize) -> Option<Place> {
         let to = self.at.checked_add_signed(by).filter(|&i| i < self.list.len())?;
         self.at = to;

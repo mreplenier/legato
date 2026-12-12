@@ -1,8 +1,7 @@
 //! A project's documentation, written to disk.
 //!
-//! The server writes the files rather than handing them to the page because
-//! the page cannot save anything in a native window, and because everything
-//! the document says is computed here anyway.
+//! Everything the document says is computed here, so the files are written
+//! here too.
 
 use crate::i18n::tr;
 use std::collections::{BTreeMap, HashSet};
@@ -79,7 +78,7 @@ impl Server {
         let client = self.client(instance).map_err(|e| (StatusCode::BAD_REQUEST, ErrorResponse { error: format!("{e:#}"), hint: String::new() }))?;
         let instance = client.instance().name.clone();
 
-        // Read again rather than taken from the page's cache: the document needs
+        // Read again rather than taken from the flow's cache: the document needs
         // the schemas, which the cached flow does not keep.
         let read_at = chrono::Local::now().fixed_offset();
         let work = async {
@@ -184,8 +183,9 @@ fn write_export(dir: &Path, files: &BTreeMap<String, Vec<u8>>) -> std::io::Resul
     Ok(out)
 }
 
-/// The client's faces, for the HTML page to carry: the pictures' cards were
-/// sized for them. The ranges are app.css's.
+/// The window's faces, for the exported HTML page to carry: the pictures'
+/// cards were sized for them. JetBrains Mono comes in two halves, each with
+/// the characters it covers.
 fn doc_fonts() -> Vec<Font> {
     const LATIN: &str = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD";
     const LATIN_EXT: &str = "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF";

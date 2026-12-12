@@ -117,7 +117,8 @@ fn lint_sql_statements() {
     assert_eq!(lines, [2, 2]);
 }
 
-/// The page indexes its strings in UTF-16 units: an accent before the words,
+/// The notes are in UTF-16 units, as the goldens recorded from Go have them:
+/// an accent before the words,
 /// a character outside the BMP, and the range still lands on them.
 #[test]
 fn lint_sql_offsets_are_utf16() {

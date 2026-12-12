@@ -1,4 +1,4 @@
-//! The builds started from this window, as app.js keeps them: each followed
+//! The builds started from this window: each followed
 //! every three seconds until it ends, said in the top bar's pill and its
 //! list, and on the cards being written.
 
@@ -54,7 +54,7 @@ struct Starting {
     object: String,
     objects: Vec<String>,
     mode: BuildMode,
-    /// `retryJob`: the job this one runs again.
+    /// The job this one runs again.
     retry_of: Option<String>,
     task: Task<Result<BuildResponse, String>>,
 }
@@ -93,7 +93,6 @@ impl Job {
         }
     }
 
-    /// `jobState`.
     fn state(&self) -> &'static str {
         if self.lost {
             tr("tracking lost", "suivi perdu")
@@ -112,10 +111,10 @@ pub(crate) struct Jobs {
     pub list: Vec<Job>,
     starting: Vec<Starting>,
     pub open: bool,
-    /// `morphPop` in flight: the list opening out of its pill or folding
+    /// The morph in flight: the list opening out of its pill or folding
     /// back into it, since when.
     pop: Option<(bool, f64)>,
-    /// `#job-panel`: the job shown in detail, and since when it is open.
+    /// The job shown in detail, and since when it is open.
     pub panel: Option<(String, f64)>,
     /// How far its list of steps is scrolled, and the end of its log —
     /// across, and up from its last line — for the job it is of.
@@ -125,7 +124,7 @@ pub(crate) struct Jobs {
 
 /// What a click in the list or the detail panel asks of the window.
 pub(crate) enum Pick {
-    /// `jobURL`: the job in DSS, as instance, project and id.
+    /// The job in DSS, as instance, project and id.
     Dss(String, String, String),
     /// A step's object, brought to the middle and selected.
     Step(String),
@@ -142,7 +141,7 @@ fn mode_words(m: BuildMode) -> &'static str {
     }
 }
 
-/// Where a step, an object or a zone has got to in a build (`actState`).
+/// Where a step, an object or a zone has got to in a build.
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum Step {
     Running,
@@ -151,7 +150,6 @@ pub(crate) enum Step {
     Waiting,
 }
 
-/// `actState`.
 fn act_state(a: &Activity) -> Step {
     if a.failed {
         Step::Failed
@@ -164,8 +162,7 @@ fn act_state(a: &Activity) -> Step {
     }
 }
 
-/// A build as the flow on screen draws it (`applyJobStates`,
-/// `_rollUpZones`).
+/// A build as the flow on screen draws it, its zones rolled up.
 pub(crate) struct JobStates {
     pub nodes: HashMap<String, Step>,
     /// Per zone, how many of its datasets are written out of how many, and
@@ -176,7 +173,7 @@ pub(crate) struct JobStates {
     pub seen: Vec<Step>,
 }
 
-/// `jobGraph`: the build's steps in the order the flow puts them, recovered
+/// The build's steps in the order the flow puts them, recovered
 /// by joining its targets along the flow's paths — DSS hands them back as a
 /// map. Steps sharing a depth (the longest path to them) may run together;
 /// what the flow does not hold is kept aside. Only against the flow the job
@@ -294,10 +291,10 @@ fn placeable(j: &Job, flow: Option<(&FlowResponse, &str)>) -> bool {
     flow.is_some_and(|(f, project)| j.project == project && j.activities.iter().any(|a| !a.target.is_empty() && f.nodes.iter().any(|n| n.id == a.target)))
 }
 
-/// `applyJobStates`: the targets of the build's steps have a state of
+/// The targets of the build's steps have a state of
 /// their own; anything else takes the state of the nearest thing below it
 /// that has one, breadth first — a recipe is the writing of what it writes.
-/// Then `_rollUpZones`, over the datasets only.
+/// Then the zones rolled up, over the datasets only.
 pub(crate) fn job_states(j: &Job, f: &FlowResponse, project: &str) -> Option<JobStates> {
     if j.project != project {
         return None;
@@ -367,7 +364,7 @@ pub(crate) fn job_states(j: &Job, f: &FlowResponse, project: &str) -> Option<Job
 }
 
 impl Jobs {
-    /// `startBuild`: asks the server for a build, and follows it once it has
+    /// Asks the server for a build, and follows it once it has
     /// started. Several objects are one job, its news told to the first.
     pub fn start(&mut self, server: &Server, ctx: &egui::Context, instance: &str, project: &str, objects: Vec<String>, mode: BuildMode) {
         self.spawn(server, ctx, instance, project, objects, mode, None);
@@ -384,7 +381,7 @@ impl Jobs {
         self.starting.push(Starting { instance: instance.into(), project: project.into(), object, objects, mode, retry_of, task });
     }
 
-    /// `retryJob`: the same objects, the same scope, on the same project —
+    /// The same objects, the same scope, on the same project —
     /// what was asked for rather than what the failed job managed to write.
     fn retry(&mut self, server: &Server, ctx: &egui::Context, k: usize) -> Option<String> {
         let j = &self.list[k];
@@ -517,7 +514,7 @@ impl Jobs {
         self.list.iter().filter(|j| !j.done && !j.lost).count()
     }
 
-    /// The pill's word and colour (`renderJobs`); `None` before any build.
+    /// The pill's word and colour; `None` before any build.
     pub fn pill(&self, p: &Palette) -> Option<(String, Color32, bool)> {
         let last = self.list.first()?;
         let running = self.running();
@@ -532,7 +529,7 @@ impl Jobs {
         })
     }
 
-    /// The width the pill's island takes: `.jobs-wrap`'s border and 3 px,
+    /// The width the pill's island takes: its border and 3 px,
     /// the pill's border and 9 px, each side.
     pub fn pill_width(&self, ui: &egui::Ui, p: &Palette) -> Option<f32> {
         let (text, _, spin) = self.pill(p)?;
@@ -541,7 +538,7 @@ impl Jobs {
     }
 
     /// The room the pill takes in the bar: the list's 310 px while it is
-    /// open (`.jobs-wrap.pop-open`).
+    /// open.
     pub fn slot_width(&self, ui: &egui::Ui, p: &Palette) -> Option<f32> {
         self.pill_width(ui, p).map(|w| if self.open { 310.0 } else { w })
     }
@@ -553,7 +550,7 @@ impl Jobs {
         }
     }
 
-    /// `#jobs-pill` in its island against `right`, or the list it turns
+    /// The jobs pill in its island against `right`, or the list it turns
     /// into when open; answers the job whose link was clicked. A click on
     /// a row opens its detail panel. `flow`: the flow on screen and its
     /// project, which a job may be laid out on.
@@ -573,12 +570,12 @@ impl Jobs {
         self.panel(ui, p, island, right, top, now, flow, &name)
     }
 
-    /// `.jobs-wrap` with its pill.
+    /// The pill in its island.
     fn island(&self, ui: &mut egui::Ui, p: &Palette, island: Rect) -> Option<egui::Response> {
         let (text, color, spin) = self.pill(p)?;
         kit::surface(ui.painter(), island, kit::RADIUS_LG, p);
-        // `.jobs-wrap .pill.pill-quiet`: flush in its island, a box only
-        // under the pointer, and pressed, each over --dur.
+        // Flush in its island, a box only
+        // under the pointer, and pressed, each over `DUR`.
         let pill = Rect::from_min_size(pos2(island.left() + 4.0, island.center().y - 13.5), vec2(island.width() - 8.0, 27.0));
         let resp = ui.interact(pill, ui.scope_id().with("jobs-pill"), Sense::click());
         let h = kit::hover(ui, &resp);
@@ -606,7 +603,7 @@ impl Jobs {
         Some(resp)
     }
 
-    /// `#jobs-panel`: 310 px over the pill's place, a row per build; the
+    /// 310 px over the pill's place, a row per build; the
     /// pill's island grows into it and folds back
     /// (`::view-transition-*(pop)`), as the scenarios' list does.
     #[allow(clippy::too_many_arguments)]
@@ -642,7 +639,7 @@ impl Jobs {
             let pic = motion::begin(ui, Look { opacity: panel_a, shift: boxed.min - r.min, clip: Some(Rect::from_min_size(r.min, boxed.size()).shrink(1.0)), blur: motion::pop_blur(matches!(self.pop, Some((false, _))), false, panel_a) });
             let painter = ui.painter().clone();
             kit::surface(&painter, r, kit::RADIUS_LG, p);
-            // `--border-strong` where the islands have `--border`.
+            // the strong border where the islands have the border.
             painter.rect_stroke(r, kit::RADIUS_LG, Stroke::new(1.0, p.border_strong), egui::StrokeKind::Inside);
             let inner = r.shrink(8.0);
             let head_mid = inner.top() + 2.0 + 8.7;
@@ -653,7 +650,7 @@ impl Jobs {
             let mut y = inner.top() + 2.0 + 17.0 + 7.0;
             for j in &self.list {
                 let row = Rect::from_min_size(pos2(inner.left(), y), vec2(inner.width(), row_h));
-                // `.jobs-item`: the whole row opens the build's panel.
+                // The whole row opens the build's panel.
                 let rr = ui.interact(row, ui.scope_id().with(("job-row", &j.id)), Sense::click());
                 if rr.hovered() {
                     painter.rect_filled(row, kit::RADIUS_SM, p.bg_hover);
@@ -702,11 +699,11 @@ impl Jobs {
                 let bar = Rect::from_min_size(pos2(x, now_mid + 8.7 + 6.0), vec2(row.width() - 10.0, 3.0));
                 painter.rect_filled(bar, 2.0, p.border);
                 let pct = if j.total > 0 { j.finished as f32 / j.total as f32 } else if j.done { 1.0 } else { 0.0 };
-                // `.jobs-bar span`: its width moves over --dur.
+                // Its width moves over `DUR`.
                 let pct = ui.ctx().animate_value_with_time(ui.scope_id().with(("job-bar", &j.id)), pct, kit::dur());
                 painter.rect_filled(Rect::from_min_size(bar.min, vec2(bar.width() * pct, 3.0)), 2.0, bar_color);
-                // `.jobs-actions`: `.jobs-flow` in the accent, the action the
-                // row is for, then `.jobs-link`, 12 px apart.
+                // The flow's word in the accent, the action the
+                // row is for, then the link, 12 px apart.
                 let mut lx = x;
                 if placeable(j, flow) {
                     let g = painter.layout_no_wrap(tr("See on the flow", "Voir sur le flow").into(), font.clone(), p.accent);
@@ -723,7 +720,7 @@ impl Jobs {
                     }
                     lx = r.right() + 12.0;
                 }
-                // `.jobs-link`: the job in DSS.
+                // The job in DSS.
                 let lw = painter.layout_no_wrap(tr("Open in DSS", "Ouvrir dans DSS").into(), font.clone(), p.text_dim).size().x;
                 let link = Rect::from_min_size(pos2(lx, bar.bottom() + 5.0), vec2(lw, 17.4));
                 let lr = ui.interact(link, ui.scope_id().with(("job-link", &j.id)), Sense::click());
@@ -763,10 +760,10 @@ impl Jobs {
         open
     }
 
-    /// `#job-panel`: one build in detail, on the left — how far, of what,
+    /// One build in detail, on the left — how far, of what,
     /// why it failed, and its steps in the order the flow puts them, each
     /// a way to its object. `morph-open-left` when it opens; it closes at
-    /// once, as the page hides it.
+    /// once.
     #[allow(clippy::too_many_arguments)]
     pub fn job_panel(&mut self, ui: &mut egui::Ui, server: &Server, p: &Palette, full: Rect, flow: Option<&FlowResponse>, project: &str, name: &impl Fn(&str) -> String) -> (Option<Pick>, Option<String>) {
         let Some((id, since)) = self.panel.clone() else { return (None, None) };
@@ -793,7 +790,7 @@ impl Jobs {
             let j = &self.list[k];
             let line = 12.0 * 1.45;
 
-            // `.inspector-head` and `#job-title`, as the inspector draws them.
+            // The head and the job's title, as the inspector draws them.
             let mid = inner.top() + 12.0;
             let title = j.targets.iter().map(|t| name(t)).collect::<Vec<_>>().join(", ");
             let lines = inspector::soft_wrap(&painter, &title, &sans(14.0, 550), w);
@@ -803,7 +800,7 @@ impl Jobs {
             close = inspector::close_button(ui, &painter, p, pos2(inner.right() - 24.0, inner.top()));
             let mut y = inner.top() + 24.0 + 9.0 + 20.0 * n_lines + 12.0;
 
-            // `#job-fields`.
+            // The job's fields.
             let mut fields = vec![(tr("State", "État"), j.state().to_string()), (tr("Scope", "Portée"), mode_words(j.mode).to_string()), (tr("Started", "Lancé"), inspector::since(j.at))];
             if !j.error.is_empty() {
                 fields.push(("Suivi", j.error.clone()));
@@ -819,8 +816,8 @@ impl Jobs {
                 y = inspector::field_row(&painter, p, x, inner.right(), y, label, value, mono(12.0, 400), p.text);
             }
 
-            // `.jobs-bar.job-bar`, in the state's colour: `.jobs-bar`'s 6 px
-            // on top, later in app.css than `.job-bar`'s 10.
+            // The bar, in the state's colour: 6 px
+            // on top.
             y += 6.0;
             let bar = Rect::from_min_size(pos2(x, y), vec2(w, 3.0));
             painter.rect_filled(bar, 2.0, p.border);
@@ -830,7 +827,7 @@ impl Jobs {
             painter.rect_filled(Rect::from_min_size(bar.min, vec2(w * pct, 3.0)), 2.0, fill);
             y += 3.0 + 4.0;
 
-            // `renderJobFailure`: DSS's message for the step, or the line of
+            // DSS's message for the step, or the line of
             // its log that reads as an error — a reading, labelled as one —
             // and the end of that log.
             if j.failed {
@@ -859,7 +856,7 @@ impl Jobs {
                     painter.text(pos2(x, y + 11.0 * 1.45 / 2.0), Align2::LEFT_CENTER, src, sans(11.0, 400), p.text_faint);
                     y += 11.0 * 1.45;
                 }
-                // `.job-log`: opened on its end, which explains it; lines
+                // Opened on its end, which explains it; lines
                 // as written, the box scrolled both ways (`overflow: auto`,
                 // Maj+molette across).
                 if let Some(log) = f.map(|f| &f.log).filter(|l| !l.is_empty()) {
@@ -888,7 +885,7 @@ impl Jobs {
                 }
             }
 
-            // `.job-acts-head`.
+            // The steps' heading.
             y += 12.0;
             let head = painter.layout_no_wrap(tr("Activities", "Activités").into(), sans(12.0, 500), p.text_dim);
             let hw = head.size().x;
@@ -898,7 +895,7 @@ impl Jobs {
             }
             y += line + 6.0;
 
-            // `.inspector-actions`, held to the foot: « See on the flow »
+            // The actions, held to the foot: « See on the flow »
             // across the row once there is a DAG to show, then Relancer
             // once the job has stopped, the link out across the row while
             // it runs.
@@ -923,7 +920,7 @@ impl Jobs {
                 pick = Some(Pick::Dss(j.instance.clone(), j.project.clone(), j.id.clone()));
             }
 
-            // `#job-acts`: by stage when the order can be recovered, in DSS's
+            // By stage when the order can be recovered, in DSS's
             // order otherwise — no headings claiming an order it cannot vouch
             // for; scrolling on its own.
             let list = Rect::from_min_max(pos2(panel.left() + 1.0, y), pos2(panel.right() - 1.0, foot));
@@ -956,7 +953,7 @@ impl Jobs {
                         }
                         ry += 8.0;
                     }
-                    // `.job-stage`: « Step n », and how many run together;
+                    // « Step n », and how many run together;
                     // the wave being written now in the accent.
                     Row::Stage(i, n, live) => {
                         ry += if k == 0 { 2.0 } else { 10.0 };
@@ -971,7 +968,7 @@ impl Jobs {
                         lp.galley(pos2(x, ry + pitch2 / 2.0 - g.size().y / 2.0), g, c);
                         ry += pitch2 + 3.0;
                     }
-                    // `.job-act`: its dot, hollow while it waits, and what it
+                    // Its dot, hollow while it waits, and what it
                     // writes — a way to it when the flow holds it.
                     Row::Act(a, indented) => {
                         let label = if a.target.is_empty() { a.id.clone() } else { name(&a.target) };
@@ -1026,7 +1023,7 @@ impl Jobs {
     }
 }
 
-/// A line of `#job-acts`.
+/// A line of the job's steps.
 enum Row<'a> {
     Empty(String),
     /// Its index, how many steps it holds, and whether one is running.
@@ -1035,7 +1032,7 @@ enum Row<'a> {
     Act(&'a Activity, bool),
 }
 
-/// `flowRef`: a reference as the flow on screen spells it, with or without
+/// A reference as the flow on screen spells it, with or without
 /// the project in front.
 fn flow_ref(j: &Job, flow: Option<&FlowResponse>, r: &str) -> String {
     let Some(f) = flow else { return r.into() };
@@ -1056,7 +1053,7 @@ fn writing(j: &Job) -> Vec<String> {
     j.activities.iter().filter(|a| !a.done && a.state == "RUNNING" && !a.target.is_empty()).map(|a| a.target.clone()).collect()
 }
 
-/// `failureLine`: DSS's message on one line.
+/// DSS's message on one line.
 fn failure_line(j: &Job) -> String {
     let msg = j.failure.as_ref().map_or("", |f| f.message.as_str());
     msg.lines().map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>().join(" — ")

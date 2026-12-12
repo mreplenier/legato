@@ -1,5 +1,5 @@
-//! « Changes », as changes.js shows them: the cards painted born in
-//! green and changed in amber (`changeStates`), and the list the island
+//! « Changes »: the cards painted born in
+//! green and changed in amber, and the list the island
 //! turns into — the period, the activity in bars, who worked, and the
 //! sessions on their rail under their days.
 
@@ -19,7 +19,7 @@ use crate::dss::timeline::ObjectChange;
 use crate::ui::Server;
 use crate::ui::changes::ChangesResponse;
 
-/// `line-height: 1.45` at `--fs-xs` and `--fs-2xs`, `1.5` at `--fs-xs`.
+/// `line-height: 1.45` at 12 px and 11 px, `1.5` at 12 px.
 const LINE: f32 = 12.0 * 1.45;
 const LINE_2XS: f32 = 11.0 * 1.45;
 const LINE_15: f32 = 12.0 * 1.5;
@@ -39,7 +39,7 @@ pub struct Changes {
     hide: HashSet<String>,
     /// The sessions opened past their first objects; a new read forgets them.
     expanded: HashSet<usize>,
-    /// `.tl-session.flash`: which, since when.
+    /// Which, since when.
     flash: Option<(usize, f64)>,
     /// A bar pressed: the session to bring to the top of the list, and
     /// where it was drawn.
@@ -104,7 +104,7 @@ impl Changes {
         self.read.as_ref().is_some_and(|r| !r.1)
     }
 
-    /// For the reading box (`openOnAnswer` tracks it): out (`None`), or
+    /// For the reading box: out (`None`), or
     /// in, with why it failed; nothing before the first read.
     pub fn reading(&self) -> Option<Option<Result<(), String>>> {
         if self.read.is_some() {
@@ -124,7 +124,7 @@ impl Changes {
         PERIODS.iter().find(|p| p.0 == self.days).map_or(tr("7 days", "7 jours"), |p| tr(p.1[0], p.1[1]))
     }
 
-    /// `#changes-title`.
+    /// The list's title.
     pub fn title(&self) -> String {
         let actions: usize = self.current.as_ref().map_or(0, |c| c.changes.sessions.iter().map(|s| s.count).sum());
         if actions > 0 {
@@ -134,7 +134,6 @@ impl Changes {
         }
     }
 
-    /// `clearChanges`.
     pub fn clear(&mut self, now: f64) {
         self.read = None;
         self.current = None;
@@ -142,7 +141,7 @@ impl Changes {
         self.pop.set_open(false, now);
     }
 
-    /// `loadChanges`: a new period keeps the old picture on the flow until
+    /// A new period keeps the old picture on the flow until
     /// its answer is in.
     pub fn load(&mut self, server: &Server, ctx: &egui::Context, instance: &str, project: &str) {
         if self.busy() {
@@ -199,7 +198,7 @@ impl Changes {
         let top = island.top() + 1.0;
         let outside = pop.show(ui, p, "changes-panel", island, items, full, |ui, r, y| self.content(ui, p, r, y, &mut asked));
         self.pop = pop;
-        // `scrollIntoView` with `scroll-margin-top: 22px`, the session
+        // Scrolled into sight, 22 px under the top, the session
         // flashing as it arrives.
         self.reveal = None;
         if let Some(at) = self.reveal_at.take() {
@@ -223,7 +222,7 @@ impl Changes {
         let now = ui.input(|i| i.time);
         let ctx = ui.ctx().clone();
 
-        // `.jobs-head`.
+        // The head.
         let mid = y + 2.0 + 10.0;
         painter.text(pos2(x + 4.0, mid), Align2::LEFT_CENTER, self.title(), sans(12.0, 500), p.text_dim);
         let cw = kit::tiny_width(&painter, p, tr("Clear", "Effacer"));
@@ -232,7 +231,7 @@ impl Changes {
         }
         y += 29.0;
 
-        // `.changes-controls`: the period, lit at once on a press.
+        // The period, lit at once on a press.
         let labels: Vec<&str> = PERIODS.iter().map(|p| tr(p.1[0], p.1[1])).collect();
         let pressed = PERIODS.iter().position(|p| p.0 == self.days);
         let (_, picked) = kit::seg(ui, &painter, p, pos2(x, y), ui.scope_id().with("changes-days"), &labels, pressed);
@@ -243,7 +242,7 @@ impl Changes {
         y += 28.0 + 8.0;
 
         // The rest is the previous answer while a read is out: dimmed, and
-        // out of reach (`.diff-panel[aria-busy]`).
+        // out of reach.
         let busy = kit::fade(ui, ui.scope_id().with("changes-busy"), self.read.is_some() && self.current.is_some());
         let pic = motion::begin(ui, Look { opacity: 1.0 - 0.55 * busy, ..motion::STILL });
         let painter = ui.painter_at(r.shrink(1.0));
@@ -259,7 +258,7 @@ impl Changes {
         };
         let who = |login: &str| c.changes.people.get(login).cloned().unwrap_or_else(|| login.to_string());
 
-        // `renderStrip`: a bar per hour or day, hatched where the history
+        // A bar per hour or day, hatched where the history
         // does not reach.
         let bs = &c.changes.buckets;
         if !bs.is_empty() {
@@ -307,7 +306,7 @@ impl Changes {
             y = floor + 1.0 + 3.0 + LINE_2XS + 8.0;
         }
 
-        // `renderPeople`: a chip each, a click turning one off or back on.
+        // A chip each, a click turning one off or back on.
         if !c.changes.contributors.is_empty() {
             let (mut cx, mut cy) = (x, y);
             for person in &c.changes.contributors {
@@ -350,7 +349,7 @@ impl Changes {
             y = cy + 24.0 + 8.0;
         }
 
-        // `#changes-note`: never folded.
+        // Never folded.
         let mut notes = vec![];
         if !c.changes.note.is_empty() {
             notes.push(c.changes.note.clone());
@@ -367,7 +366,7 @@ impl Changes {
             y += paint(&painter, pos2(x, y), w, &[(notes.join(" "), sans(12.0, 400), color)], LINE) + 8.0;
         }
 
-        // `.tl`: the sessions on their rail, under their days.
+        // The sessions on their rail, under their days.
         let sessions = &c.changes.sessions;
         if sessions.is_empty() {
             let text = if !self.hide.is_empty() && !c.changes.contributors.is_empty() {
@@ -438,7 +437,7 @@ impl Changes {
         }
         // The rail, down the left, behind the avatars and their rings.
         painter.set(rail, Shape::line_segment([pos2(x + 11.0, list_top + 6.0), pos2(x + 11.0, y - 6.0)], Stroke::new(1.0, p.border_strong)));
-        // `.tl-day`: sticky, its 8 px over the panel's padding.
+        // Sticky, its 8 px over the panel's padding.
         let stick = r.top() + 1.0;
         let held = days.iter().rposition(|d| d.0 < stick);
         for (k, &(dy, label, first)) in days.iter().enumerate() {
@@ -465,7 +464,7 @@ fn initials(name: &str) -> String {
     s.to_uppercase()
 }
 
-/// `.tl-avatar`: a disc, the panel's ring around it on the rail.
+/// A disc, the panel's ring around it on the rail.
 #[allow(clippy::too_many_arguments)]
 fn avatar(painter: &egui::Painter, p: &Palette, c: Pos2, r: f32, size: f32, text: &str, mine: bool, ring: bool, a: f32) {
     if ring {

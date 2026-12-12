@@ -3,7 +3,7 @@
 
 use super::*;
 
-/// The code between two offsets, which are UTF-16 units like the page's.
+/// The code between two offsets, which are UTF-16 units.
 fn cut(code: &str, from: usize, to: usize) -> String {
     let units: Vec<u16> = code.encode_utf16().collect();
     String::from_utf16(&units[from..to]).unwrap()
@@ -40,12 +40,12 @@ fn a_site_does_not_count_an_alias_as_a_column_read() {
     }
 }
 
-/// Accented text before the column moves byte offsets away from the page's.
+/// Accented text before the column moves byte offsets away from UTF-16 ones.
 #[test]
 fn a_site_is_in_utf16_units_of_the_code() {
     let code = "-- éàü « note » 😀\nSELECT nom AS libellé FROM t";
     let site = locate_column(code, "libellé");
-    // 😀 is two UTF-16 units: the page's offsets count it twice.
+    // 😀 is two UTF-16 units: the offsets count it twice.
     assert_eq!(written(code, &site), "nom AS libellé");
 }
 

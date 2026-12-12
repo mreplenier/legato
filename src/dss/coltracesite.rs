@@ -1,7 +1,7 @@
 //! Where a recipe's code defines one of its output columns.
 //!
 //! The trail says a column came out of `SUM(montant)`; this says *where* in the
-//! recipe that is, so that the page can open the code on it, show the
+//! recipe that is, so that the editor can open the code on it, show the
 //! expression as written, and underline the columns it reads. It reads the text
 //! the way the linter and the completion do — on the masked copy, where every
 //! offset is the original's — and not the way the trail does, on strings cut out
@@ -20,7 +20,8 @@ fn is_false(b: &bool) -> bool {
 }
 
 /// One output column's definition in a recipe's code. Offsets are UTF-16 units
-/// of the code, which is how the page indexes its strings.
+/// of the code, as the goldens recorded from Go have them; the editor turns
+/// them into its own.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct ColumnSite {
     pub from: usize,
@@ -313,7 +314,7 @@ impl SiteReader<'_> {
         env.iter().rev().find(|d| eq_fold(&d.name, &pick.r#ref.table)).map(|d| d.body)
     }
 
-    /// An item as the page wants it.
+    /// An item as the editor wants it.
     fn site(&self, it: &SiteItem) -> ColumnSite {
         let (s, e) = (it.sp.su(), it.sp.eu());
         let text = &self.sql[s..e];

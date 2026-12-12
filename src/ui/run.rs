@@ -1,7 +1,7 @@
 //! Running SQL and looking at what comes back: a recipe's query, and the
 //! console's text, which take the same path — variables replaced, the last
 //! statement limited, what writes named and asked about before it is sent —
-//! and answer the same shape, so that the page draws both with the same code.
+//! and answer the same shape, so that the window draws both with the same code.
 //!
 //! The console is SQL typed by hand, sent to Snowflake directly. It is the
 //! recipe run without the recipe: there is no recipe whose inputs say which
@@ -93,7 +93,7 @@ pub(crate) struct RunError {
     pub(crate) place: Option<ErrorPlace>,
 }
 
-/// A run's answer, or why there is none, with the status a route sends.
+/// A run's answer, or why there is none, with the status that classes it.
 pub(crate) type Ran = Result<RunResponse, (StatusCode, RunError)>;
 
 fn no(status: StatusCode, msg: impl Into<String>) -> (StatusCode, RunError) {

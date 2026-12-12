@@ -1,4 +1,4 @@
-//! The variables endpoint, and the lookup the recipe editor uses.
+//! A project's variables, read and saved, and the lookup the recipe editor uses.
 //!
 //! Reading is one request for the project's two scopes and one for the
 //! instance's, which most keys cannot read — that refusal is kept as a reason

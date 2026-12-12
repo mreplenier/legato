@@ -1,4 +1,4 @@
-//! Several objects acted on at once, as multi.js has them: the selection in
+//! Several objects acted on at once: the selection in
 //! the inspector's place, made on the canvas — Maj+clic adds or removes a
 //! card, Maj+glisser boxes several — and each action keeping the rule it has
 //! for one object, scaled up. A zone change is shown as a plan before it
@@ -24,7 +24,7 @@ use crate::ui::remove::ZoneMoveResult;
 /// `ARM_TIMEOUT`.
 const ARM_S: f64 = 6.0;
 
-/// The three builds, as `#multi-build` lists them, and `BUILD_WORDS`.
+/// The three builds, as the multiple selection lists them, and `BUILD_WORDS`.
 /// Each word in English and in French.
 const BUILDS: [([&str; 2], BuildMode, [&str; 2]); 3] = [
     (["These objects", "Ces objets"], BuildMode::Only, ["these objects alone", "ces objets seuls"]),
@@ -72,7 +72,7 @@ pub(crate) enum Ask {
 }
 
 impl Multi {
-    /// `showMulti`: a set of another size or order drops what was said
+    /// A set of another size or order drops what was said
     /// about the last one — and so does `fresh`, the set shown again.
     pub fn set(&mut self, ids: Vec<String>, fresh: bool) {
         if fresh || ids != self.ids {
@@ -85,14 +85,14 @@ impl Multi {
         self.ids = ids;
     }
 
-    /// `buildMulti`: the keyboard's and the menu's way in, the same button
+    /// The keyboard's and the menu's way in, the same button
     /// armed or fired.
     pub fn press_build(&mut self, mode: BuildMode, f: &FlowResponse, now: f64) -> Option<Ask> {
         let i = BUILDS.iter().position(|b| b.1 == mode)?;
         self.press(i, f, now)
     }
 
-    /// `focusMultiZone`: the zone's list open.
+    /// The zone's list open.
     pub fn focus_zone(&mut self) {
         self.menu = true;
         self.scroll = 0.0;
@@ -131,7 +131,7 @@ impl Multi {
         None
     }
 
-    /// `askPlan`: what moving the set into the zone picked would do.
+    /// What moving the set into the zone picked would do.
     fn ask_plan(&mut self, server: &Server, ctx: &egui::Context, instance: &str, project: &str) {
         let new_zone = if self.target == "__new__" { self.naming.trim().to_string() } else { String::new() };
         if self.target.is_empty() || (self.target == "__new__" && new_zone.is_empty()) {
@@ -228,7 +228,7 @@ impl Multi {
             _ => (true, String::new()),
         };
 
-        // `.insp-multi`: what follows the name scrolls, under it.
+        // What follows the name scrolls, under it.
         let top = inner.top() + 24.0 + 9.0 + name_h + 12.0 + 9.0;
         let body = Rect::from_min_max(pos2(panel.left(), top), pos2(panel.right(), inner.bottom()));
         let painter = painter.with_clip_rect(body);
@@ -241,7 +241,7 @@ impl Multi {
         let font = sans(12.0, 400);
         let format = |c: Color32| TextFormat { font_id: font.clone(), color: c, line_height: Some(LINE), extra_letter_spacing: kit::TRACK, ..Default::default() };
 
-        // `#multi-summary`: the kinds, the most first, how many zones the set
+        // The kinds, the most first, how many zones the set
         // spans, and what is of another project.
         let mut kinds: Vec<(&str, usize)> = vec![];
         for n in &list {
@@ -279,7 +279,7 @@ impl Multi {
         painter.galley(pos2(x, y), g, p.text_dim);
         y += h;
 
-        // `.zone-box`: where to move the set, and the plan of the move.
+        // Where to move the set, and the plan of the move.
         y += 14.0;
         section(&painter, p, x, w, y, "Zone");
         y += 1.0 + 13.0 + LINE + 7.0;
@@ -313,7 +313,7 @@ impl Multi {
             }
             y += 29.0;
         }
-        // `renderPlan`: grouped by the zone each object leaves — "5 depuis
+        // Grouped by the zone each object leaves — "5 depuis
         // Ingestion" is what is checked, and forty names are not — what is
         // there already, and every object left behind, and why.
         if let Some(plan) = &self.plan {
@@ -350,7 +350,7 @@ impl Multi {
                 painter.galley(pos2(x, y), g, p.text_dim);
                 y += h + if k + 1 < rows.len() { 3.0 } else { 0.0 };
             }
-            // `#multi-zone-go`.
+            // The zone's « Go ».
             y += 8.0;
             let n = plan.moving.len();
             let word = if n > 1 { tr(format!("Move the {n} objects"), format!("Déplacer les {n} objets")) } else if n == 1 { tr("Move the object", "Déplacer l'objet").into() } else { tr("Nothing to move", "Rien à déplacer").into() };
@@ -366,7 +366,7 @@ impl Multi {
             y += super::zone::note(&painter, p, x, y, w, Some(n));
         }
 
-        // `#multi-build`: three builds, each armed first.
+        // Three builds, each armed first.
         let buildable = list.iter().filter(|n| n.foreign.is_empty() && n.kind != "streaming_endpoint").count();
         y += 14.0;
         section(&painter, p, x, w, y, tr("Build", "Construire"));
@@ -382,7 +382,7 @@ impl Multi {
             y += super::zone::note(&painter, p, x, y, w, said.as_ref());
         }
 
-        // `#multi-compose-box` and `#multi-storage-box`: only where there is a
+        // The composer's and the storage's boxes: only where there is a
         // dataset of this project to read or to re-point.
         let datasets = list.iter().filter(|n| n.foreign.is_empty() && n.kind == "dataset").count();
         if datasets > 0 {
@@ -405,7 +405,7 @@ impl Multi {
             y += 29.0;
         }
 
-        // `#multi-delete`: the removal panel on what is of this project.
+        // The removal panel on what is of this project.
         let local: Vec<String> = list.iter().filter(|n| n.foreign.is_empty()).map(|n| n.id.clone()).collect();
         y += 14.0;
         painter.hline(x..=x + w, y.round() + 0.5, Stroke::new(1.0, p.border));
@@ -426,7 +426,7 @@ impl Multi {
         let name_font = mono(11.5, 400);
         let pitch = 11.5 * 1.32;
         for n in &list {
-            // `.multi-item`: the dot, the name, its zone, and × on hover.
+            // The dot, the name, its zone, and × on hover.
             let zone = if n.foreign.is_empty() { zone_name(&n.zone) } else { n.foreign.clone() };
             let room = w - 4.0 - 2.0;
             let zone_font = sans(11.0, 400);
@@ -481,7 +481,7 @@ impl Multi {
             }
             y += row_h + 1.0;
         }
-        // `.multi-list`'s margin, the column's gap and `.ds-hint`'s margin.
+        // The list's margin, the column's gap and the hint's margin.
         y += -1.0 + 6.0 + 6.0 + 6.0;
         let g = super::sample::wrapped(&painter, tr("Shift+click adds or removes · Shift+drag frames · Esc clears the selection.", "Maj+clic ajoute ou retire · Maj+glisser encadre · Échap vide la sélection.").into(), font.clone(), p.text_faint, w, LINE);
         let h = g.size().y;
@@ -494,14 +494,14 @@ impl Multi {
     }
 }
 
-/// `.build`'s border-top at `y`, on the pixel as the page paints it, and its
+/// The build section's border-top at `y`, on a whole pixel, and its
 /// label under it.
 fn section(painter: &egui::Painter, p: &Palette, x: f32, w: f32, y: f32, label: &str) {
     painter.hline(x..=x + w, y.round() + 0.5, Stroke::new(1.0, p.border));
     painter.text(pos2(x, y + 1.0 + 13.0 + LINE / 2.0), Align2::LEFT_CENTER, label, sans(12.0, 400), p.text_faint);
 }
 
-/// `.btn.multi-go`: no border, its word at the start, its hover in over --dur.
+/// No border, its word at the start, its hover in over `DUR`.
 fn quiet_button(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, r: Rect, salt: &str, word: &str, on: bool) -> bool {
     let id = ui.scope_id().with(salt);
     let resp = ui.interact(r, id, Sense::click());
@@ -515,7 +515,7 @@ fn quiet_button(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, r: Rect
     resp.clicked() && on
 }
 
-/// `inMarquee`: every card the box touches — touching rather than holding,
+/// Every card the box touches — touching rather than holding,
 /// a long card half inside was aimed at. Proxies are left out: a box drawn
 /// round a zone's cards is about what lives there.
 pub fn boxed(f: &FlowResponse, (a, b): ((f64, f64), (f64, f64))) -> Vec<String> {
@@ -523,7 +523,7 @@ pub fn boxed(f: &FlowResponse, (a, b): ((f64, f64), (f64, f64))) -> Vec<String> 
     f.nodes.iter().filter(|n| n.x <= x1 && n.x + n.w >= x0 && n.y <= y1 && n.y + n.h >= y0).map(|n| n.id.clone()).collect()
 }
 
-/// `_drawMarquee`: the box being drawn, the accent faint inside a dashed
+/// The box being drawn, the accent faint inside a dashed
 /// hairline — the vocabulary of a selected card.
 pub fn paint_marquee(painter: &egui::Painter, p: &Palette, view: View, (a, b): ((f64, f64), (f64, f64))) {
     let r = Rect::from_two_pos(view.to_screen(a.0, a.1), view.to_screen(b.0, b.1));

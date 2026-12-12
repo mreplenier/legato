@@ -1,4 +1,4 @@
-//! The removal panel, as remove.js and app.css's `.editor.removal` have it:
+//! The removal panel:
 //! what goes, what breaks, what is left without a producer, whether the
 //! tables go too, and a button that arms before it deletes.
 
@@ -12,7 +12,7 @@ use crate::dss::delete::Removal;
 use crate::ui::Server;
 use crate::ui::remove::RemoveResult;
 
-/// `.removal`: 500 px at most, its height its contents'.
+/// 500 px at most, its height its contents'.
 const WIDTH: f32 = 500.0;
 /// `ARM_TIMEOUT`.
 const ARM_S: f64 = 6.0;
@@ -53,7 +53,7 @@ impl RemovalPanel {
         RemovalPanel { refs, plan, drop_data: false, armed_at: None, running: None, error: None, height: 1.0 + 45.0 + 18.0 + 1.0 + 45.0 + 1.0, title: String::new(), hide_head: false }
     }
 
-    /// `toggleTarget`, Maj+clic while the panel is open: the object joins
+    /// Maj+clic while the panel is open: the object joins
     /// what goes, or leaves it. Answers whether anything is left to delete.
     pub fn toggle(&mut self, server: &Server, ctx: &egui::Context, instance: &str, project: &str, id: &str) -> bool {
         match self.refs.iter().position(|r| r == id) {
@@ -66,7 +66,7 @@ impl RemovalPanel {
         !self.refs.is_empty()
     }
 
-    /// `addTargets`, Maj+glisser: every object boxed joins what goes.
+    /// Maj+glisser: every object boxed joins what goes.
     pub fn add(&mut self, server: &Server, ctx: &egui::Context, instance: &str, project: &str, ids: &[String]) {
         let before = self.refs.len();
         for id in ids {
@@ -150,7 +150,7 @@ impl RemovalPanel {
         kit::surface(&painter, panel, kit::RADIUS_LG, p);
         let _ = ui.interact(panel, ui.scope_id().with("removal-panel"), Sense::click_and_drag());
 
-        // `.editor-head`: the badge, the title, the state, the close button.
+        // The badge, the title, the state, the close button.
         let head = Rect::from_min_size(panel.min + vec2(1.0, 1.0), vec2(w, 44.0));
         painter.hline(panel.x_range(), head.bottom(), Stroke::new(1.0, p.border));
         let mut x = head.left() + 12.0;
@@ -165,7 +165,7 @@ impl RemovalPanel {
         x = badge.right() + 9.0;
         let close = Rect::from_min_size(pos2(head.right() - 10.0 - 24.0, head.center().y - 12.0), vec2(24.0, 24.0));
         let c = ui.interact(close, ui.scope_id().with("rm-close"), Sense::click());
-        // `.btn-icon`: its hover over --dur.
+        // Its hover over `DUR`.
         let h = kit::hover(ui, &c);
         painter.rect_filled(close, kit::RADIUS_SM, p.bg_hover.gamma_multiply(h));
         let k = close.center();
@@ -190,7 +190,7 @@ impl RemovalPanel {
         }
         self.title = t;
 
-        // `.ds-body`.
+        // The body.
         let mut y = head.bottom() + 1.0 + 4.0;
         let bx = panel.left() + 1.0 + 14.0;
         let foot_top = panel.bottom() - 1.0 - 45.0;
@@ -204,7 +204,7 @@ impl RemovalPanel {
             y += h;
         }
 
-        // `.editor-foot`: the note, and the button.
+        // The note, and the button.
         painter.hline(panel.x_range(), foot_top, Stroke::new(1.0, p.border));
         let foot = Rect::from_min_max(pos2(panel.left() + 1.0, foot_top + 1.0), panel.max - vec2(1.0, 1.0));
         let n = plan.as_ref().and_then(|r| r.as_ref().ok()).map_or(0, |(r, _)| r.objects.len());
@@ -277,9 +277,9 @@ fn plan(server: &Server, ctx: &egui::Context, instance: &str, project: &str, ref
 
 /// A piece of the body, measured then drawn.
 enum Block {
-    /// `.ds-section`'s legend, with its count.
+    /// A section's legend, with its count.
     Legend(&'static str, String),
-    /// `.rm-item`: kind, name, why.
+    /// Kind, name, why.
     Item { kind: String, name: String, why: String, last: bool },
     Hint(&'static str),
     /// The two answers to the question of the data, and the tables named.

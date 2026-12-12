@@ -1,4 +1,4 @@
-//! A scenario on another instance, as scenario.js's `renderDiff` lays it out
+//! A scenario on another instance
 //! in the seat: the verdict, which mark is which side, then its state, its
 //! triggers and its steps side by side down to the field, its script line by
 //! line, its other settings, and what was not compared. Everything is
@@ -19,7 +19,7 @@ use crate::dss::scenariodiff::{FieldDiff, PartDiff, ScenarioDiff, ScriptDiff};
 use crate::ui::Server;
 use crate::ui::diff::Verdict;
 
-/// `line-height: 1.45` at `--fs-xs` and `--fs-2xs`, `1.55` in a code box.
+/// `line-height: 1.45` at 12 px and 11 px, `1.55` in a code box.
 const LINE: f32 = 12.0 * 1.45;
 const LINE_2XS: f32 = 11.0 * 1.45;
 const CODE: f32 = 12.0 * 1.55;
@@ -37,7 +37,7 @@ pub struct Diff {
 }
 
 impl Diff {
-    /// `compareAgainst`: the scenario on both sides.
+    /// The scenario on both sides.
     pub fn read(server: &Server, ctx: &egui::Context, here: &str, against: &str, project: &str, id: &str) -> Diff {
         let (s, h, t, p, i) = (server.clone(), here.to_string(), against.to_string(), project.to_string(), id.to_string());
         let read = Task::spawn(ctx, async move {
@@ -192,12 +192,12 @@ impl Ctx<'_, '_> {
         body(self, y + head_h + 6.0)
     }
 
-    /// `.scen-empty`.
+    /// What an empty section says.
     fn empty(&mut self, y: f32, text: &str) -> f32 {
         y + paint(self.painter, pos2(self.x, y), self.w, &[(text.into(), sans(12.0, 400), self.p.text_faint)], 18.0)
     }
 
-    /// `.scen-dparts`: a row per part, 2 px apart.
+    /// A row per part, 2 px apart.
     fn parts(&mut self, mut y: f32, parts: &[Part]) -> f32 {
         for (k, part) in parts.iter().enumerate() {
             if k > 0 {
@@ -208,7 +208,7 @@ impl Ctx<'_, '_> {
         y
     }
 
-    /// `partRow`: the side's mark and rule, the number, what it does, where
+    /// The side's mark and rule, the number, what it does, where
     /// it lives, and the fields that differ under a head that folds them.
     fn part(&mut self, top: f32, r: &Part) -> f32 {
         let (p, painter) = (self.p, self.painter);
@@ -263,7 +263,7 @@ impl Ctx<'_, '_> {
         } else {
             false
         };
-        // `.scen-chevron`, turned a quarter while open, over --dur.
+        // The chevron, turned a quarter while open, over `DUR`.
         if n > 0 {
             let c = pos2(bx + 4.0, head.center().y);
             let a = open * std::f32::consts::FRAC_PI_2;
@@ -315,7 +315,7 @@ impl Ctx<'_, '_> {
         layout(self.painter, w, &[(f.path.clone(), mono(10.5, 400), self.p.text_dim)], 14.0).size().y
     }
 
-    /// `.scen-dfields`: each field under its path, 8 px apart.
+    /// Each field under its path, 8 px apart.
     fn fields(&mut self, mut y: f32, fields: &[FieldDiff], x: f32, w: f32, of: &str) -> f32 {
         for (k, f) in fields.iter().enumerate() {
             if k > 0 {
@@ -340,7 +340,7 @@ impl Ctx<'_, '_> {
         y
     }
 
-    /// `scriptBlock`: what stopped the comparison, the same script, too
+    /// What stopped the comparison, the same script, too
     /// long, or its lines.
     fn script(&mut self, y: f32, s: &ScriptDiff) -> f32 {
         let say = |c: &mut Self, text: &str, warn: bool| {
@@ -360,7 +360,7 @@ impl Ctx<'_, '_> {
         self.code(y, x, w, &rows_of(&s.lines), "python", true, "script")
     }
 
-    /// `.scen-dcode`: the comparison's rows in a box of their own, which
+    /// The comparison's rows in a box of their own, which
     /// scrolls sideways without taking the panel along. Answers its bottom.
     #[allow(clippy::too_many_arguments)]
     fn code(&mut self, top: f32, x: f32, w: f32, rows: &[Row], lang: &str, numbered: bool, key: &str) -> f32 {
@@ -371,7 +371,7 @@ impl Ctx<'_, '_> {
         painter.rect_stroke(boxed, kit::RADIUS_SM, Stroke::new(1.0, p.border), egui::StrokeKind::Inside);
         let inner = boxed.shrink(1.0);
         let cw = painter.layout_no_wrap("0".into(), mono(12.0, 400), p.text).size().x;
-        // `--gut-w`: as many digits as the largest number, on both sides.
+        // The gutter: as many digits as the largest number, on both sides.
         let digits = rows.iter().map(|r| r.here.max(r.there)).max().unwrap_or(1).max(1).to_string().len() as f32;
         let gut = |c: f32| if numbered { 2.0 * (digits * c + 8.0) } else { 0.0 };
         let code_x = |fold: bool| inner.left() + 14.0 + gut(if fold { painter.layout_no_wrap("0".into(), mono(13.0, 400), p.text).size().x } else { cw }) + 8.0 + 14.0;
@@ -457,7 +457,7 @@ fn code_h(f: &FieldDiff) -> f32 {
     2.0 + 8.0 + rows
 }
 
-/// `languageOf`: a path ending in the name of a query or a script is
+/// A path ending in the name of a query or a script is
 /// coloured as one; anything else is a value.
 fn language(path: &str) -> &'static str {
     let leaf = path.rsplit('.').next().unwrap_or("").to_lowercase();

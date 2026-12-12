@@ -52,7 +52,7 @@ impl BuildMode {
         self != BuildMode::Only
     }
 
-    /// DSS's word for the mode, which is also what the page sends.
+    /// DSS's word for the mode.
     pub fn as_str(self) -> &'static str {
         match self {
             BuildMode::Only => "NON_RECURSIVE_FORCED_BUILD",

@@ -1,4 +1,4 @@
-//! `_goTo` / `_stepCamera` (flow.js): the view travels to what it was asked
+//! The view travels to what it was asked
 //! to frame rather than cutting to it. The point at the middle of the screen
 //! moves in a straight line while the scale changes geometrically, over
 //! MOTION.CAMERA_MS, easeInOut. The window's view is where the view *is*
@@ -26,7 +26,7 @@ impl Travel {
         Travel { from, target, since: None }
     }
 
-    /// `_stepCamera`: where the travel has got to, around the screen point
+    /// Where the travel has got to, around the screen point
     /// `mid`, and whether it has further to go.
     pub fn step(&mut self, now: f64, mid: Pos2) -> (View, bool) {
         // Under reduced motion the view cuts to where it was going.

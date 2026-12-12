@@ -116,7 +116,7 @@ fn timeline_kind(t: &str) -> Option<NodeKind> {
 //
 // The flow is read once, when the project opens. A colleague who adds a recipe
 // or saves a dataset meanwhile leaves a picture that looks current and is not.
-// The page asks now and then what others did since it read, and offers the
+// The window asks now and then what others did since it read, and offers the
 // reload when there is something. It is the project's activity feed that
 // answers, so what is reported is what people did, not a guess at what the
 // flow would look like.

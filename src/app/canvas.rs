@@ -1,8 +1,7 @@
-//! The flow as flow.js paints it at rest: the ground, the links between
+//! The flow at rest: the ground, the links between
 //! zones, the zones (boxes that become cards as the view pulls back), the
 //! dependencies, the cards and recipe chips, and the name chips over what is
-//! selected or hovered. Constants and colours are flow.js's and app.css's;
-//! each function says which method it follows.
+//! selected or hovered.
 
 use crate::i18n::tr;
 use std::collections::{HashMap, HashSet};
@@ -78,7 +77,7 @@ const BEAM_LEVELS: usize = 8;
 const BEAM_TRACK: f32 = 0.38;
 
 /// What a card writes, worked out once per flow: the names cut to their
-/// card, as `_prepareLabels` does.
+/// card.
 pub struct Labels {
     pub label: String,
     pub sub: String,
@@ -86,7 +85,7 @@ pub struct Labels {
     pub mark: Option<(Color32, bool)>,
 }
 
-/// A card's labels, cut in the middle as `truncateMiddle` cuts them;
+/// A card's labels, cut in the middle;
 /// without the states' marks (`marks`, false in a build), the name has
 /// their room.
 pub fn labels(ctx: &egui::Context, f: &FlowResponse, p: &Palette, marks: bool) -> (Vec<Labels>, Vec<Labels>) {
@@ -144,7 +143,6 @@ fn state_mark(p: &Palette, state: &str) -> Option<(Color32, bool)> {
     }
 }
 
-/// `recipeLabel`.
 fn recipe_label(n: &FlowNode) -> String {
     if !n.operation.is_empty() {
         return n.operation.clone();
@@ -170,7 +168,7 @@ pub fn truncate(s: &str, room: f32, width: impl Fn(&str) -> f32) -> String {
     chars[..lo].iter().collect::<String>() + "…"
 }
 
-/// `truncateMiddle`: both ends kept, the tail first, which tells apart names
+/// Both ends kept, the tail first, which tells apart names
 /// sharing their beginning.
 pub(crate) fn truncate_middle(s: &str, room: f32, width: impl Fn(&str) -> f32) -> String {
     if s.is_empty() || width(s) <= room {
@@ -210,37 +208,37 @@ pub struct Scene<'a> {
     pub hover_proxy: Option<usize>,
     /// What is lit: the selection's lineage. The rest steps back.
     pub matches: Option<&'a HashSet<String>>,
-    /// The zone in the zone panel (`zoneSel`): framed in the accent, and
-    /// `matches` its lineage, answered on the map (`keepMap`).
+    /// The zone in the zone panel: framed in the accent, and
+    /// `matches` its lineage, answered on the map.
     pub zone_sel: &'a [String],
     /// What the window's builds are writing now: BUILDING_MARK, the accent.
     pub building: &'a HashSet<String>,
     /// What a removal would delete, and what would be left reading it.
     pub going: &'a HashSet<String>,
     pub breaking: &'a HashSet<String>,
-    /// `setCoverage`: built by an active scenario (`true`), or by none while
+    /// Built by an active scenario (`true`), or by none while
     /// a recipe writes it.
     pub coverage: Option<&'a HashMap<String, bool>>,
-    /// `setHeat`: how long each object takes, 0..1 against the slowest.
+    /// How long each object takes, 0..1 against the slowest.
     pub heat: Option<&'a HashMap<String, f32>>,
-    /// `setDiff`: born here (`true`) or changed; what is not in it recedes.
+    /// Born here (`true`) or changed; what is not in it recedes.
     pub diff: Option<&'a HashMap<String, bool>>,
     /// While a new layout settles (settle.rs): how much of each thing shows.
     pub fades: Option<&'a super::settle::Fades>,
-    /// A zone's box grown to hold what the composer proposes (`zoneGrown`).
+    /// A zone's box grown to hold what the composer proposes.
     pub grown: Option<(&'a str, [f64; 4])>,
-    /// The zone under the pointer (`hoverZone`), by index, and whether the
-    /// pointer is over zones rather than objects (`zoneMode`).
+    /// The zone under the pointer, by index, and whether the
+    /// pointer is over zones rather than objects.
     pub hover_zone: Option<usize>,
     pub zone_mode: bool,
     /// What draws itself (wave.rs), and what the pointer previews: the
     /// card's lineage in the flow, the zone's on the map.
     pub wave: Option<&'a super::wave::Plan>,
     pub preview: Option<&'a HashSet<String>>,
-    /// `setJobStates`: the flow drawn as one build's progress.
+    /// The flow drawn as one build's progress.
     pub job: Option<&'a JobStates>,
-    /// The names given to the lanes' colours in this project (`laneName`),
-    /// and the lane being renamed, drawn without its name (`editLane`).
+    /// The names given to the lanes' colours in this project,
+    /// and the lane being renamed, drawn without its name.
     pub lane_names: &'a HashMap<String, String>,
     pub lane_edit: Option<usize>,
 }
@@ -250,12 +248,12 @@ impl Scene<'_> {
         self.matches.is_none_or(|m| m.contains(id))
     }
 
-    /// `_nodeLit`: what the card under the pointer lights.
+    /// What the card under the pointer lights.
     fn node_lit(&self) -> Option<&HashSet<String>> {
         self.preview.filter(|_| !self.zone_mode && self.matches.is_none())
     }
 
-    /// `_zoneLit`: what the map answers with, a zone's lineage asked for or
+    /// What the map answers with, a zone's lineage asked for or
     /// the one the zone under the pointer previews.
     fn zone_lit(&self) -> Option<&HashSet<String>> {
         match self.matches {
@@ -304,8 +302,8 @@ fn note_zoom(painter: &egui::Painter, zoom: f32, now: f64) {
 
 /// The size text is laid out at for `size`, and the scale that brings it to
 /// `size`. While the zoom moves, the nearest half pixel — each size laid out
-/// is glyphs in the font atlas — scaled after tessellation, as the page's
-/// canvas scales a 12 px name by the zoom: the name grows with its card,
+/// is glyphs in the font atlas — scaled after tessellation, as a canvas
+/// scales a 12 px name by the zoom: the name grows with its card,
 /// where laid out at each half pixel it grew in steps (±2 % of its width).
 /// At rest, its own size, crisp.
 fn laid(painter: &egui::Painter, size: f32) -> (f32, f32) {
@@ -366,7 +364,7 @@ pub fn paint(painter: &egui::Painter, p: &Palette, s: &Scene) {
     ground(painter, p, s.view, s.rect);
     let now = painter.ctx().input(|i| i.time);
     note_zoom(painter, s.view.zoom, now);
-    // `_flowAmount`: how much of the flow is shown rather than the map.
+    // How much of the flow is shown rather than the map.
     // A lineage is a question about objects: answered on the flow, not the map.
     let target = if f.zones.len() < 2 || (s.matches.is_some() && s.zone_sel.is_empty()) { 1.0 } else { ((s.view.zoom - ZONE_MAP) / FADE).clamp(0.0, 1.0) };
     let amount = shown_amount(painter, target, now);
@@ -396,7 +394,7 @@ pub fn paint(painter: &egui::Painter, p: &Palette, s: &Scene) {
     lanes(painter, p, s, label);
 }
 
-/// `_shownAmount`: `_flowAmount` as it is painted. The zoom moves it a
+/// How much of the flow is painted. The zoom moves it a
 /// little at a time and is followed frame by frame; a lineage moves it all
 /// at once, and that step is eased over LOD_STEP_MS from wherever the last
 /// one had got to.
@@ -433,10 +431,10 @@ pub(crate) const LANE_ABOVE: f32 = 26.0;
 pub(crate) const LANE_STICK: f32 = 12.0;
 pub(crate) const LANE_MIN_W: f32 = 180.0;
 pub(crate) const LANE_GAP: f32 = 16.0;
-/// `--topbar-h`: where the canvas's own top is in sight.
+/// `TOPBAR_H`: where the canvas's own top is in sight.
 pub(crate) const TOP_INSET: f32 = 47.0;
 
-/// `_drawLanes`: a header per lane, in screen pixels — its colour, its name
+/// A header per lane, in screen pixels — its colour, its name
 /// in small capitals and how many zones it holds — kept at the top of the
 /// window while the lane runs under it, on a ground of its own once held.
 fn lanes(painter: &egui::Painter, p: &Palette, s: &Scene, label_amount: f32) {
@@ -448,7 +446,7 @@ fn lanes(painter: &egui::Painter, p: &Palette, s: &Scene, label_amount: f32) {
     let (ox, oy) = (s.view.offset.x, s.view.offset.y);
     let head = f.zones.iter().filter(|b| !b.empty).map(|b| b.y as f32).fold(f32::INFINITY, f32::min);
     let head = if head.is_finite() { head } else { 0.0 };
-    // `_zoneLabelBand`: the names above the boxes, which a header clears.
+    // The names above the boxes, which a header clears.
     let band = label_amount * ZONE_LABEL_SIZE.max(ZONE_LABEL_MIN_PX / z) * 1.6 * z;
     let top = s.rect.top() + TOP_INSET + LANE_STICK;
     let mut hits = vec![];
@@ -467,7 +465,7 @@ fn lanes(painter: &egui::Painter, p: &Palette, s: &Scene, label_amount: f32) {
         let held = ((y - natural) / 8.0).clamp(0.0, 1.0);
         let editing = s.lane_edit == Some(i);
         lane_header(painter, p, x, y, w, held, &lane_label(s.lane_names, &lane.name, lane.index, &lane.color), lane.zones, &lane.color, editing);
-        // `_laneHits`: where a double-click renames the lane.
+        // Where a double-click renames the lane.
         let mid = y - LANE_FONT * 0.36;
         hits.push((i, Rect::from_min_size(pos2(x, mid - LANE_FONT * 0.5 - 8.0), vec2(w, LANE_FONT + 16.0))));
     }
@@ -476,7 +474,7 @@ fn lanes(painter: &egui::Painter, p: &Palette, s: &Scene, label_amount: f32) {
 
 const LANE_HITS: &str = "lane-hits";
 
-/// `_laneAt`: the lane whose header is at `pos`, and its header's box, as
+/// The lane whose header is at `pos`, and its header's box, as
 /// last painted.
 pub(crate) fn lane_at(ctx: &egui::Context, pos: Pos2) -> Option<(usize, Rect)> {
     let hits: Vec<(usize, Rect)> = ctx.data(|d| d.get_temp(egui::Id::unique(LANE_HITS))).unwrap_or_default();
@@ -489,7 +487,7 @@ pub(crate) fn lane_hit(ctx: &egui::Context, index: usize) -> Option<Rect> {
     hits.into_iter().find(|(i, _)| *i == index).map(|(_, r)| r)
 }
 
-/// `laneName`: the name given to the lane's colour in this project, or the
+/// The name given to the lane's colour in this project, or the
 /// word its zones' names start with, or its place.
 pub(crate) fn lane_label(names: &HashMap<String, String>, name: &str, index: usize, color: &str) -> String {
     match names.get(&color.to_lowercase()) {
@@ -499,7 +497,7 @@ pub(crate) fn lane_label(names: &HashMap<String, String>, name: &str, index: usi
     }
 }
 
-/// `paintLaneHeader`: a lane's dot, name and count on `y`, standing on a
+/// A lane's dot, name and count on `y`, standing on a
 /// pill as far as it is `held` under the top bar; only the dot while its
 /// name is being edited.
 #[allow(clippy::too_many_arguments)]
@@ -541,7 +539,7 @@ pub(crate) fn lane_header(painter: &egui::Painter, p: &Palette, x: f32, y: f32, 
     }
 }
 
-/// `paintGround`: a grid of dots anchored to the flow, kept between 14 and 28
+/// A grid of dots anchored to the flow, kept between 14 and 28
 /// pixels apart, every other dot fading in over the first half of the octave.
 pub(crate) fn ground(painter: &egui::Painter, p: &Palette, view: View, rect: Rect) {
     let mut step = GROUND_STEP;
@@ -579,7 +577,7 @@ pub(crate) fn ground(painter: &egui::Painter, p: &Palette, view: View, rect: Rec
     painter.extend(dots);
 }
 
-/// `zoneLinkCurves`: every bend an S, horizontal between columns, vertical
+/// Every bend an S, horizontal between columns, vertical
 /// between two boxes of one column.
 fn zone_link_path(pts: &[Pos2]) -> Vec<[Pos2; 4]> {
     let vertical = (pts[pts.len() - 1].x - pts[0].x).abs() < 1.0;
@@ -671,7 +669,7 @@ fn sweep(painter: &egui::Painter, p: &Palette, r: Rect, radius: f32, peak: f32, 
     painter.ctx().request_repaint();
 }
 
-/// `_drawBeams`: the streaks of BEAM down a route, a polyline in screen
+/// The streaks of BEAM down a route, a polyline in screen
 /// pixels, `width` wide — every route on the same phase, so that the whole
 /// set moves as one. Each streak is LEVELS pieces, from the accent fading
 /// in at its tail to the accent pushed towards the text at its head.
@@ -716,7 +714,7 @@ fn stretch(pts: &[Pos2], at: &[f32], a: f32, b: f32) -> Vec<Pos2> {
     out
 }
 
-/// `_drawZoneLinks`, at rest: firm while there are few, receding with the
+/// The links between zones, at rest: firm while there are few, receding with the
 /// square root of their number past ten. What a lineage passes through is
 /// lit, drawn by its wave; on the map, the zone under the pointer lights
 /// what it touches when it previews nothing.
@@ -727,7 +725,7 @@ fn zone_links(painter: &egui::Painter, p: &Palette, s: &Scene, now: f64) {
     }
     let rest = if count <= LINK_DENSE { LINK_MAX } else { (LINK_MAX * (LINK_DENSE / count).sqrt()).clamp(LINK_MIN, LINK_MAX) };
     let width = if count <= LINK_DENSE { 1.5 } else { 1.0 };
-    // `_litZonePairs`: the links a lineage passes through, by the
+    // The links a lineage passes through, by the
     // dependencies that cross between zones.
     let zone_of: HashMap<&str, &str> = s.flow.nodes.iter().map(|n| (n.id.as_str(), n.zone.as_str())).collect();
     let set = s.matches.or(s.zone_lit());
@@ -824,7 +822,6 @@ fn zone_name(z: &ZoneBox) -> &str {
     }
 }
 
-/// `zoneHoldParts`.
 fn hold_parts(z: &ZoneBox, short: bool) -> Vec<String> {
     if z.empty {
         return vec![tr("empty zone", "zone vide").into()];
@@ -846,7 +843,7 @@ fn width_of(painter: &egui::Painter, s: &str, font: &FontId) -> f32 {
     painter.layout_no_wrap(s.to_string(), FontId::new(12.0, font.family.clone()), Color32::WHITE).size().x * font.size / 12.0
 }
 
-/// `_drawZones`: boxes on `--shadow-lg`, their body turning to the panel's
+/// Boxes on the large shadow, their body turning to the panel's
 /// colour as the cards fade, the name above the box sliding into it, and
 /// what the zone holds once its objects are gone.
 fn zones(painter: &egui::Painter, p: &Palette, s: &Scene, label_amount: f32) {
@@ -857,7 +854,7 @@ fn zones(painter: &egui::Painter, p: &Palette, s: &Scene, label_amount: f32) {
     let shortest = heights.get((heights.len() as f32 * 0.2) as usize).copied().unwrap_or(f32::INFINITY);
     let radius = ZONE_RADIUS.max(ZONE_RADIUS_MIN_PX.min(shortest * ZONE_RADIUS_SHARE) / z);
     let mut title_px = TITLE_PX.min(TITLE_FLOOR_PX.max(shortest * HELD_SHARE));
-    // `zoneTitleCeiling`: the largest size, in flow units, at which a name
+    // The largest size, in flow units, at which a name
     // fits its box. Measured at a text size, as the canvas measures it: the
     // canvas leaves Inter's optical size at its default, where a 100 px
     // measurement here would take the display cut.
@@ -880,7 +877,7 @@ fn zones(painter: &egui::Painter, p: &Palette, s: &Scene, label_amount: f32) {
 
     // A lineage asked about a zone, on the map — by a click, or previewed by
     // the pointer resting on one: the zones it reaches keep their strength,
-    // the rest recede over ZONE_FADE_MS (`_zoneRecede`).
+    // the rest recede over ZONE_FADE_MS.
     let reached: Option<HashSet<&str>> = s.zone_lit().map(|m| f.nodes.iter().filter(|n| m.contains(&n.id)).map(|n| n.zone.as_str()).collect());
     // A box carries a build as a card does, fading in as the cards fade
     // out: pulled back, the boxes are all there is.
@@ -898,7 +895,7 @@ fn zones(painter: &egui::Painter, p: &Palette, s: &Scene, label_amount: f32) {
             };
             let r = Rect::from_min_size(s.view.to_screen(b.x, b.y), vec2(b.w as f32 * z, b.h as f32 * z));
             let away = reached.as_ref().is_some_and(|r| !r.contains(b.id.as_str()));
-            // At once under reduced motion (`_zoneRecede`).
+            // At once under reduced motion.
             let dur = if kit::still() { 0.001 } else { ZONE_FADE_S };
             let back = painter.ctx().animate_bool_with_time_and_easing(painter.layer_id().id.with(("zone-recede", &b.id)), away, dur, egui::emath::easing::cubic_out);
             let build = s.job.and_then(|j| j.zones.get(&b.id)).copied().filter(|_| macro_ > 0.0);
@@ -907,7 +904,7 @@ fn zones(painter: &egui::Painter, p: &Palette, s: &Scene, label_amount: f32) {
             (fade > 0.0 && r.expand(48.0).intersects(s.rect)).then_some((b, r, fade, s.hover_zone == Some(i), build))
         })
         .collect();
-    // `--shadow-lg`, every shadow down before any box.
+    // the large shadow, every shadow down before any box.
     let lift: &[(i8, u8, f32)] = if p.dark { &[(1, 3, 0.30), (12, 32, 0.38)] } else { &[(1, 3, 0.05), (12, 32, 0.08)] };
     let tint = if p.dark { Color32::BLACK } else { Color32::from_rgb(16, 18, 22) };
     for (_, r, fade, ..) in &shown {
@@ -919,7 +916,7 @@ fn zones(painter: &egui::Painter, p: &Palette, s: &Scene, label_amount: f32) {
     for (b, r, fade, hovered, build) in &shown {
         painter.rect_filled(*r, cr, body.gamma_multiply(*fade));
         if p.dark {
-            // The lit lip of `--shadow-lg`'s inset, along the top edge.
+            // The lit lip of the large shadow's inset, along the top edge.
             let lip = Rect::from_min_max(r.min + vec2(r_px, 0.5), pos2(r.right() - r_px, r.top() + 1.5));
             painter.rect_filled(lip, 0.0, Color32::from_white_alpha(13).gamma_multiply(*fade));
         }
@@ -1031,7 +1028,7 @@ fn zones(painter: &egui::Painter, p: &Palette, s: &Scene, label_amount: f32) {
     }
 }
 
-/// `holdLines`: parts joined by " · " while they fit, a new line otherwise.
+/// Parts joined by " · " while they fit, a new line otherwise.
 fn hold_lines(painter: &egui::Painter, parts: &[String], room: f32, font: &FontId) -> Vec<String> {
     let mut lines: Vec<String> = vec![];
     for part in parts {
@@ -1053,7 +1050,7 @@ pub fn hex(c: &str) -> Option<Color32> {
     Some(Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8))
 }
 
-/// `tracePath`: one S per run above LOD.SIMPLE, straight segments below.
+/// One S per run above LOD.SIMPLE, straight segments below.
 fn trace(painter: &egui::Painter, pts: &[Pos2], zoom: f32, stroke: Stroke) {
     if zoom < SIMPLE {
         painter.add(Shape::line(pts.to_vec(), stroke));
@@ -1062,7 +1059,7 @@ fn trace(painter: &egui::Painter, pts: &[Pos2], zoom: f32, stroke: Stroke) {
     curves(painter, segments(pts, zoom), stroke);
 }
 
-/// `edgeCurves`: tracePath's shape as cubic pieces, straight where it draws
+/// TracePath's shape as cubic pieces, straight where it draws
 /// them straight.
 fn segments(pts: &[Pos2], zoom: f32) -> Vec<[Pos2; 4]> {
     pts.windows(2)
@@ -1076,7 +1073,7 @@ fn segments(pts: &[Pos2], zoom: f32) -> Vec<[Pos2; 4]> {
         .collect()
 }
 
-/// `_drawEdges`, at rest: what crosses between zones is drawn once, as the
+/// The edges, at rest: what crosses between zones is drawn once, as the
 /// link between their boxes; a lineage's edges in the accent, the selection's
 /// own a little heavier, over everything else receding. A lineage draws
 /// itself (see WAVE): what the wave has not reached keeps the receding line,
@@ -1092,7 +1089,7 @@ fn edges(painter: &egui::Painter, p: &Palette, s: &Scene, alpha: f32, now: f64) 
     let plain = Stroke::new(0.6f32.max(1.0 / z) * z, base.gamma_multiply(alpha));
     let inside = Stroke::new(1.0f32.max(1.5 / z) * z, p.accent.gamma_multiply(alpha));
     let focused = Stroke::new(1.1f32.max(1.7 / z) * z, p.accent.gamma_multiply(alpha));
-    // `_edgeIsFocused`: the selection's edges, or the hovered object's.
+    // The selection's edges, or the hovered object's.
     let focus = s.selected.or(s.hover).map(|i| s.flow.nodes[i].id.as_str());
     let proxy_edges = s.flow.proxies.iter().flat_map(|x| x.edges.iter()).map(|e| (e, true));
     let (mut lit, mut top, mut growing) = (vec![], vec![], vec![]);
@@ -1136,7 +1133,7 @@ fn edges(painter: &egui::Painter, p: &Palette, s: &Scene, alpha: f32, now: f64) 
     }
 }
 
-/// `_drawJobEdges`: solid behind the build's front, lit and running across
+/// Solid behind the build's front, lit and running across
 /// it, faint ahead of it. What crosses between zones is the link between
 /// their boxes, as everywhere.
 fn job_edges(painter: &egui::Painter, p: &Palette, s: &Scene, alpha: f32, now: f64) {
@@ -1177,12 +1174,12 @@ pub(crate) fn node_color(p: &Palette, kind: &str) -> Color32 {
     p.kind(kind)
 }
 
-/// `_drawNodesSimple`: below LOD.SIMPLE, a card is a rectangle of its colour.
+/// Below LOD.SIMPLE, a card is a rectangle of its colour.
 fn nodes_simple(painter: &egui::Painter, p: &Palette, s: &Scene, alpha: f32) {
     let z = s.view.zoom;
     let rect = |x: f64, y: f64, w: f64, h: f64| Rect::from_min_size(s.view.to_screen(x, y), vec2(w as f32 * z, h as f32 * z));
     let by_id: HashMap<&str, &FlowNode> = s.flow.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
-    // One alpha per batch on the page, so what comes or goes is either
+    // One alpha per batch, so what comes or goes is either
     // there or not.
     for (i, x) in s.flow.proxies.iter().enumerate() {
         let r = rect(x.x, x.y, x.w, x.h);
@@ -1208,7 +1205,7 @@ fn nodes_simple(painter: &egui::Painter, p: &Palette, s: &Scene, alpha: f32) {
     }
 }
 
-/// `_drawNodes`, at rest: a dataset's card with its kind's icon in a tinted
+/// The cards, at rest: a dataset's card with its kind's icon in a tinted
 /// square, its name and type, and the dot of its state; a recipe's chip with
 /// its operation; a proxy's dashed outline, a step back.
 fn nodes(painter: &egui::Painter, p: &Palette, s: &Scene, alpha: f32) -> bool {
@@ -1265,7 +1262,7 @@ fn nodes(painter: &egui::Painter, p: &Palette, s: &Scene, alpha: f32) -> bool {
             // what runs on its own, the amber for what nothing runs.
             c.get(&n.id).map(|&built| if built { p.ok } else { p.warn })
         } else {
-            // A ramp rather than three buckets (`heatColour`).
+            // A ramp rather than three buckets.
             s.heat.and_then(|h| h.get(&n.id)).map(|&t| super::views::heat_colour(p, t))
         };
         let heat = s.heat.is_some() && doom.is_some() && !s.going.contains(&n.id) && !s.breaking.contains(&n.id);
@@ -1394,7 +1391,7 @@ pub(crate) fn rounded_rect_points(r: Rect, radius: f32) -> Vec<Pos2> {
     pts
 }
 
-/// `kindIcon`: a glyph per kind of object, in flow units scaled with the card.
+/// A glyph per kind of object, in flow units scaled with the card.
 pub(crate) fn kind_icon(painter: &egui::Painter, kind: &str, c: Pos2, color: Color32, z: f32) {
     let st = Stroke::new(1.2f32.max(1.0 / z) * z, color);
     let at = |x: f32, y: f32| c + vec2(x, y) * z;
@@ -1431,7 +1428,7 @@ pub(crate) fn kind_icon(painter: &egui::Painter, kind: &str, c: Pos2, color: Col
     }
 }
 
-/// `_drawNameChips`: what is hovered or selected says its name over its card
+/// What is hovered or selected says its name over its card
 /// when the cards cannot, then what a lineage or a search has lit, nearest
 /// the selection first, as many as fit (not for a lineage asked about zones,
 /// told on the map by its boxes).

@@ -1,4 +1,4 @@
-//! « Compare », as diff.js shows it: the project against another instance.
+//! « Compare »: the project against another instance.
 //! The flow is painted by the verdict — only here in green, different in
 //! amber, the rest receding — and the list the island turns into holds the
 //! differences, filtered by kind, with the objects only the other instance
@@ -19,7 +19,7 @@ use crate::dss::diff::{DIFF_CHANGED, DIFF_ONLY_HERE, DIFF_ONLY_THERE, DIFF_SAME,
 use crate::ui::Server;
 use crate::ui::diff::DiffResponse;
 
-/// `line-height: 1.45` at `--fs-xs`, the body's, and `1.5`.
+/// `line-height: 1.45` at 12 px, the body's, and `1.5`.
 const LINE: f32 = 12.0 * 1.45;
 const LINE_15: f32 = 12.0 * 1.5;
 
@@ -57,7 +57,7 @@ pub struct ProjectDiff {
     pair: (String, String),
     current: Option<DiffResponse>,
     failed: Option<String>,
-    /// `diffStates`: what differs and has a card — only here (`true`) or
+    /// What differs and has a card — only here (`true`) or
     /// changed; what matches is left out, and so recedes.
     states: HashMap<String, bool>,
     /// The kind the list is filtered to, none for all.
@@ -65,7 +65,6 @@ pub struct ProjectDiff {
 }
 
 impl ProjectDiff {
-    /// `isDiffOn`.
     pub fn on(&self) -> bool {
         self.current.is_some()
     }
@@ -78,7 +77,7 @@ impl ProjectDiff {
         self.current.as_ref().map(|_| &self.states)
     }
 
-    /// `#diff-title`: the pair, then how much differs.
+    /// The pair, then how much differs.
     pub fn title(&self) -> String {
         match &self.current {
             Some(d) => {
@@ -92,8 +91,7 @@ impl ProjectDiff {
         }
     }
 
-    /// `clearDiff`.
-    /// For the reading box (`openOnAnswer` tracks it): out (`None`), or
+    /// For the reading box: out (`None`), or
     /// in, with why it failed; nothing before the first read.
     pub fn reading(&self) -> Option<Option<Result<(), String>>> {
         if self.read.is_some() {
@@ -114,7 +112,7 @@ impl ProjectDiff {
         self.pop.set_open(false, now);
     }
 
-    /// `compareWith`: the list opens on the answer (`openOnAnswer`); a
+    /// The list opens on the answer; a
     /// second instance picked meanwhile replaces the first read.
     pub fn load(&mut self, server: &Server, ctx: &egui::Context, instance: &str, project: &str, against: &str) {
         self.current = None;
@@ -170,7 +168,7 @@ impl ProjectDiff {
         let x = r.left() + 1.0 + 8.0;
         let w = r.width() - 2.0 - 16.0;
 
-        // `.jobs-head`.
+        // The head.
         let mid = y + 2.0 + 10.0;
         painter.text(pos2(x + 4.0, mid), Align2::LEFT_CENTER, self.title(), sans(12.0, 500), p.text_dim);
         let cw = kit::tiny_width(&painter, p, tr("Clear", "Effacer"));
@@ -194,7 +192,7 @@ impl ProjectDiff {
             return y;
         };
 
-        // `#diff-note`: what is missing, what the code pass did, what a
+        // What is missing, what the code pass did, what a
         // setting left out.
         let note = [d.note.clone(), code_note(d), d.waived.clone()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" ");
         if !note.is_empty() {
@@ -202,7 +200,7 @@ impl ProjectDiff {
         }
 
         let rows: Vec<&DiffObject> = d.diff.objects.iter().filter(|o| o.status != DIFF_SAME).collect();
-        // `renderKinds`: a filter per kind that has a difference, the
+        // A filter per kind that has a difference, the
         // fullest first; one kind is no choice.
         let mut counts: Vec<(&str, usize)> = vec![];
         for o in &rows {
@@ -239,7 +237,7 @@ impl ProjectDiff {
             y = empty(y, tr("No difference of this kind.", "Aucun écart de ce type."));
         }
         for (k, o) in shown.iter().enumerate() {
-            // `.diff-item`: 7 px, the row, its reasons, 7 px.
+            // 7 px, the row, its reasons, 7 px.
             let row = y + 7.0;
             let dot = pos2(x + 4.0 + 3.5, row + LINE / 2.0);
             match o.status.as_str() {
@@ -285,7 +283,7 @@ impl ProjectDiff {
     }
 }
 
-/// `codeNote`: "no code difference" and "the code was never read" are the
+/// "no code difference" and "the code was never read" are the
 /// same silence in a list, and only one of them is safe to deploy on.
 fn code_note(d: &DiffResponse) -> String {
     if d.code_read == 0 && d.code_unread == 0 && d.code_skipped == 0 {

@@ -1,5 +1,5 @@
-//! A press of Run and what it answers, as runner.js and runresult.js
-//! have them: the rows, or the question asked before any were read — a text
+//! A press of Run and what it answers:
+//! the rows, or the question asked before any were read — a text
 //! of several statements, one that would write, a query the database cannot
 //! limit — each of the last two arming the button for a second press. The
 //! answer keeps the text it is about, and says so once that has changed.
@@ -154,7 +154,7 @@ impl Run {
         shown
     }
 
-    /// `--sheet-side` and `--sheet-open` as they move: how far beside, how
+    /// The sheet's side and opening as they move: how far beside, how
     /// far open.
     pub fn layout(&self, now: f64) -> (f32, f32) {
         let t = |since: f64| kit::ease_morph(((now - since) as f32 / kit::DUR_MORPH).clamp(0.0, 1.0));
@@ -177,7 +177,7 @@ impl Run {
         }
     }
 
-    /// `renderRun`'s line for the footer.
+    /// The run's line for the footer.
     pub fn note(&self) -> Option<(String, bool)> {
         let warn = |t: &str| Some((t.to_string(), true));
         match &self.answer.as_ref()?.0 {
@@ -201,10 +201,10 @@ impl Run {
         }
     }
 
-    /// `.run-sheet` in `sheet`: its head, then the answer. `running` is
+    /// The run's sheet in `sheet`: its head, then the answer. `running` is
     /// what is said while it runs, `stale` what is said once the text has
     /// changed since; `band` puts that above the rows rather than among
-    /// them, as the console's `.console-stale` does.
+    /// them, as the console's stale band does.
     /// `work` is the surface it shares with the code, which clips its edge.
     #[allow(clippy::too_many_arguments)]
     pub fn sheet_ui(&mut self, ui: &mut egui::Ui, p: &Palette, work: Rect, sheet: Rect, running: &str, stale: Option<&str>, band: bool, case: &str) -> Option<Act> {
@@ -217,7 +217,7 @@ impl Run {
         painter.rect_filled(sheet, 0.0, p.bg_elevated);
         let mut act = None;
 
-        // `.run-head`: 12 px, the label and the two buttons, 4 px.
+        // 12 px, the label and the two buttons, 4 px.
         let row = sheet.top() + 12.0 + 12.0;
         let label = egui::text::LayoutJob::single_section(
             tr("RESULT", "RÉSULTAT").into(),
@@ -232,7 +232,7 @@ impl Run {
         }) {
             act = Some(Act::Close);
         }
-        // `#editor-layout`: "Code on the left, result on the right", in accent
+        // "Code on the left, result on the right", in accent
         // while it is so.
         let layout = close.translate(vec2(-26.0, 0.0));
         let side = self.side;
@@ -247,7 +247,7 @@ impl Run {
         let mut body = Rect::from_min_max(pos2(sheet.left(), sheet.top() + 40.0), sheet.max);
         let Some((answer, _)) = &self.answer else { return act };
         let stale = stale.filter(|_| !matches!(answer, Answer::Loading));
-        // `.console-stale`: 14 px in, 10 short of the right, 6 above the rows.
+        // 14 px in, 10 short of the right, 6 above the rows.
         if band && let Some(said) = stale {
             body.min.y = kit::note(&painter, p, body.left() + 14.0, body.top(), body.width() - 24.0, said, true) + 6.0;
         }
@@ -265,7 +265,7 @@ impl Run {
             Answer::Failed { error, place } => {
                 y = kit::note(&bp, p, left, y, w, error, true);
                 if let Some(place) = place {
-                    // `.ed-where`: under the message, without its top padding,
+                    // Under the message, without its top padding,
                     // the words beside the button.
                     if place.marks.is_empty() {
                         y = kit::note(&bp, p, left, y - 12.0, w, &place.note, false);
@@ -292,7 +292,7 @@ impl Run {
                     format!("Ce texte contient {n} instructions. {why} Une seule s'exécute ici, et les autres ne sont pas lancées : si l'une dépend d'une instruction qui crée ou règle quelque chose, son résultat ne sera pas celui du script. Choisissez laquelle lire."),
                 );
                 y = kit::note(&bp, p, left, y, w, &said, true);
-                // `.ed-stmts`: one button a statement, those that are not a
+                // One button a statement, those that are not a
                 // read disabled.
                 for st in &r.statements {
                     let r = Rect::from_min_size(pos2(left + 14.0, y), vec2(w - 28.0, 27.0));
@@ -306,7 +306,7 @@ impl Run {
             Answer::Ran(r) if !r.will_write.is_empty() => {
                 let (these, these_en) = if r.will_write.len() > 1 { ("ces instructions peuvent", "these statements can") } else { ("cette instruction peut", "this statement can") };
                 y = kit::note(&bp, p, left, y, w, &tr(format!("This text changes more than its session: {these_en} change data that outlives it. Press « Run and write » again to start it as is."), format!("Ce texte change plus que sa session : {these} modifier des données qui lui survivent. Appuyez de nouveau sur « Exécuter et écrire » pour le lancer tel quel.")), true);
-                // `.smp-steps.ed-writes`: 6 px of padding under, then 8 of margin.
+                // 6 px of padding under, then 8 of margin.
                 y = steps(&bp, p, left + 14.0, y, w - 28.0, &r.will_write, None) + 6.0 + 8.0;
                 content_end = sent(ui, &bp, p, &mut self.sent_open, left, y, w, &r.pending, &r.variables, &[]);
             }
@@ -347,9 +347,9 @@ impl Run {
     }
 }
 
-/// `.run-grip` along the top of `sheet`, or `.run-grip-v` along its left
+/// The grip along the top of `sheet`, or along its left
 /// when `side`: a 32 × 3 pill 3 px in, in the accent under the pointer over
-/// --dur. Answers the edge's response, for the owner to pull.
+/// `DUR`. Answers the edge's response, for the owner to pull.
 pub(crate) fn grip(ui: &mut egui::Ui, p: &Palette, sheet: Rect, side: bool, id: egui::Id) -> egui::Response {
     let hit = if side { Rect::from_min_size(sheet.min, vec2(10.0, sheet.height())) } else { Rect::from_min_size(sheet.min, vec2(sheet.width(), 10.0)) };
     let resp = ui.interact(hit, id, Sense::click_and_drag());
@@ -372,7 +372,7 @@ fn sent_height(open: bool, sent: &PreparedQuery, steps: &[Statement]) -> f32 {
     details_height(open, &sent.sql, steps)
 }
 
-/// `.smp-sent`'s height, folded or open.
+/// The sent text's height, folded or open.
 pub(crate) fn details_height(open: bool, pre: &str, steps: &[Statement]) -> f32 {
     if pre.is_empty() {
         return 0.0;
@@ -387,7 +387,7 @@ pub(crate) fn details_height(open: bool, pre: &str, steps: &[Statement]) -> f32 
     h
 }
 
-/// `sentHTML`: the query as it went to the database, folded; answers
+/// The query as it went to the database, folded; answers
 /// where it ends.
 #[allow(clippy::too_many_arguments)]
 fn sent(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, open: &mut bool, left: f32, top: f32, w: f32, sent: &PreparedQuery, vars: &[VarRef], steps: &[Statement]) -> f32 {
@@ -402,7 +402,7 @@ fn sent(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, open: &mut bool
     details(ui, painter, p, open, left, top, w, &summary, &sent.sql, steps)
 }
 
-/// A `<details>` folded under the rows: its summary, and once open the
+/// A folded section under the rows: its summary, and once open the
 /// steps and the text in its box; answers where it ends.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn details(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, open: &mut bool, left: f32, top: f32, w: f32, summary: &str, pre: &str, steps: &[Statement]) -> f32 {
@@ -448,7 +448,7 @@ fn pre_height(sql: &str) -> f32 {
     (sql.split('\n').count() as f32 * LINE).min(160.0) + 18.0 + 2.0
 }
 
-/// `.smp-steps`: each statement's number then its first words, 3 px apart.
+/// Each statement's number then its first words, 3 px apart.
 fn steps(painter: &egui::Painter, p: &Palette, x: f32, top: f32, w: f32, list: &[Statement], last: Option<usize>) -> f32 {
     let mut y = top;
     for st in list {
@@ -478,7 +478,7 @@ fn steps_list(painter: &egui::Painter, p: &Palette, x: f32, top: f32, w: f32, li
     steps(painter, p, x, top, w, list, Some(list.len()))
 }
 
-/// `.ed-stmts .btn`: "n · last", the statement's first words, and why
+/// "n · last", the statement's first words, and why
 /// one that is not a read cannot be chosen.
 fn statement_button(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, r: Rect, st: &Statement, n: usize) -> bool {
     let id = ui.make_persistent_id(("run-stmt", st.index));

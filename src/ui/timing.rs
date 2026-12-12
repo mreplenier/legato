@@ -23,7 +23,7 @@ use crate::model::{Graph, NodeKind};
 pub(crate) struct TimingResponse {
     #[serde(flatten)]
     pub timing: Timing,
-    // Said here rather than computed twice in the page: the same sentence goes
+    // Said here rather than composed twice in the window: the same sentence goes
     // in the pill, the panel and the legend.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub total_text: String,

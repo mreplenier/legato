@@ -1,4 +1,4 @@
-//! What a project builds by itself, as scenarios.js and scenario.js show it:
+//! What a project builds by itself:
 //! the list the top bar's « Scenarios » island turns into (morphPop), and one
 //! scenario read in the seat — when it runs, what it does step by step, who
 //! runs it, how its last runs went. The list is read once, right after the
@@ -25,11 +25,11 @@ use tokio::sync::oneshot;
 
 pub type List = Result<Arc<ScenarioListResponse>, String>;
 
-/// `line-height: 1.45` and `1.5` at `--fs-xs`.
+/// Lines 1.45 and 1.5 apart, at 12 px.
 const LINE: f32 = 12.0 * 1.45;
 const LINE_15: f32 = 12.0 * 1.5;
 
-/// What lights the flow, for the dock's lens to say (`renderPill`).
+/// What lights the flow, for the dock's lens to say.
 pub enum Lit {
     Scenario(String),
     /// An object or a step of the scenario in the seat, by its words.
@@ -53,7 +53,7 @@ pub enum Ask {
     Map(String),
 }
 
-/// `.diff-panel`: `min(46vw, 460px)`.
+/// `min(46vw, 460px)`.
 fn panel_width(full: f32) -> f32 {
     (full * 0.46).min(460.0)
 }
@@ -68,19 +68,19 @@ pub struct Panel {
     /// What the content took last frame, for the box it grows into.
     height: f32,
     scroll: f32,
-    /// `#scenarios-coverage` pressed: the flow is painted.
+    /// The coverage button pressed: the flow is painted.
     pub painting: bool,
-    /// Carte rather than Liste (`setMapMode`), and the map itself.
+    /// Carte rather than Liste, and the map itself.
     pub map_mode: bool,
     map: Map,
-    /// `#scenarios-new`, while it is shown.
+    /// The new scenario's form, while it is shown.
     new: Option<NewForm>,
     /// Where the list was read from: where a new scenario is created and
     /// the list read again.
     source: Option<(Server, String, String)>,
 }
 
-/// `#scenarios-new`: which scenario to copy, and the new one's id.
+/// Which scenario to copy, and the new one's id.
 #[derive(Default)]
 struct NewForm {
     from: usize,
@@ -92,7 +92,7 @@ struct NewForm {
 }
 
 impl Panel {
-    /// `loadScenarios`: once per project, shared by whoever asks.
+    /// Once per project, shared by whoever asks.
     pub fn load(&mut self, server: &Server, ctx: &egui::Context, instance: &str, project: &str) {
         if self.read.is_some() {
             return;
@@ -124,7 +124,7 @@ impl Panel {
     }
 
     /// Whether the bar draws the island itself: not while it is the list,
-    /// nor while it turns into it or back (`.pop-open`), at `now`
+    /// nor while it turns into it or back, at `now`
     /// (`PaletteState::island_hidden`).
     pub fn island_shown(&self, now: f64) -> bool {
         !self.open && self.pop.is_none_or(|(_, since)| ((now - since) as f32) >= kit::DUR_MORPH)
@@ -136,7 +136,7 @@ impl Panel {
         if self.open && !self.map_mode { panel_width(full_w) } else { island_w }
     }
 
-    /// `openScenarioMap`: the panel on the map, with one scenario picked —
+    /// The panel on the map, with one scenario picked —
     /// the way in from a scenario's dependencies in the seat.
     pub fn open_map(&mut self, id: &str, now: f64) {
         self.map_mode = true;
@@ -146,7 +146,7 @@ impl Panel {
     }
 
     /// Where the panel stands open: hung from its island, or the map's box
-    /// under the bar, leaving the seat its room (`.scen-map-mode`).
+    /// under the bar, leaving the seat its room.
     fn target(&self, island: Rect, full: Rect) -> Rect {
         if self.map_mode {
             let w = (full.width() - 430.0).min(1100.0);
@@ -158,7 +158,7 @@ impl Panel {
     /// The island grown into the list, or folding back: the box carries the
     /// shape, the island's picture and the list's trade places inside it
     /// (`::view-transition-*(pop)`). Answers what a click asked, and whether
-    /// a press landed outside it (`closeOnOutside`) — the seat, `spare`, not
+    /// a press landed outside it — the seat, `spare`, not
     /// being outside the map: a box clicked opens its scenario there.
     pub fn ui(&mut self, ui: &mut Ui, p: &Palette, island: Rect, items: &[Item], full: Rect, spare: Option<Rect>) -> (Option<Ask>, bool) {
         let now = ui.input(|i| i.time);
@@ -221,7 +221,7 @@ impl Panel {
         let list = self.read.as_mut().and_then(|t| t.ready()).cloned();
         let loaded = list.as_ref().and_then(|l| l.as_ref().ok()).cloned();
 
-        // `.jobs-head`: the title, then Liste / Carte against Fermer.
+        // The title, then Liste / Carte against Fermer.
         let mid = y + 2.0 + 14.0;
         if let Some(l) = &loaded {
             painter.text(pos2(x + 4.0, mid), Align2::LEFT_CENTER, tr(format!("Scenarios of {}", l.project), format!("Scénarios de {}", l.project)), sans(12.0, 500), p.text_dim);
@@ -233,7 +233,7 @@ impl Panel {
         }
         let modes = [tr("List", "Liste"), tr("Map", "Carte")];
         let sw = kit::seg_width(&painter, p, &modes);
-        // `.scen-map-mode .jobs-head { gap: 8px }`.
+        // The map's head keeps an 8 px gap.
         let gap = if self.map_mode { 8.0 } else { 0.0 };
         let (_, mode) = kit::seg(ui, &painter, p, pos2(fr.left() - gap - sw, mid - 14.0), ui.scope_id().with("scen-mode"), &modes, Some(self.map_mode as usize));
         if let Some(m) = mode {
@@ -244,7 +244,7 @@ impl Panel {
         }
         y += 2.0 + 28.0 + 7.0;
 
-        // `#scenarios-summary`: how many run, and how much they build.
+        // How many run, and how much they build.
         y += 4.0;
         if let Some(l) = &loaded {
             let active = l.scenarios.iter().filter(|s| s.active).count();
@@ -255,7 +255,7 @@ impl Panel {
         }
         y += 9.0;
 
-        // `renderMap`: the map in the place of the rest, the box scrolling
+        // The map in the place of the rest, the box scrolling
         // rather than the panel.
         if self.map_mode {
             self.scroll = 0.0;
@@ -273,7 +273,7 @@ impl Panel {
             return asked;
         }
 
-        // `renderGap`: what the coverage does not prove, never folded.
+        // What the coverage does not prove, never folded.
         if let Some(l) = &loaded {
             let cov = &l.coverage;
             let mut bits: Vec<Vec<(String, FontId, Color32)>> = vec![];
@@ -292,7 +292,7 @@ impl Panel {
                 y += 1.0 + 8.0;
                 let mut first = true;
                 if !cov.orphans.is_empty() {
-                    // `.scen-orphans`: a button that reads as a link.
+                    // A button that reads as a link.
                     let text = tr(format!("{} object(s) no active scenario builds", cov.orphans.len()), format!("{} objet(s) qu'aucun scénario actif ne construit", cov.orphans.len()));
                     let g = painter.layout_no_wrap(text, sans(11.5, 550), p.warn);
                     let b = Rect::from_min_size(pos2(x + 4.0, y + LINE / 2.0 - g.size().y / 2.0), g.size());
@@ -321,7 +321,7 @@ impl Panel {
             }
         }
 
-        // `#scenarios-list`: a row per scenario, or why there is none.
+        // A row per scenario, or why there is none.
         match &list {
             None => y += paint(&painter, pos2(x, y), w, &[(tr("Reading the scenarios…", "Lecture des scénarios…").into(), sans(12.0, 400), p.text_faint)], LINE_15),
             Some(Err(e)) => y += paint(&painter, pos2(x, y), w, &[(e.clone(), sans(12.0, 400), p.text_faint)], LINE_15),
@@ -341,7 +341,7 @@ impl Panel {
                         tr("no build", "aucune construction").into()
                     };
                     let reason = format!("{} · {what}", trigger.unwrap_or_else(|| tr("No trigger", "Sans déclencheur").into()));
-                    // `.diff-row`: the dot, the name in mono, the count.
+                    // The dot, the name in mono, the count.
                     let row_mid = y + 7.0 + 13.0 * 1.45 / 2.0;
                     painter.circle_filled(pos2(x + 4.0 + 3.0, row_mid), 3.0, if s.active { p.ok } else { p.text_faint });
                     let count = painter.layout_no_wrap(n.to_string(), sans(13.0, 450), p.text_faint);
@@ -377,7 +377,7 @@ impl Panel {
             asked = a.or(asked);
         }
 
-        // `.scenarios-foot`: Nouveau… on the left, the coverage on the right.
+        // Nouveau… on the left, the coverage on the right.
         y += 8.0;
         let nw = kit::tiny_width(&painter, p, tr("New…", "Nouveau…"));
         if kit::tiny(ui, &painter, p, Rect::from_min_size(pos2(x, y), vec2(nw, 20.0)), ui.scope_id().with("scen-new"), tr("New…", "Nouveau…"), false) {
@@ -409,7 +409,7 @@ impl Panel {
         asked
     }
 
-    /// `toggleNew`: no form when there is nothing to copy — an answer, not
+    /// No form when there is nothing to copy — an answer, not
     /// a field to fill in later.
     fn toggle_new(&mut self, list: Option<&ScenarioListResponse>) {
         if list.is_none_or(|l| l.scenarios.is_empty()) {
@@ -423,7 +423,7 @@ impl Panel {
         };
     }
 
-    /// `#scenarios-new`, from `y`: Copy, Id, the note and Create.
+    /// The new scenario's form, from `y`: Copy, Id, the note and Create.
     /// Answers its height, and the new scenario to open once it is made.
     #[allow(clippy::too_many_arguments)]
     fn new_form(&mut self, ui: &mut Ui, painter: &egui::Painter, p: &Palette, list: Option<&ScenarioListResponse>, x: f32, y: f32, w: f32) -> (f32, Option<Ask>) {
@@ -439,7 +439,7 @@ impl Panel {
             }
         }
         if asked.is_some() {
-            // `loadScenarios({ refresh: true })`: the list as the instance now has it.
+            // The list as the instance now has it.
             self.new = None;
             self.read = None;
             if let Some((s, i, pr)) = self.source.clone() {
@@ -448,7 +448,7 @@ impl Panel {
             return (0.0, asked);
         }
 
-        // `.scen-new`: its rule, then the two `.field`s 13 px on 1.45.
+        // Its rule, then the two fields 13 px on 1.45.
         painter.hline(x..=x + w, y + 0.5, Stroke::new(1.0, p.border));
         let (fx, fw) = (x + 4.0, w - 8.0);
         let label_h = 13.0 * 1.45;
@@ -471,7 +471,7 @@ impl Panel {
                 None => {}
             }
         }
-        // `.scen-new`'s gap, then `.field + .field`.
+        // The form's gap, then the gap between two fields.
         fy += 29.0 + 7.0 + 11.0;
         painter.text(pos2(fx, fy + label_h / 2.0), Align2::LEFT_CENTER, tr("Id", "Identifiant"), sans(13.0, 400), p.text);
         fy += label_h + 5.0;
@@ -483,7 +483,7 @@ impl Panel {
         let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         fy += 29.0 + 7.0;
 
-        // `.scen-new-actions`: the note (`.ds-hint`, its 6 px on top) and
+        // The note (a hint, its 6 px on top) and
         // Create, centred on one another.
         let gw = kit::tiny_width(painter, p, tr("Create", "Créer"));
         let note = (!form.note.is_empty()).then(|| layout(painter, fw - gw - 8.0, &[(form.note.clone(), sans(12.0, 400), p.text_faint)], LINE));
@@ -537,14 +537,14 @@ pub(super) fn layout(painter: &egui::Painter, w: f32, parts: &[(String, FontId, 
     painter.layout_job(job)
 }
 
-/// One scenario in the seat (`openScenarioId`).
+/// One scenario in the seat.
 pub struct Scenario {
     pub id: String,
     read: Task<Result<ScenarioResponse, String>>,
     run: Option<Task<Result<ScenarioRunResponse, String>>>,
-    /// `#insp-run` said « Started »: one press, one run.
+    /// The run button said « Started »: one press, one run.
     launched: bool,
-    /// `#scen-note` as a run left it: its note, or why it failed.
+    /// The note as a run left it: its note, or why it failed.
     note: Option<String>,
     pub scroll: f32,
     /// The scenarios walked through to get here — id, name, where the rail
@@ -579,7 +579,7 @@ enum Mode {
     Diff,
 }
 
-/// `.save-state`'s classes.
+/// The save state's looks.
 #[derive(Clone, Copy, PartialEq)]
 enum State {
     Plain,
@@ -612,7 +612,7 @@ struct Code {
     note: (String, bool),
     /// The state was clicked, or Ctrl+S pressed in the field.
     save: bool,
-    /// Brought into sight once, as it opens (`scrollIntoView`).
+    /// Brought into sight once, as it opens.
     reveal: bool,
     /// Where it was drawn, top and bottom.
     at: (f32, f32),
@@ -663,14 +663,14 @@ impl Scenario {
         }
     }
 
-    /// `openScenario(id, { history: true })`: opened on its saves.
+    /// Opened on its saves.
     pub fn on_history(mut self) -> Scenario {
         self.history = Some(History::open(&self.server, &self.ctx, &self.instance, &self.project, "scenario", &self.id, ""));
         self.mode = Mode::History;
         self
     }
 
-    /// `openScenario(id, { compareWith })`: opened on its comparison with
+    /// Opened on its comparison with
     /// `against`, the question a click on a difference asks.
     pub fn on_diff(mut self, against: &str) -> Scenario {
         self.diff = Some(Diff::read(&self.server, &self.ctx, &self.instance, against, &self.project, &self.id));
@@ -678,8 +678,8 @@ impl Scenario {
         self
     }
 
-    /// `.inspector.inspector-wide`, 386 px; code — open, compared, in the
-    /// history — takes the code panels' width (`.inspector-code`), at once
+    /// The wide inspector, 386 px; code — open, compared, in the
+    /// history — takes the code panels' width, at once
     /// when it opens.
     fn width(&self, full: Rect) -> f32 {
         if self.mode == Mode::Read && self.code.is_none() { 386.0 } else { super::editor::Editor::width(full, 0.0) }
@@ -699,7 +699,7 @@ impl Scenario {
     fn show(&mut self, mode: Mode, full: Rect, now: f64) {
         if mode != self.mode {
             let from = self.rect(full, now).width();
-            // `showHistoryPane` and `showDiff` close the code first.
+            // The history and the comparison close the code first.
             self.drop_code();
             self.was = Some((self.mode, now, from));
             self.mode = mode;
@@ -707,7 +707,7 @@ impl Scenario {
         }
     }
 
-    /// `toggleCode`: the code of step `index` (0: the script) opens under
+    /// The code of step `index` (0: the script) opens under
     /// its entry, or closes when it is the one open.
     fn toggle_code(&mut self, index: usize) {
         let same = self.code.as_ref().is_some_and(|c| c.index == index);
@@ -734,7 +734,7 @@ impl Scenario {
         self.code = Some(Code { index, lang, field, was: text, editable, status, note, save: false, reveal: true, at: (0.0, 0.0) });
     }
 
-    /// `dropCode`: the code closes, and what it holds that DSS has not seen
+    /// The code closes, and what it holds that DSS has not seen
     /// is sent first — closing is not a reason to lose keystrokes.
     fn drop_code(&mut self) {
         let Some(c) = self.code.take() else { return };
@@ -744,7 +744,7 @@ impl Scenario {
         }
     }
 
-    /// `saveCode`: one save in flight; the keystrokes since stay dirty.
+    /// One save in flight; the keystrokes since stay dirty.
     fn save_code(&mut self) {
         let Some(c) = &self.code else { return };
         if !c.dirty() || self.saves.iter().any(|s| s.index == c.index) {
@@ -847,7 +847,7 @@ impl Scenario {
         }
     }
 
-    /// `.insp-back` takes a line under the head when there is a way back.
+    /// The way back takes a line under the head when there is one.
     fn back_h(&self) -> f32 {
         if self.trail.is_empty() { 0.0 } else { -3.0 + LINE + 5.0 }
     }
@@ -879,7 +879,7 @@ impl Scenario {
         let (x, w) = (inner.left(), inner.width());
         let mut asked = None;
 
-        // `.inspector-head`: the badge, Scenario / History / Compare, ×.
+        // The badge, Scenario / History / Compare, ×.
         let named = self.head(&painter, p, full);
         if !self.hide_head {
             named.paint(&painter);
@@ -933,7 +933,7 @@ impl Scenario {
             }
         }
 
-        // `#insp-back`: ← the scenario followed from, and how deep.
+        // ← the scenario followed from, and how deep.
         if let Some((_, name, _)) = self.trail.last() {
             let y = inner.top() + 28.0 + 9.0 - 3.0;
             let depth = if self.trail.len() > 1 { format!(" · {} {}", self.trail.len(), tr("levels", "niveaux")) } else { String::new() };
@@ -952,7 +952,7 @@ impl Scenario {
             }
         }
 
-        // `.inspector-actions`: Lancer across when it may run, then Ouvrir.
+        // Lancer across when it may run, then Ouvrir.
         let editable = matches!(self.read.ready(), Some(Ok(r)) if r.editable);
         let rows = if editable { 29.0 + 6.0 + 29.0 } else { 29.0 };
         let foot = inner.bottom() - rows - 13.0 - 1.0;
@@ -994,7 +994,7 @@ impl Scenario {
             asked = Some(Ask::OpenInDss);
         }
 
-        // `.insp-scen`: what scrolls, from under the name to over the foot.
+        // What scrolls, from under the name to over the foot.
         let top = named.name.0.y - 14.0 * 1.45 / 2.0 + 14.0 * 1.45 * named.name.1.len() as f32 + 12.0 + 9.0;
         let body = Rect::from_min_max(pos2(x, top), pos2(x + w, foot - 14.0));
         let note = self.note.clone();
@@ -1037,7 +1037,7 @@ impl Scenario {
                             y += h;
                             said = a;
                         }
-                        // `.scen-history`: the rest of the column, under its
+                        // The rest of the column, under its
                         // border, the patch scrolling inside it.
                         Mode::History => {
                             if let Some(h) = &mut self.history {
@@ -1080,7 +1080,7 @@ impl Scenario {
             }
         }
         self.scroll = self.scroll.clamp(0.0, (content - body.height()).max(0.0));
-        // `#insp-grip`, shown with the code panels' width, which it pulls.
+        // The grip, shown with the code panels' width, which it pulls.
         if self.mode != Mode::Read || self.code.is_some() {
             super::slot::grip(ui, p, server, panel, full);
         }
@@ -1096,7 +1096,7 @@ impl Drop for Scenario {
     }
 }
 
-/// `.scen-head`: Actif or Inactif, and the id DSS knows it by — over every
+/// Actif or Inactif, and the id DSS knows it by — over every
 /// mode. Answers the height.
 fn state_line(painter: &egui::Painter, p: &Palette, res: &ScenarioResponse, x: f32, y: f32, w: f32) -> f32 {
     let Some(v) = &res.view else { return 0.0 };
@@ -1121,7 +1121,7 @@ fn read_view(ui: &mut Ui, painter: &egui::Painter, p: &Palette, res: &ScenarioRe
     let mut asked = None;
     let mut y = top;
 
-    // `renderWhen`: no trigger is not a broken scenario, and is said so.
+    // No trigger is not a broken scenario, and is said so.
     y += sec_head(painter, p, x, y, tr("When", "Quand"), None);
     if v.triggers.is_empty() {
         y += empty(painter, p, x, y, w, tr("No trigger: this scenario only starts when run by hand, or called by another.", "Aucun déclencheur : ce scénario ne part que lancé à la main, ou appelé par un autre."));
@@ -1145,7 +1145,7 @@ fn read_view(ui: &mut Ui, painter: &egui::Painter, p: &Palette, res: &ScenarioRe
     }
     y += 13.0;
 
-    // `renderSteps`: the numbered rail, or the script of a script-bodied one.
+    // The numbered rail, or the script of a script-bodied one.
     let script = res.payload_read || v.r#type.to_lowercase().contains("python") || v.r#type.to_lowercase().contains("custom");
     if v.steps.is_empty() && script {
         y += sec_head(painter, p, x, y, "Script", None);
@@ -1179,7 +1179,7 @@ fn read_view(ui: &mut Ui, painter: &egui::Painter, p: &Palette, res: &ScenarioRe
     }
     y += 13.0;
 
-    // `renderDeps`: who runs it and what its builds set off, from the map.
+    // Who runs it and what its builds set off, from the map.
     let carte = kit::tiny_width(painter, p, tr("Map", "Carte"));
     let head_h = 20.0;
     sec_head(painter, p, x, y + (head_h - 11.0 * 1.45) / 2.0, tr("Dependencies", "Dépendances"), None);
@@ -1222,7 +1222,7 @@ fn read_view(ui: &mut Ui, painter: &egui::Painter, p: &Palette, res: &ScenarioRe
     }
     y += 13.0;
 
-    // `renderRuns`: the last six, how they ended, how long they took.
+    // The last six, how they ended, how long they took.
     y += sec_head(painter, p, x, y, tr("Runs", "Exécutions"), None);
     if res.runs.is_empty() {
         let note = if res.runs_note.is_empty() { tr("No known run.", "Aucune exécution connue.") } else { &res.runs_note };
@@ -1252,7 +1252,7 @@ fn read_view(ui: &mut Ui, painter: &egui::Painter, p: &Palette, res: &ScenarioRe
         y += LINE;
     }
 
-    // `#scen-note`: why it may not be changed here, or what a run said.
+    // Why it may not be changed here, or what a run said.
     let note = extra_note.map(str::to_string).or_else(|| (!v.note.is_empty()).then(|| v.note.clone())).or_else(|| (!res.editable && !res.reason.is_empty()).then(|| res.reason.clone()));
     if let Some(n) = note {
         y += 13.0;
@@ -1261,7 +1261,7 @@ fn read_view(ui: &mut Ui, painter: &egui::Painter, p: &Palette, res: &ScenarioRe
     (y - top, asked)
 }
 
-/// `.scen-sec-head`: small capitals, and a count when there is one.
+/// Small capitals, and a count when there is one.
 pub(super) fn sec_head(painter: &egui::Painter, p: &Palette, x: f32, y: f32, title: &str, count: Option<usize>) -> f32 {
     let mut job = egui::text::LayoutJob::default();
     job.append(&title.to_uppercase(), 0.0, egui::TextFormat { font_id: sans(11.0, 500), color: p.text_dim, extra_letter_spacing: 0.55, ..Default::default() });
@@ -1278,17 +1278,17 @@ pub(super) fn sec_head(painter: &egui::Painter, p: &Palette, x: f32, y: f32, tit
     11.0 * 1.45 + 6.0
 }
 
-/// `.scen-empty`.
+/// What an empty section says.
 fn empty(painter: &egui::Painter, p: &Palette, x: f32, y: f32, w: f32, text: &str) -> f32 {
     paint(painter, pos2(x, y), w, &[(text.into(), sans(12.0, 400), p.text_faint)], LINE_15)
 }
 
-/// `.scen-why-line`: a reason in the open, in amber.
+/// A reason in the open, in amber.
 fn why_line(painter: &egui::Painter, p: &Palette, x: f32, y: f32, w: f32, text: &str) -> f32 {
     paint(painter, pos2(x, y), w, &[(text.into(), sans(12.0, 400), p.warn)], LINE)
 }
 
-/// `renderStep`: its number on the rail, what it does, its tags, the
+/// Its number on the rail, what it does, its tags, the
 /// objects and scenarios it names, why it could not be read, its code.
 #[allow(clippy::too_many_arguments)]
 fn step(ui: &mut Ui, painter: &egui::Painter, p: &Palette, s: &StepView, x: f32, y: f32, w: f32, body: Rect, last: bool, editable: bool, code: Option<&mut Code>, toggle: &mut Option<usize>) -> (f32, Option<Ask>) {
@@ -1366,7 +1366,7 @@ fn step(ui: &mut Ui, painter: &egui::Painter, p: &Palette, s: &StepView, x: f32,
         }
     }
 
-    // `.scen-step::before`: the rail down to the next number.
+    // The rail down to the next number.
     if !last {
         painter.vline(x + 9.5, (y + 24.0)..=(y + h + 7.0), Stroke::new(1.0, p.border_strong.gamma_multiply(alpha)));
     }
@@ -1421,7 +1421,7 @@ fn lines(text: &str) -> usize {
     text.matches('\n').count() + 1
 }
 
-/// `entryHTML`: « Edit the SQL » or « See the script », and its lines;
+/// « Edit the SQL » or « See the script », and its lines;
 /// « Close » alone while it is open, the gutter counting instead.
 #[allow(clippy::too_many_arguments)]
 fn code_button(ui: &mut Ui, painter: &egui::Painter, p: &Palette, x: f32, y: f32, key: &str, lang: &str, n: usize, editable: bool, open: bool) -> bool {
@@ -1452,13 +1452,13 @@ fn code_button(ui: &mut Ui, painter: &egui::Painter, p: &Palette, x: f32, y: f32
     resp.clicked()
 }
 
-/// `.scen-code-wrap`: as many lines as the code has, between four and
-/// twenty-six, and never under `.editor-code-wrap`'s 140 px.
+/// As many lines as the code has, between four and
+/// twenty-six, and never under the code editor's 140 px.
 fn wrap_height(c: &Code) -> f32 {
     (lines(&c.field.text).clamp(4, 26) as f32 * 12.0 * 1.55 + 24.0).max(140.0)
 }
 
-/// `.scen-code-bar`, `w` wide: the state and its colour, the note beside
+/// The code's bar, `w` wide: the state and its colour, the note beside
 /// it, and the height they take — the state sits on the note's baseline,
 /// 1.8 px lower than its line box.
 fn code_bar(painter: &egui::Painter, p: &Palette, c: &Code, w: f32) -> (Arc<egui::Galley>, Color32, Arc<egui::Galley>, f32) {
@@ -1476,7 +1476,7 @@ fn code_bar(painter: &egui::Painter, p: &Palette, c: &Code, w: f32) -> (Arc<egui
     (state, color, note, h)
 }
 
-/// `.scen-code` from `(x, y)`, `w` wide: the bar, then the field, clipped
+/// The code from `(x, y)`, `w` wide: the bar, then the field, clipped
 /// to the body it scrolls in. Answers its height.
 #[allow(clippy::too_many_arguments)]
 fn code_box(ui: &mut Ui, painter: &egui::Painter, p: &Palette, c: &mut Code, x: f32, y: f32, w: f32, body: Rect) -> f32 {
@@ -1485,7 +1485,7 @@ fn code_box(ui: &mut Ui, painter: &egui::Painter, p: &Palette, c: &mut Code, x: 
     let pill = Rect::from_min_size(pos2(x, y + 1.8), vec2(10.0 + state.size().x, LINE));
     painter.circle_filled(pos2(x + 2.5, mid), 2.5, color);
     painter.galley(pos2(x + 10.0, mid - state.size().y / 2.0), state, color);
-    // `.save-state.dirty`: a click saves.
+    // A click saves.
     if c.status.0 == State::Dirty {
         let resp = ui.interact(pill.intersect(body), ui.scope_id().with("scen-code-state"), Sense::click());
         if resp.hovered() {
@@ -1511,14 +1511,14 @@ fn code_box(ui: &mut Ui, painter: &egui::Painter, p: &Palette, c: &mut Code, x: 
     bar_h + 5.0 + wrap.height()
 }
 
-/// `.scen-chip`: an object named, lit on a click — or a scenario, dashed,
+/// An object named, lit on a click — or a scenario, dashed,
 /// opened on a click.
 struct Chip {
     text: String,
     dashed: bool,
-    /// `.off`: a link declared and switched off.
+    /// A link declared and switched off.
     off: bool,
-    /// `.scen-chip-missing`.
+    /// An object the flow does not hold.
     warn: bool,
     ask: Option<Ask>,
 }
@@ -1529,7 +1529,7 @@ impl Chip {
     }
 }
 
-/// What a group of `.scen-chips` holds: chips, and the « via » between two.
+/// What a group of chips holds: chips, and the « via » between two.
 enum Piece {
     Chip(Chip),
     Word(&'static str),
@@ -1564,7 +1564,7 @@ fn chips_height(painter: &egui::Painter, p: &Palette, w: f32, units: &[Vec<Piece
     flow_units(painter, p, w, units).1
 }
 
-/// `.scen-chips` from `(x, y)`: answers the height and what a click asked.
+/// The chips from `(x, y)`: answers the height and what a click asked.
 #[allow(clippy::too_many_arguments)]
 fn chips(ui: &mut Ui, painter: &egui::Painter, p: &Palette, x: f32, y: f32, w: f32, units: Vec<Vec<Piece>>, body: Rect, key: &str, alpha: f32) -> (f32, Option<Ask>) {
     let (at, h) = flow_units(painter, p, w, &units);
@@ -1614,7 +1614,7 @@ fn chips(ui: &mut Ui, painter: &egui::Painter, p: &Palette, x: f32, y: f32, w: f
     (h, asked)
 }
 
-/// A pill's 1 px dashed border, as Chrome dashes it: 3 on, 3 off.
+/// A pill's 1 px dashed border: 3 on, 3 off.
 fn dashed_pill(painter: &egui::Painter, r: Rect, stroke: Stroke) {
     let r = r.shrink(0.5);
     let rad = r.height() / 2.0;
@@ -1633,7 +1633,7 @@ fn dashed_pill(painter: &egui::Painter, r: Rect, stroke: Stroke) {
     painter.extend(egui::Shape::dashed_line(&pts, stroke, 3.0, 3.0));
 }
 
-/// `since` (scenario.js): to the day, in a run list's terms.
+/// `since`: to the day, in a run list's terms.
 fn since(ms: i64) -> String {
     let d = chrono::Utc::now().timestamp_millis() - ms;
     if d < 0 {
@@ -1653,7 +1653,7 @@ fn since(ms: i64) -> String {
     tr(format!("{} d ago", (h / 24.0).round()), format!("il y a {} j", (h / 24.0).round()))
 }
 
-/// `humanMS` (scenario.js): a run's length, to the second under a minute.
+/// A run's length, to the second under a minute.
 fn human_ms(ms: i64) -> String {
     if ms <= 0 {
         return String::new();
@@ -1667,7 +1667,7 @@ fn human_ms(ms: i64) -> String {
     format!("{} h {:02}", ms / 3_600_000, (ms % 3_600_000) / 60_000)
 }
 
-/// `scenarioURL`: where DSS shows it.
+/// Where DSS shows it.
 pub fn dss_url(base: &str, project: &str, id: &str) -> String {
     format!("{}/projects/{project}/scenarios/{}/", base.trim_end_matches('/'), crate::dss::escape(id))
 }

@@ -1,6 +1,6 @@
-//! The palette (Ctrl+K), as palette.js and app.css's `.palette` have it: one
+//! The palette (Ctrl+K): one
 //! field over every kind of thing — commands, datasets, recipes, columns,
-//! projects — narrowed by a sigil or the row of kinds, ranked by fuzzy.js,
+//! projects — narrowed by a sigil or the row of kinds, ranked fuzzily,
 //! and a pinned last line that lights everything that answers.
 
 use crate::i18n::tr;
@@ -57,16 +57,16 @@ pub struct PaletteState {
     pub from: Option<Rect>,
     /// When it opened, its scrim fading in from then.
     since: f64,
-    /// `morphPop` in flight: opening or folding back, since when.
+    /// The morph in flight: opening or folding back, since when.
     pop: Option<(bool, f64)>,
     /// `kit::settle` of the opening.
     settle: u8,
-    /// When it was put away: its scrim fades out after it (`fadeScrim`).
+    /// When it was put away: its scrim fades out after it.
     gone: Option<f64>,
-    /// Put away by a choice: its last picture, fading out over --dur as the
-    /// page's `morph` fades the picture it took with the palette in it.
+    /// Put away by a choice: its last picture, fading out over `DUR`, the
+    /// palette in it.
     leaving: Vec<ClippedShape>,
-    /// `.palette-inner` as last drawn, for the tour.
+    /// Its box as last drawn, for the tour.
     pub rect: Option<Rect>,
 }
 
@@ -82,7 +82,7 @@ impl PaletteState {
         self.gone = None;
     }
 
-    /// `closePalette`: folded back into the search island, or, once a
+    /// Folded back into the search island, or, once a
     /// choice is made, gone at once; the scrim fades out either way.
     pub fn close(&mut self, now: f64, fold: bool) {
         self.open = false;
@@ -96,7 +96,7 @@ impl PaletteState {
     }
 
     /// Whether the bar leaves the search island to the palette
-    /// (`.pop-open`): while it is open and while it folds back.
+    /// : while it is open and while it folds back.
     /// Read at `now`, the time of the frame: the bar is drawn before the
     /// palette, which on the frame its fold ends draws no island, so the
     /// bar has to know that it ends then — or the island blinks out.
@@ -253,17 +253,17 @@ impl PaletteState {
         }
 
         let mut painter = ui.ctx().layer_painter(layer);
-        // `.palette`: the scrim fading in over --dur, and the box 14 vh down.
+        // The scrim fading in over `DUR`, and the box 14 vh down.
         if self.open {
             painter.rect_filled(full, 0.0, kit::scrim(p).gamma_multiply(kit::progress(ui, now, self.since, 0.0, kit::DUR, kit::ease)));
         }
         let start = ui.ctx().graphics(|g| g.get(layer).map_or(0, |l| l.next_idx().0));
 
-        // `fitToKinds`: as wide as the row of kinds needs, 560 at least.
+        // As wide as the row of kinds needs, 560 at least.
         let seg_font = sans(12.0, 500);
         let measure = painter.clone();
         let tw = |t: &str, f: &egui::FontId| measure.layout_no_wrap(t.to_string(), f.clone(), p.text).size().x;
-        // `.palette-sigil`: 14 px at least, border included, as Chrome lays it out.
+        // 14 px at least, border included.
         let sigil_w = |s: &str| (3.0 + tw(s, &mono(11.0, 400)) + 3.0).max(14.5);
         let mut seg_widths = vec![7.0 + tw(tr("All", "Tout"), &seg_font) + 7.0];
         seg_widths.extend(KINDS.iter().map(|k| 7.0 + sigil_w(k.1) + 4.0 + tw(said(k.2), &seg_font) + 7.0));
@@ -292,7 +292,7 @@ impl PaletteState {
         let mut child = ui.new_child(egui::UiBuilder::new().layer_id(layer).max_rect(inner));
         // Out of the search island and back into it, the box carrying the
         // shape and the two pictures trading places in it, each pinned to
-        // its top left; without an island, `.palette-inner`'s own `rise`.
+        // its top left; without an island, its own rise.
         let ctx = ui.ctx().clone();
         let pic = match (t, self.from) {
             (Some((opening, t)), Some(from)) => {
@@ -336,7 +336,7 @@ impl PaletteState {
         kit::lift_lg(&painter, p, inner);
         painter.rect(inner, kit::RADIUS_LG, p.bg_elevated, Stroke::new(1.0, p.border_strong), egui::StrokeKind::Inside);
 
-        // `.palette-input`.
+        // The field.
         let field = Rect::from_min_size(inner.min + vec2(1.0, 1.0), vec2(w - 2.0, 42.0));
         // Its border-bottom is the field's last pixel row, inside its 42 px.
         painter.hline(inner.x_range(), field.bottom() - 0.5, Stroke::new(1.0, p.border));
@@ -362,7 +362,7 @@ impl PaletteState {
             self.focus = false;
         }
 
-        // `.palette-kinds`: Tout, then each kind with its sigil.
+        // Tout, then each kind with its sigil.
         // Stretched to the box, 12 px in from each side.
         let seg = Rect::from_min_size(pos2(inner.left() + 12.0, field.bottom() + 8.0), vec2(w - 26.0, 28.0));
         painter.rect(seg, kit::RADIUS, p.bg_elevated, Stroke::new(1.0, p.border), egui::StrokeKind::Inside);
@@ -372,7 +372,7 @@ impl PaletteState {
             let this = if k == 0 { None } else { Some(KINDS[k - 1].0) };
             let on = this == kind;
             let b = child.interact(r, ui.scope_id().with(("palette-kind", k)), Sense::click());
-            // `.seg-btn`: its hover over --dur.
+            // Its hover over `DUR`.
             let h = kit::hover(ui, &b);
             let (fill, color) = if on { (p.accent_soft, p.accent) } else { (p.bg_hover.gamma_multiply(h), kit::mix(p.text_dim, p.text, h)) };
             painter.rect_filled(r, kit::RADIUS - 3.0, fill);
@@ -392,7 +392,7 @@ impl PaletteState {
             x += bw + 2.0;
         }
 
-        // `.palette-list`.
+        // The list.
         let list = Rect::from_min_max(pos2(inner.left() + 1.0, seg.bottom() + 3.0), pos2(inner.right() - 1.0, inner.bottom() - 1.0 - foot_h));
         let clip = painter.with_clip_rect(list);
         if let Some(n) = &notice {
@@ -442,7 +442,7 @@ impl PaletteState {
             y += row_h(e.kind);
         }
 
-        // `.palette-foot`: the pinned line, ⇧ Enter.
+        // The pinned line, ⇧ Enter.
         if let Some(e) = &pinned {
             let fr = Rect::from_min_max(pos2(inner.left() + 1.0, inner.bottom() - 1.0 - foot_h + 1.0), inner.max - vec2(1.0, 1.0));
             painter.hline(inner.x_range(), fr.top() - 1.0, Stroke::new(1.0, p.border));
@@ -488,7 +488,7 @@ fn marked(painter: &egui::Painter, text: &str, span: Option<(usize, usize)>, (fo
     painter.layout_job(job)
 }
 
-/// `.kbd-hint`, right-aligned on `right_mid`; answers its width.
+/// A key hint, right-aligned on `right_mid`; answers its width.
 fn kbd(painter: &egui::Painter, p: &Colors, right_mid: egui::Pos2, text: &str) -> f32 {
     let g = painter.layout_no_wrap(text.to_string(), sans(11.0, 400), p.text_faint);
     let w = (g.size().x + 8.0 + 2.0).max(16.0);
@@ -498,19 +498,19 @@ fn kbd(painter: &egui::Painter, p: &Colors, right_mid: egui::Pos2, text: &str) -
     w
 }
 
-/// `filterNodes`'s test: a match that is not letters scattered about.
+/// The palette's test: a match that is not letters scattered about.
 pub fn answers(text: &str, q: &str) -> bool {
     let m = fuzzy::matches(text, q);
     m.score > 0.0 && m.tier != Some(Tier::Scattered)
 }
 
-/// `.palette-group` after the first: 9 + 3 px of padding around its line,
-/// 29.94 px in Chrome.
+/// A group after the first: 9 + 3 px of padding around its line,
+/// 29.94 px in all.
 const GROUP_H: f32 = 29.94;
 
-/// `.palette-list li`: 7 px of padding above and below a line, which a
-/// command's label (Inter at --fs-sm) makes 32.84 px high in Chrome and a
-/// name (JetBrains Mono at --fs-xs) 32.39 px.
+/// 7 px of padding above and below a line, which a
+/// command's label (Inter at 13 px) makes 32.84 px high and a
+/// name (JetBrains Mono at 12 px) 32.39 px.
 fn row_h(kind: &str) -> f32 {
     if kind == "command" { 32.84 } else { 32.39 }
 }

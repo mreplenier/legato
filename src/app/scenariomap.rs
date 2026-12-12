@@ -1,4 +1,4 @@
-//! The scenario map, as scenarios.js's `renderMap` draws it in the list's
+//! The scenario map in the list's
 //! place: what sets off what between the scenarios — a step that runs
 //! another, a dataset one builds and another watches. Laid out in dss by the
 //! flow's layered layout; drawn here at the coordinates it came with, shrunk
@@ -13,7 +13,7 @@ use super::scenarios::paint;
 use super::theme::{Palette, sans};
 use crate::dss::scenariomap::{MapNode, ScenarioMap};
 
-/// `line-height: 1.45` at `--fs-xs`.
+/// `line-height: 1.45` at 12 px.
 const LINE: f32 = 12.0 * 1.45;
 /// The SVG's own margin around the layout.
 const PAD: f32 = 16.0;
@@ -26,10 +26,10 @@ pub enum Click {
 
 #[derive(Default)]
 pub struct Map {
-    /// The node picked, kept across a reload as the page keeps it.
+    /// The node picked, kept across a reload.
     pub picked: Option<String>,
     scroll: Vec2,
-    /// Picked since the last frame: bring it into view (`scrollIntoView`).
+    /// Picked since the last frame: bring it into view.
     reveal: bool,
 }
 
@@ -39,7 +39,7 @@ impl Map {
         self.picked = id;
     }
 
-    /// The whole of `.scen-map` from `top`, in `w`, with `room` to fill at
+    /// The whole map from `top`, in `w`, with `room` to fill at
     /// most: the box gives first, down to 160 px. Answers its height.
     #[allow(clippy::too_many_arguments)]
     pub fn ui(&mut self, ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, m: &ScenarioMap, x: f32, top: f32, w: f32, room: f32) -> (f32, Option<Click>) {
@@ -81,7 +81,7 @@ impl Map {
         };
 
         if m.nodes.is_empty() {
-            // `.diff-empty`, a paragraph with its 12 px above and below.
+            // Nothing to show: a paragraph with its 12 px above and below.
             let mut y = top + 12.0;
             y += paint(painter, pos2(x, y), w, &[(tr("No scenario runs or triggers another here.", "Aucun scénario n'en lance un autre ni n'en déclenche un autre ici.").into(), sans(12.0, 400), p.text_faint)], 18.0);
             y += 12.0 + 8.0;
@@ -89,7 +89,7 @@ impl Map {
             return (y - top, None);
         }
 
-        // `.scen-map-legend`: a key per kind of line.
+        // A key per kind of line.
         let mut lx = x + 4.0;
         let mid = top + LINE / 2.0;
         for (word, color, dashed) in [(tr("runs", "lance"), p.accent, false), (tr("builds / triggers", "construit / déclenche"), p.text_faint, false), (tr("off", "éteint"), p.text_faint, true)] {
@@ -105,7 +105,7 @@ impl Map {
             lx += 18.0 + 6.0 + gw + 14.0;
         }
 
-        // `.scen-map-scroll`: the drawing, its border, the window's ground.
+        // The drawing, its border, the window's ground.
         let (ww, hh) = (m.width as f32 + PAD * 2.0, m.height as f32 + PAD * 2.0);
         let k = (w / ww).clamp(0.9, 1.0);
         let notes_g = notes_h(&painter.with_clip_rect(Rect::NOTHING), 0.0);
@@ -140,7 +140,7 @@ impl Map {
         let svg = painter.with_clip_rect(inner);
         let to = |q: Pos2| origin + q.to_vec2();
 
-        // `.picking`: what is not lit stays, at 0.18.
+        // What is not lit stays, at 0.18.
         let lit: Option<Vec<&str>> = picked.map(|n| std::iter::once(n.id.as_str()).chain(n.up.iter().map(String::as_str)).chain(n.down.iter().map(String::as_str)).collect());
         let on = |id: &str| lit.as_ref().is_none_or(|l| l.contains(&id));
 
@@ -155,7 +155,7 @@ impl Map {
             } else {
                 svg.add(egui::Shape::line(line, stroke));
             }
-            // `#scen-map-arrow`: 7 px for an 8-unit box, in stroke widths,
+            // 7 px for an 8-unit box, in stroke widths,
             // its tip one unit past the end, along the last tangent.
             if let [.., a, b] = pts[..] {
                 let dir = if b.x >= (a.x + b.x) / 2.0 { 1.0 } else { -1.0 };
@@ -222,7 +222,7 @@ impl Map {
     }
 }
 
-/// `pathOf`: the layout's polyline as the flow's kind of curve, horizontal
+/// The layout's polyline as the flow's kind of curve, horizontal
 /// tangents at each bend, flattened for the painter.
 fn curve(p: &[Pos2]) -> Vec<Pos2> {
     let mut out = p.first().copied().into_iter().collect::<Vec<_>>();
@@ -235,7 +235,7 @@ fn curve(p: &[Pos2]) -> Vec<Pos2> {
     out
 }
 
-/// SVG's `<text>`: placed by its baseline, `text-anchor: end` when `right`.
+/// A text placed by its baseline, ending there when `right`.
 fn baseline(painter: &egui::Painter, at: Pos2, text: &str, font: FontId, color: Color32, right: bool) {
     if text.is_empty() {
         return;

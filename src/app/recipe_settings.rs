@@ -1,5 +1,5 @@
-//! The recipe's settings, in the editor's place for the code (editor.js's
-//! `showSettings`): the name, which has its own button because a rename is
+//! The recipe's settings, in the editor's place for the code:
+//! the name, which has its own button because a rename is
 //! not a save, then the description and the tags, saved together by the
 //! footer's "Save" on the definition as DSS returns it.
 
@@ -26,7 +26,7 @@ impl Settings {
         Settings { name: r.name.clone(), desc: r.short_desc.clone(), tags: r.tags.join(", "), held: (r.short_desc.clone(), r.tags.clone()), editable: r.settings_editable, desc_h: 46.0 }
     }
 
-    /// `readTags`: comma separated, blanks dropped.
+    /// Comma separated, blanks dropped.
     pub fn tags(&self) -> Vec<String> {
         form::split_tags(&self.tags)
     }
@@ -51,7 +51,7 @@ impl Settings {
     /// "Rename" or Enter in the name asks for it.
     pub fn ui(&mut self, ui: &mut egui::Ui, p: &Palette, area: Rect, current: &str) -> Option<String> {
         let painter = ui.painter_at(area);
-        // `.editor-settings.ds-body`: over the code, 4 px then 14 in.
+        // Over the code, 4 px then 14 in.
         painter.rect_filled(area, 0.0, p.bg_panel);
         let x = area.left() + 14.0;
         let w = area.width() - 28.0;

@@ -1,5 +1,5 @@
-//! The list of every shortcut, as shortcuts.js and app.css's `.shortcuts`
-//! have it: a modal over the window, opened by the dock's « ? », the palette
+//! The list of every shortcut:
+//! a modal over the window, opened by the dock's « ? », the palette
 //! and Ctrl+Shift+?. Static on purpose: a shortcut is a fact about the key
 //! handlers, not about the instance.
 
@@ -152,7 +152,7 @@ pub(crate) fn key(k: &str) -> &str {
     }
 }
 
-/// `cell`: the keys of a row, `None` between two chords (the `.sep`). A
+/// `cell`: the keys of a row, `None` between two chords (the separator). A
 /// lone "/" is the key itself; a run of single characters separated by
 /// spaces is a set of keys, each its own.
 fn cell(keys: &str) -> Vec<Option<&str>> {
@@ -171,7 +171,7 @@ fn cell(keys: &str) -> Vec<Option<&str>> {
     out
 }
 
-/// `--fs-sm` at the body's 1.45, and the `dt`'s 176 px.
+/// 13 px at the body's 1.45, and the `dt`'s 176 px.
 const LINE: f32 = 13.0 * 1.45;
 const DT: f32 = 176.0;
 
@@ -184,7 +184,6 @@ pub struct Shortcuts {
 }
 
 impl Shortcuts {
-    /// `toggleShortcuts`.
     pub fn toggle(&mut self, now: f64) {
         self.open = !self.open;
         self.since = now;
@@ -199,14 +198,14 @@ impl Shortcuts {
         let now = ui.input(|i| i.time);
         let layer = egui::LayerId::new(egui::Order::Foreground, ui.scope_id().with("shortcuts"));
         let mut painter = ui.ctx().layer_painter(layer);
-        // `.palette`: the scrim fading in over --dur; `.palette-inner`'s
-        // `rise` over --dur-morph, out of its blur.
+        // The scrim fading in over `DUR`; the card's
+        // rise over `DUR_MORPH`, out of its blur.
         painter.rect_filled(full, 0.0, kit::scrim(p).gamma_multiply(kit::progress(ui, now, self.since, 0.0, kit::DUR, kit::ease)));
         let rise = kit::progress(ui, now, self.since, 0.0, kit::DUR_MORPH, kit::ease_morph);
         let pic = motion::painted(ui.ctx(), layer, Look { opacity: rise, blur: motion::into(rise), ..motion::STILL }, full);
         painter.multiply_opacity(pic.fade());
 
-        // `.shortcuts-body`: `columns: 2 300px`, 28 apart, in 6 16 16.
+        // `columns: 2 300px`, 28 apart, in 6 16 16.
         let w = 900f32.min(full.width() - 32.0);
         let inner_w = w - 2.0 - 32.0;
         let cols = if inner_w >= 2.0 * 300.0 + 28.0 { 2 } else { 1 };
@@ -283,7 +282,7 @@ impl Shortcuts {
         kit::lift_lg(&painter, p, inner);
         painter.rect(inner, kit::RADIUS_LG, p.bg_elevated, Stroke::new(1.0, p.border_strong), egui::StrokeKind::Inside);
 
-        // `.shortcuts-head`: the title, and « Guided tour » in the corner.
+        // The title, and « Guided tour » in the corner.
         let head = Rect::from_min_size(inner.min + vec2(1.0, 1.0), vec2(w - 2.0, head_h - 1.0));
         painter.hline(inner.x_range(), head.bottom() + 0.5, Stroke::new(1.0, p.border));
         painter.text(pos2(head.left() + 16.0, head.center().y), Align2::LEFT_CENTER, tr("Keyboard shortcuts", "Raccourcis clavier"), sans(13.0, 500), p.text);
@@ -324,7 +323,7 @@ impl Shortcuts {
                 for (k, kx, ky, kw) in keys {
                     let r = Rect::from_min_size(pos2(x + kx, y + 0.8 + ky), vec2(kw, 18.0));
                     match k {
-                        // `kbd`: bordered, on --bg-panel, 3 px round.
+                        // `kbd`: bordered, on the panel's ground, 3 px round.
                         Some(k) => {
                             bp.rect(r, 3.0, p.bg_panel, Stroke::new(1.0, p.border), egui::StrokeKind::Inside);
                             bp.text(r.center(), Align2::CENTER_CENTER, k, kbd_font.clone(), p.text_dim);

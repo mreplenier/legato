@@ -196,8 +196,8 @@ fn lane_name(groups: &[ZoneGroup], zones: &[usize]) -> String {
     name
 }
 
-// What flow.js's _drawLanes writes, in screen pixels; a change to LANE there
-// belongs here.
+// What the canvas writes a lane's header in, in screen pixels
+// (`app::canvas::LANE_FONT`); a change there belongs here.
 const LANE_FONT: f64 = 11.0;
 const LANE_TRACK: f64 = 0.06;
 const LANE_MARKER: f64 = 6.0 + 8.0;

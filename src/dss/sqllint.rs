@@ -4,7 +4,7 @@
 //! on the raw text: a JOIN inside a string or a comment is not a join, and the
 //! ON of a subquery is not the ON of the join beside it. It does not parse. Each
 //! rule is a reading, says so, and points at the words it read — a range of the
-//! text, so that the page can underline it. What it cannot decide it stays
+//! text, so that the editor can underline it. What it cannot decide it stays
 //! quiet about: a rule that guessed would be believed.
 
 use crate::i18n::tr;
@@ -34,9 +34,8 @@ pub enum LintContext {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct LintNote {
     pub line: usize,
-    /// The words, in UTF-16 units of the text that was read: the page indexes
-    /// its strings that way, and a byte offset would drift from the first
-    /// accented comment on.
+    /// The words, in UTF-16 units of the text that was read, as the goldens
+    /// recorded from Go have them; the editor turns them into its own.
     pub from: usize,
     pub to: usize,
     pub rule: String,
@@ -121,7 +120,7 @@ fn lint_statements(s: &str) -> Vec<Vec<LintTok>> {
     out
 }
 
-/// Turns byte offsets into what the page wants: lines, and UTF-16 units.
+/// Turns byte offsets into what a note says: lines, and UTF-16 units.
 pub(crate) struct LintText<'a> {
     pub s: &'a str,
     line_starts: Vec<usize>,

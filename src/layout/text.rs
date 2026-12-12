@@ -87,8 +87,7 @@ fn recipe_name(t: &str) -> Option<&'static str> {
 }
 
 /// What a recipe's pill says: its operation, spelt the way you would say it,
-/// or its name when the instance did not say. recipeLabel in flow.js is the
-/// same rule and the same table.
+/// or its name when the instance did not say.
 pub fn recipe_label(n: &Node) -> String {
     if n.sub_type.is_empty() {
         return if n.name.is_empty() { n.id.clone() } else { n.name.clone() };

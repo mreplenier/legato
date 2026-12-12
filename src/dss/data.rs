@@ -55,7 +55,7 @@ pub struct SampleColumn {
     #[serde(rename = "type", skip_serializing_if = "String::is_empty")]
     pub r#type: String,
     /// Aligns the column right. Decided here from the declared type, so that
-    /// the page does not have to know DSS's type names.
+    /// the panel does not have to know DSS's type names.
     #[serde(skip_serializing_if = "is_false")]
     pub numeric: bool,
 }

@@ -1,4 +1,4 @@
-//! The landing screen, as home.js and app.css's `.home` have it: the mark (a
+//! The home screen: the mark (a
 //! small flow lighting its lineages in turn) over a dotted ground, the
 //! greeting and what the instance holds, the search, the invitation to the
 //! tour, the projects last opened, and every project in rows.
@@ -20,7 +20,7 @@ use crate::ui::listing::ProjectsResponse;
 pub(crate) struct Home {
     pub instance: String,
     list: Task<Result<ProjectsResponse, String>>,
-    /// What the last listing said, for the page to show before this one.
+    /// What the last listing said, to show before this one.
     seen: Seen,
     /// When the listing came in after the screen had waited for it
     /// (`fill`), and whether the greeting changed then.
@@ -32,8 +32,8 @@ pub(crate) struct Home {
     by_modified: bool,
     /// When the screen was shown: `home-in`'s clock.
     shown_at: f64,
-    /// The screen left, as it was last painted: `.home` fades in over it,
-    /// its ground with it, as the page lays it over the flow.
+    /// The screen left, as it was last painted: the home screen fades in
+    /// over it, its ground with it.
     pub under: Vec<egui::epaint::ClippedShape>,
     mark: Mark,
     /// Where the mark and its dotted ground were last drawn, and at what
@@ -59,7 +59,7 @@ fn seen_pref(instance: &str) -> String {
     format!("legato.home.seen.{}", if instance.is_empty() { "?" } else { instance })
 }
 
-/// The prefs home.js keeps.
+/// The prefs the home screen keeps.
 const SORT_PREF: &str = "legato.home.sort";
 const MAX_RECENT: usize = 6;
 const RECENT_TILES: usize = 3;
@@ -90,7 +90,7 @@ pub fn remember(server: &Server, instance: &str, key: &str) {
 
 impl Home {
     /// `list` is a read of the listing already under way, if there is one:
-    /// the page reads it alongside the first flow, so that coming home
+    /// the window reads it alongside the first flow, so that coming home
     /// finds it there.
     pub fn new(server: &Server, ctx: &egui::Context, instance: &str, list: Option<Task<Result<ProjectsResponse, String>>>) -> Home {
         let instance = match server.client(instance) {
@@ -141,14 +141,14 @@ impl Home {
         }
         ui.painter().rect_filled(full, 0.0, if self.under.is_empty() { p.bg } else { p.bg.gamma_multiply(shown) });
         let mut go = Go::Stay;
-        // `.home`: under the top bar and scrolling beneath it.
+        // Under the top bar and scrolling beneath it.
         let area = Rect::from_min_max(pos2(full.left(), full.top() + kit::TOPBAR_H), full.max);
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(area));
         egui::ScrollArea::vertical().auto_shrink(false).show(&mut child, |ui| {
             let pic = motion::begin(ui, motion::Look { opacity: shown, shift: vec2(0.0, 4.0 * (1.0 - shown)), ..motion::STILL });
             let top = ui.max_rect().top();
             let width = ui.max_rect().width();
-            // `.home-inner`: 944 at most, 32 of padding, 5vh at the top.
+            // 944 at most, 32 of padding, 5vh at the top.
             let inner_w = width.min(944.0) - 64.0;
             let left = ui.max_rect().left() + (width - inner_w) / 2.0;
             let home_top = (full.height() * 0.05).clamp(28.0, 80.0);
@@ -192,7 +192,7 @@ impl Home {
         }
     }
 
-    /// `renderHead`'s title: the greeting, or the last listing's while
+    /// The head's title: the greeting, or the last listing's while
     /// this one is on its way.
     fn title(&mut self) -> String {
         match self.projects().map(greeting) {
@@ -206,8 +206,8 @@ impl Home {
         if self.seen.greet.is_empty() { tr("Projects", "Projets").into() } else { self.seen.greet.clone() }
     }
 
-    /// `keepSeen`: the greeting and the recent projects' names, written as
-    /// home.js writes them, so that the page and the window agree.
+    /// The greeting and the recent projects' names, kept for
+    /// the next opening.
     fn keep_seen(&mut self, server: &Server) {
         let Some(r) = self.projects().cloned() else { return };
         let js = |s: &str| serde_json::to_string(s).unwrap_or_default();
@@ -225,7 +225,7 @@ impl Home {
         }
     }
 
-    /// `.home-hero`: the mark on its dotted ground, the greeting, and what the
+    /// The mark on its dotted ground, the greeting, and what the
     /// instance holds.
     #[allow(clippy::too_many_arguments)]
     fn hero(&mut self, ui: &mut egui::Ui, p: &Palette, left: f32, w: f32, y: f32, window_w: f32, fill: f32) -> f32 {
@@ -237,7 +237,7 @@ impl Home {
         let mark = Rect::from_min_size(pos2(cx - mark_w / 2.0, y + 9.0), vec2(mark_w, mark_h));
         let title_y = mark.bottom() + 9.0 + 10.0;
         let sub_y = title_y + 39.0 + 10.0;
-        // `.home-hero::before`: dots every 24 px, fading out from the middle.
+        // Dots every 24 px, fading out from the middle.
         let ground = Rect::from_min_max(pos2(cx - (window_w - 32.0).min(1600.0) / 2.0, y - (y - ui.max_rect().top())), pos2(cx + (window_w - 32.0).min(1600.0) / 2.0, sub_y + 20.0 + 24.0));
         dotted_ground(&painter, p, ground);
         self.mark(ui, p, mark, scale);
@@ -259,7 +259,7 @@ impl Home {
         sub_y + 20.0
     }
 
-    /// `renderHead`'s second line: how many projects, on which instance, and
+    /// The head's second line: how many projects, on which instance, and
     /// how many changed this week.
     fn subtitle(&self, painter: &egui::Painter, p: &Palette, cx: f32, mid: f32, projects: &[Project]) {
         let font = sans(14.0, 400);
@@ -284,7 +284,7 @@ impl Home {
         let mut x = cx - total / 2.0;
         painter.text(pos2(x, mid), Align2::LEFT_CENTER, &before, font.clone(), p.text_dim);
         x += w(&before, &font);
-        // `.home-instance`: the name as a token.
+        // The name as a token.
         let chip = Rect::from_min_size(pos2(x, mid - 9.0), vec2(chip_w, 18.0));
         painter.rect(chip, kit::RADIUS_SM, p.bg_elevated, Stroke::new(1.0, p.border), egui::StrokeKind::Inside);
         painter.text(chip.center(), Align2::CENTER_CENTER, &self.instance, chip_font, p.text);
@@ -297,7 +297,7 @@ impl Home {
         }
     }
 
-    /// `.home-search`: 46 px, the arrows and Enter as keys on the right.
+    /// 46 px, the arrows and Enter as keys on the right.
     fn search_field(&mut self, ui: &mut egui::Ui, p: &Palette, left: f32, w: f32, y: f32) -> f32 {
         let sw = w.min(680.0);
         let r = Rect::from_min_size(pos2(left + (w - sw) / 2.0, y), vec2(sw, 46.0));
@@ -306,7 +306,7 @@ impl Home {
         // Focused on arrival, as `show` does: with no transition.
         let focused = ui.memory(|m| m.has_focus(id) || m.focused().is_none());
         let painter = ui.painter().clone();
-        // `:focus` comes in over --dur.
+        // Focus comes in over `DUR`.
         let f = kit::fade(ui, id.with("focus"), focused);
         painter.rect(r, kit::RADIUS + 3.0, kit::mix(p.bg_panel, p.bg_elevated, f), Stroke::new(1.0, kit::mix(p.border, p.border_strong, f)), egui::StrokeKind::Inside);
         Icon::Search.paint(ui, pos2(r.left() + 15.0 + 6.5, r.center().y), p.text_faint);
@@ -360,7 +360,6 @@ impl Home {
         faded.multiply_opacity(fill);
         let mut y = y;
 
-        // `renderRecents`.
         let keys = recents(server, &self.instance);
         let recent: Vec<Project> = match &r {
             None => keys
@@ -393,7 +392,6 @@ impl Home {
             y += (80.0 + 12.0) * recent.len().div_ceil(cols) as f32 - 12.0;
         }
 
-        // `renderProjects`.
         y += 44.0;
         let q = self.search.trim().to_lowercase();
         let all = r.as_ref().map_or(&[][..], |r| &r.projects[..]);
@@ -422,7 +420,7 @@ impl Home {
             let _ = server.prefs.set(SORT_PREF, Some(if self.by_modified { "modified" } else { "name" }.into()));
         }
         y += 30.0 + 12.0;
-        // `.home-list` before the listing: its border, and nothing in it.
+        // The list before the listing: its border, and nothing in it.
         if r.is_none() {
             painter.rect(Rect::from_min_size(pos2(left, y), vec2(w, 2.0)), kit::RADIUS + 3.0, p.bg_panel, Stroke::new(1.0, p.border), egui::StrokeKind::Inside);
             return (y + 2.0, open);
@@ -495,7 +493,7 @@ fn paint_mark(ui: &mut egui::Ui, p: &Palette, m: &mut Mark, shown_at: f64, r: Re
         let x1 = i as f32 * COL + CARD_W;
         let x2 = (i + 1) as f32 * COL;
         let mx = (x1 + x2) / 2.0;
-        // `.home-mark * { animation: none }` under reduced motion.
+        // The mark still under reduced motion.
         let shown = if kit::still() { 1.0 } else { kit::progress(ui, now, shown_at, (i + 1) as f32 * 0.09 - 0.04, 0.3, kit::ease) };
         for &(a, b) in pairs.iter() {
             let (line, lit, draw) = m.links[k];
@@ -548,13 +546,13 @@ fn paint_mark(ui: &mut egui::Ui, p: &Palette, m: &mut Mark, shown_at: f64, r: Re
     }
 }
 
-/// What a flow being read shows, where the page turns a wheel: the home
+/// What a flow being read shows: the home
 /// screen's mark in the middle, drawing itself in and then lighting lineage
-/// after lineage at the canvas's pace, over the page's « Loading X… ».
+/// after lineage at the canvas's pace, over « Loading X… ».
 /// Opened from the home screen, the mark goes on as it was: once the rest
-/// has faded out it glides to the middle on --ease-morph. A flow read in
-/// less than `LOADER_DELAY_S` never shows the loader; it leaves over --dur,
-/// as the page's overlay does, the mark opening out a little as it goes.
+/// has faded out it glides to the middle on the morph's spring. A flow read in
+/// less than `LOADER_DELAY_S` never shows the loader; it leaves over `DUR`,
+/// the mark opening out a little as it goes.
 pub struct Loader {
     mark: Mark,
     /// When the mark came in (its `hm-pop`), and when the title (and, from
@@ -575,7 +573,7 @@ const LOADER_SCALE: f32 = 0.8;
 /// How much bigger it is when it has left.
 const LOADER_OUT: f32 = 0.06;
 
-/// `.overlay-title`: --fs-md at 550, -0.012em.
+/// 14 px at 550, -0.012em.
 const LOADER_TITLE: f32 = 14.0;
 
 impl Loader {
@@ -585,7 +583,7 @@ impl Loader {
     }
 
     /// Paints it in `area`, saying `title`, while `done` is false and
-    /// --dur after; false once it has left.
+    /// `DUR` after; false once it has left.
     pub fn ui(&mut self, ui: &mut egui::Ui, p: &Palette, area: Rect, title: &str, done: bool) -> bool {
         let now = ui.input(|i| i.time);
         if done && self.gone.is_none() {
@@ -630,7 +628,7 @@ impl Loader {
     }
 }
 
-/// home.js's MARK: per layer, the kind and the length of each card's name.
+/// The mark: per layer, the kind and the length of each card's name.
 const MARK: [(&str, &[f32]); 7] = [
     ("dataset", &[0.7, 0.5, 0.62]),
     ("recipe", &[0.45, 0.55]),
@@ -670,7 +668,7 @@ struct Pace {
     draw: f64,
 }
 
-/// home.js's: flow.js's wave slowed down two and a half times.
+/// The flow's wave slowed down two and a half times.
 const HOME_PACE: Pace = Pace { first: 1.6, hold: 4.2, rest: 1.1, hop: 0.16 * 2.5, draw: 0.4 * 2.5 };
 
 /// While a flow is read: the wave's own pace, from the moment the cards are
@@ -682,7 +680,7 @@ fn mark_y(layer: usize, row: usize) -> f32 {
     (tall - (MARK[layer].1.len() - 1) as f32 * ROW - CARD_H) / 2.0 + row as f32 * ROW
 }
 
-/// `--hm-fade`: what a card or a line takes to light, step back or let go.
+/// What a card or a line of the mark takes to light, step back or let go.
 const HM_FADE_S: f64 = 0.7;
 
 /// Every card of the mark, layer after layer.
@@ -690,7 +688,7 @@ fn cards() -> impl Iterator<Item = (usize, usize)> {
     (0..MARK.len()).flat_map(|l| (0..MARK[l].1.len()).map(move |j| (l, j)))
 }
 
-/// A `transition` over --hm-fade on --hm-ease: from wherever the value is
+/// A transition over `HM_FADE_S` on `hm_ease`: from wherever the value is
 /// when its target changes, `delay` later.
 #[derive(Clone, Copy)]
 struct Fade {
@@ -699,7 +697,7 @@ struct Fade {
     at: f64,
 }
 
-/// --hm-fade, or the 1 ms every transition takes under reduced motion.
+/// `HM_FADE_S`, or the 1 ms every transition takes under reduced motion.
 fn hm_fade() -> f64 {
     if kit::still() { 0.001 } else { HM_FADE_S }
 }
@@ -732,7 +730,7 @@ enum Next {
     Clear,
 }
 
-/// The mark as home.js's `mark()` keeps it, in classes and timers.
+/// The mark's state, in classes and timers.
 struct Mark {
     pace: Pace,
     /// The card whose lineage is on screen, and when it was lit.
@@ -808,7 +806,7 @@ impl Mark {
         for ((line, lit, draw), (i, a, b)) in self.links.iter_mut().zip(ids) {
             *draw = l.edge(i, a, b);
             line.set(if draw.is_some() { 1.0 } else { 0.22 }, now, 0.0);
-            // `.hm-lit.on` has no transition on the way in.
+            // A lit card has no transition on the way in.
             if draw.is_some() {
                 *lit = Fade::still(1.0);
             } else {
@@ -839,7 +837,7 @@ impl Mark {
         if fading { None } else { Some(self.next.map_or(f64::INFINITY, |(at, _)| at)) }
     }
 
-    /// `clear`: everything goes back over --hm-fade, the routes fading out
+    /// `clear`: everything goes back over `HM_FADE_S`, the routes fading out
     /// as they are.
     fn clear(&mut self, now: f64) {
         self.shown = None;
@@ -938,7 +936,7 @@ fn cut(pts: &[Pos2], t: f32, back: bool) -> Vec<Pos2> {
     out
 }
 
-/// `--hm-ease`, which is also flow.js's WAVE_EASE.
+/// The mark's ease, which is also the wave's.
 fn hm_ease(t: f32) -> f32 {
     kit::bezier(0.3, 0.7, 0.3, 1.0, t)
 }
@@ -972,7 +970,7 @@ fn dotted_ground(painter: &egui::Painter, p: &Palette, r: Rect) {
     }
 }
 
-/// `.home-section-head`: the title, 30 px high. Answers where its count
+/// The title, 30 px high. Answers where its count
 /// goes, 8 px after it.
 fn section_head(painter: &egui::Painter, p: &Palette, left: f32, y: f32, title: &str) -> f32 {
     let font = sans(14.0, 600);
@@ -981,7 +979,7 @@ fn section_head(painter: &egui::Painter, p: &Palette, left: f32, y: f32, title: 
     left + tw + 8.0
 }
 
-/// `.home-tour`: the invitation, until it is answered.
+/// The invitation, until it is answered.
 /// Answers where it ends, and « Take the tour » pressed.
 fn tour_invite(ui: &mut egui::Ui, server: &Server, p: &Palette, left: f32, w: f32, y: f32) -> (f32, bool) {
     let painter = ui.painter().clone();
@@ -1002,7 +1000,7 @@ fn tour_invite(ui: &mut egui::Ui, server: &Server, p: &Palette, left: f32, w: f3
     let go = Rect::from_min_size(pos2(r.right() - 14.0 - go_w, r.center().y - 13.5), vec2(go_w, 27.0));
     let later_w = width(later_label);
     let later = Rect::from_min_size(pos2(go.left() - 8.0 - later_w, go.top()), vec2(later_w, 27.0));
-    // `.btn`'s hover comes in over --dur.
+    // A button's hover comes in over `DUR`.
     let id = ui.scope_id().with("tour-later");
     let lr = ui.interact(later, id, Sense::click());
     let h = kit::fade(ui, id, lr.hovered());
@@ -1049,8 +1047,8 @@ fn owner(painter: &egui::Painter, p: &Palette, left_mid: Pos2, size: f32, font_s
     painter.text(left_mid + vec2(size + 8.0, 0.0), Align2::LEFT_CENTER, text, font, if mine { p.text_faint } else { p.text_dim });
 }
 
-/// `.home-tile`: a project last opened, its foot painted by `foot_painter` (which
-/// fades in with the listing), its hover coming in over --dur.
+/// A project last opened, its foot painted by `foot_painter` (which
+/// fades in with the listing), its hover coming in over `DUR`.
 #[allow(clippy::too_many_arguments)]
 fn tile(ui: &mut egui::Ui, painter: &egui::Painter, foot_painter: &egui::Painter, p: &Palette, r: Rect, pr: &Project, me: &str) -> bool {
     let id = ui.scope_id().with(("tile", &pr.key));
@@ -1071,10 +1069,10 @@ fn tile(ui: &mut egui::Ui, painter: &egui::Painter, foot_painter: &egui::Painter
     resp.clicked()
 }
 
-/// `.home-row`: name, owner, when, in a grid of 1fr 200 84.
+/// Name, owner, when, in a grid of 1fr 200 84.
 #[allow(clippy::too_many_arguments)]
 fn row(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, r: Rect, pr: &Project, me: &str, q: &str, active: bool) -> bool {
-    // The background goes to the hover's, or the cursor's, over --dur; the
+    // The background goes to the hover's, or the cursor's, over `DUR`; the
     // cursor's bar (a box-shadow) comes at once.
     let id = ui.scope_id().with(("row", &pr.key));
     let resp = ui.interact(r, id, Sense::click());
@@ -1117,7 +1115,7 @@ pub(crate) fn read(server: &Server, ctx: &egui::Context, instance: &str) -> Task
     Task::spawn(ctx, async move { server.projects(&instance).await.map_err(|e| format!("{e:#}")) })
 }
 
-/// How long ago, as the landing page says it.
+/// How long ago, as the home screen says it.
 fn ago(ms: i64) -> String {
     let min = (ms.max(0) as f64) / 60000.0;
     if min < 1.0 {

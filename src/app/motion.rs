@@ -1,12 +1,11 @@
-//! motion.js's seat morph, natively. The right-hand seat is one panel that
+//! The seat morph. The right-hand seat is one panel that
 //! changes shape: the inspector is its resting form, the recipe editor what
 //! it turns into. Swapped outright, one vanished and another appeared and
 //! the eye lost the object it was reading; morphed, the box grows to its new
 //! size and the object's name and badge travel to where the next form writes
-//! them. The curves and lengths are app.css's (search `seat`), and so are its
-//! blurs (`blur.rs`).
+//! them. The blurs are `blur.rs`'s.
 //!
-//! The page captures pictures of both panels; here both are drawn live, the
+//! Both panels are drawn live, the
 //! one leaving from a copy kept for the length of the morph, and what each
 //! paints is moved, faded and clipped as its picture would be.
 
@@ -73,7 +72,7 @@ impl Morph {
 
     fn dur(&self) -> f32 {
         match self.kind {
-            // `:root[data-morph="swap"] { --dur-morph: 170ms }`.
+            // A swap is quicker: 170 ms.
             Kind::Swap => 0.17,
             Kind::Close => kit::DUR_MORPH * 0.7,
             _ => kit::DUR_MORPH,
@@ -89,8 +88,8 @@ impl Morph {
         t
     }
 
-    /// Done at once under reduced motion: the page then swaps the panels
-    /// without its morph.
+    /// Done at once under reduced motion: the panels are swapped
+    /// without a morph.
     pub fn done(&self, now: f64) -> bool {
         kit::still() || (now - self.since) as f32 >= self.dur()
     }
@@ -175,13 +174,13 @@ impl Morph {
     }
 }
 
-/// `morphPop`: an island of the top bar growing into the panel it opens,
+/// An island of the top bar growing into the panel it opens,
 /// or the panel folding back into it, `t` seconds in
 /// (`::view-transition-*(pop)`). Answers the box, and how much of the
 /// island's picture and of the panel's shows in it.
 pub fn pop(opening: bool, t: f32, island: Rect, panel: Rect) -> (Rect, f32, f32) {
     let d = kit::DUR_MORPH;
-    // Under reduced motion the page skips the morph: the end, at once.
+    // Under reduced motion there is no morph: the end, at once.
     let t = if kit::still() { d } else { t };
     if opening {
         (island.lerp_towards(&panel, kit::ease_morph(t / d)), 1.0 - kit::ease(t / (d * 0.15)), kit::ease((t - d * 0.2) / (d * 0.5)))

@@ -1,4 +1,4 @@
-//! Flow zones in the inspector, as zone.js has them — one, or several
+//! Flow zones in the inspector — one, or several
 //! selected together on the map: what they hold, the name (of one) and the
 //! colour, the way to select their objects, and their deletion. It saves on
 //! demand — half a name is not a name, and a zone renamed on every keystroke
@@ -37,7 +37,7 @@ pub(crate) struct ZonePanel {
     field: String,
     chosen: String,
     /// The swatches offered: the palette, and the zone's own colour first
-    /// when it is not in it — refreshed where zone.js calls `render`.
+    /// when it is not in it — refreshed at each change.
     offered: Vec<String>,
     picking: bool,
     saving: Option<Edit>,
@@ -73,7 +73,7 @@ fn zone_name(z: &ZoneBox) -> String {
     }
 }
 
-/// `zoneMembers`: what the zone holds of this project. The zone is "" for
+/// What the zone holds of this project. The zone is "" for
 /// the objects DSS lists in no zone and "default" for an instance that
 /// lists it: both are the same box.
 pub fn members<'a>(f: &'a FlowResponse, id: &str) -> impl Iterator<Item = &'a FlowNode> {
@@ -82,7 +82,7 @@ pub fn members<'a>(f: &'a FlowResponse, id: &str) -> impl Iterator<Item = &'a Fl
 }
 
 impl ZonePanel {
-    /// `openZonePanel`: the zones of `ids` the flow has, or nothing.
+    /// The zones of `ids` the flow has, or nothing.
     pub fn open(f: &FlowResponse, ids: &[String], serial: u32) -> Option<ZonePanel> {
         let found: Vec<&ZoneBox> = ids.iter().filter_map(|id| f.zones.iter().find(|z| &z.id == id)).collect();
         if found.is_empty() {
@@ -121,7 +121,7 @@ impl ZonePanel {
         self.ids.len() == 1
     }
 
-    /// `editableIds`: the zones an edit reaches — the box of the objects in
+    /// The zones an edit reaches — the box of the objects in
     /// no zone has nothing to rename, recolour or delete.
     fn editable(&self) -> Vec<String> {
         self.ids.iter().filter(|id| !id.is_empty()).cloned().collect()
@@ -261,10 +261,10 @@ impl ZonePanel {
         let reachable = can && !editable.is_empty();
         let one = self.one();
 
-        // `.inspector-name`'s margin, then `.insp-multi`'s.
+        // The name's margin, then the list's.
         let mut y = inner.top() + 24.0 + 9.0 + name_h + 12.0 + 9.0;
 
-        // `#zn-summary`: what the zone holds, by kind, the most first.
+        // What the zone holds, by kind, the most first.
         let held: Vec<&FlowNode> = self.ids.iter().flat_map(|id| members(f, id)).collect();
         let mut kinds: Vec<(&str, usize)> = vec![];
         for n in &held {
@@ -286,7 +286,7 @@ impl ZonePanel {
         painter.galley(pos2(x, y), g, p.text_dim);
         y += h;
 
-        // `#zn-list`: several zones, each with what it holds and its ×.
+        // Several zones, each with what it holds and its ×.
         if !one {
             y += 8.0;
             let font = mono(11.5, 400);
@@ -323,15 +323,15 @@ impl ZonePanel {
                 }
                 y += 24.0 + 1.0;
             }
-            // `.multi-list`'s margin below.
+            // The list's margin below.
             y += -1.0 + 6.0;
         }
 
-        // `.zone-box`: the name, the colours, Save.
+        // The name, the colours, Save.
         y += 14.0;
         painter.hline(x..=x + w, y + 0.5, Stroke::new(1.0, p.border));
         y += 1.0 + 13.0;
-        // `#zn-name-field`: the name is one zone's.
+        // The name is one zone's.
         let mut enter = false;
         if one {
             form::label(&painter, p, x, y, tr("Name", "Nom"));
@@ -341,12 +341,11 @@ impl ZonePanel {
             enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             y += 29.0;
         }
-        // `.zone-box`'s gap, after the name field even hidden (`.field`'s
-        // display wins over `hidden` there).
+        // The box's gap, after the name field even hidden.
         y += 11.0;
         form::label(&painter, p, x, y, tr("Colour", "Couleur"));
         y += LINE + 5.0;
-        // `.zn-colors`: 22 px swatches 6 apart, wrapping, the free choice last.
+        // 22 px swatches 6 apart, wrapping, the free choice last.
         let mut sx = x;
         let mut picked = None;
         let mut custom = Rect::NOTHING;
@@ -386,7 +385,7 @@ impl ZonePanel {
             self.picking = false;
             self.offer(f);
         }
-        // « Other colour »: the page's colour input, as a picker under it.
+        // « Other colour »: a picker under it.
         if self.picking {
             let mut c = hex(if self.chosen.is_empty() { "#8a8f98" } else { &self.chosen }).unwrap_or(p.text_faint);
             let area = egui::Area::new(ui.scope_id().with("zn-picker")).fixed_pos(pos2(custom.left(), custom.bottom() + 4.0)).order(egui::Order::Foreground);
@@ -424,8 +423,8 @@ impl ZonePanel {
         let s = if n > 1 { "s" } else { "" };
         let (its, ses) = if one { ("its", "ses") } else { ("their", "leurs") };
         let label = if n > 0 { tr(format!("Select {its} {n} object{s}"), format!("Sélectionner {ses} {n} objet{s}")) } else { tr("No object to select", "Aucun objet à sélectionner").into() };
-        // `.btn.multi-go`: no border, its word at the start, its hover in
-        // over --dur.
+        // No border, its word at the start, its hover in
+        // over `DUR`.
         let select = Rect::from_min_size(pos2(x, y), vec2(w, 26.0));
         let id = ui.scope_id().with("zn-select");
         let resp = ui.interact(select, id, Sense::click());
@@ -470,7 +469,7 @@ impl ZonePanel {
     }
 }
 
-/// `.build-note` from `y`, wrapping; answers its height.
+/// The build note from `y`, wrapping; answers its height.
 pub fn note(painter: &egui::Painter, p: &Palette, x: f32, y: f32, w: f32, note: Option<&(String, inspector::Tone)>) -> f32 {
     let Some((text, tone)) = note.filter(|(t, _)| !t.is_empty()) else { return 0.0 };
     let color = match tone {
@@ -484,7 +483,7 @@ pub fn note(painter: &egui::Painter, p: &Palette, x: f32, y: f32, w: f32, note: 
     h
 }
 
-/// `.zn-custom`'s `conic-gradient`: the colours around a disc from the top,
+/// A conic gradient: the colours around a disc from the top,
 /// clockwise.
 fn conic(painter: &egui::Painter, c: egui::Pos2, r: f32, stops: &[Color32], fade: f32) {
     let steps = 48;

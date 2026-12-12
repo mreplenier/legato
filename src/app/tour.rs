@@ -1,4 +1,4 @@
-//! The guided tour (tour.js): a card that walks someone new through the
+//! The guided tour: a card that walks someone new through the
 //! window, one step at a time, on a project of their own.
 //!
 //! Each step points at the real thing — a card of the flow, a button, a
@@ -6,7 +6,7 @@
 //! window sees it done, however it was done. The steps come from the server
 //! (`Server::tour`), which picks the examples on the project; here is only
 //! where the card goes and when it moves on. The window tells the tour what
-//! it is showing each frame (`Scene`), by the page's selectors.
+//! it is showing each frame (`Scene`), by the names it gives the places.
 
 use crate::i18n::tr;
 use std::sync::Arc;
@@ -19,7 +19,7 @@ use super::theme::{Palette, mono, sans};
 use crate::ui::Server;
 use crate::ui::tour::{TourResponse, TourStep};
 
-/// The landing page's invitation reads it: absent until the tour has been
+/// The home page's invitation reads it: absent until the tour has been
 /// started or declined once.
 pub const PREF: &str = "legato.tour";
 
@@ -30,19 +30,19 @@ const EDGE: f32 = 12.0;
 const DONE: f64 = 0.75;
 /// The dock along the bottom, which a card about the flow keeps clear of.
 const DOCK: f32 = 48.0;
-/// `.tour`: `min(330px, 100vw - 24px)`, its padding 12 14 12 16.
+/// 330 px wide at most, 24 px short of the window; its padding 12 14 12 16.
 const WIDTH: f32 = 330.0;
-/// `.tour-body`'s `line-height: 1.55` at `--fs-sm`.
+/// The body's lines, 1.55 apart at 13 px.
 const BODY_LINE: f32 = 13.0 * 1.55;
 
-/// What the window shows this frame, as the tour reads it off the page.
+/// What the window shows this frame, as the tour reads it.
 pub struct Scene<'a> {
     pub home: bool,
     /// The flow on screen, once it is in: its instance and project.
     pub flow: Option<(&'a str, &'a str)>,
-    /// What can be pointed at, under its selector.
+    /// What can be pointed at, by its name.
     pub spots: Vec<(&'static str, Rect)>,
-    /// The panels up (`#columns`, `#editor`, `#palette`).
+    /// The panels up.
     pub shown: Vec<&'static str>,
     /// What happened this frame (`signal`).
     pub signals: Vec<&'static str>,
@@ -67,7 +67,7 @@ pub struct Tour {
     steps: Vec<TourStep>,
     i: usize,
     /// The step to go back to once a project is open again, after the
-    /// landing page interrupted the tour.
+    /// home page interrupted the tour.
     resume: Option<String>,
     /// The gesture seen, since when.
     done: Option<f64>,
@@ -84,8 +84,8 @@ pub struct Tour {
 }
 
 impl Tour {
-    /// `startTour`: on the project on screen, or at its first step from the
-    /// landing page.
+    /// On the project on screen, or at its first step from the
+    /// home page.
     pub fn start(server: &Server, ctx: &egui::Context, flow: Option<(&str, &str)>) -> Tour {
         if server.prefs.snapshot().get(PREF).is_none_or(|v| v != "done") {
             let _ = server.prefs.set(PREF, Some("seen".into()));
@@ -105,7 +105,7 @@ impl Tour {
         self.steps.get(self.i)
     }
 
-    /// The step's object, for the window to say where it is (`nodeOf`).
+    /// The step's object, for the window to say where it is.
     pub fn wants(&self) -> Option<(&str, bool)> {
         self.step().filter(|s| points_at_node(s)).map(|s| (s.node.as_str(), s.on_selection))
     }
@@ -157,7 +157,7 @@ impl Tour {
         if self.read.is_none() && !self.steps.is_empty() {
             let id = self.steps[self.i].id;
             match scene.flow {
-                // The landing page between two steps: the tour waits there
+                // The home page between two steps: the tour waits there
                 // for a project, and picks up where it was once one is open.
                 _ if scene.home && id != "open" && self.project.is_some() => {
                     self.resume = Some(id.to_string());
@@ -260,7 +260,7 @@ impl Tour {
 
         // Between two steps both glide from where they were; the rest of the
         // time they follow at once.
-        // No glide under reduced motion (`.tour { transition: none }`).
+        // No glide under reduced motion.
         let g = if kit::still() { 1.0 } else { ((now - self.since) as f32 / kit::DUR_MORPH).min(1.0) };
         let glide = kit::ease_morph(g);
         if g < 1.0 {
@@ -280,7 +280,7 @@ impl Tour {
             ui.ctx().request_repaint();
         }
 
-        // `.tour-ring`: 2 px of the accent, 6 of its wash, outside the box;
+        // 2 px of the accent, 6 of its wash, outside the box;
         // its halo beats three times as the step opens.
         if let Some(r) = ring_at {
             let rp = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::unique("tour-ring")));
@@ -308,7 +308,7 @@ impl Tour {
             let right = card.right() - 1.0 - 14.0;
             let mut y = card.top() + 1.0 + 12.0;
 
-            // `.tour-head`: the count, the bar, the ×.
+            // The count, the bar, the ×.
             let mid = y + 12.0;
             let count = match at {
                 Some(k) => tr(format!("{} of {}", k + 1, counted.len()), format!("{} sur {}", k + 1, counted.len())),
@@ -356,14 +356,14 @@ impl Tour {
             close |= qr.clicked();
             y += 24.0 + 10.0;
 
-            // `.tour-title`, `.tour-body`.
+            // The title, the body.
             let th = title.size().y;
             painter.galley(pos2(x, y), title, p.text);
             y += th + 5.0;
             body.paint(&painter, p, pos2(x, y));
             y += body.height;
 
-            // `.tour-missing`: dashed, its label above what is missing.
+            // Dashed, its label above what is missing.
             if let Some(m) = missing {
                 y += 10.0;
                 let mh = 1.0 + 7.0 + 11.0 * 1.5 + 3.0 + m.size().y + 7.0 + 1.0;
@@ -376,7 +376,7 @@ impl Tour {
                 y += mh;
             }
 
-            // `.tour-foot`: what the step waits for, Skip, Next.
+            // What the step waits for, Skip, Next.
             y += 12.0;
             let foot = Rect::from_min_max(pos2(x, y), pos2(right, y + foot_h));
             let mut bx = foot.right();
@@ -447,8 +447,7 @@ fn bottom(a: Rect, size: egui::Vec2) -> Pos2 {
     pos2((a.left() + a.right() - size.x) / 2.0, a.bottom() - size.y)
 }
 
-/// A rounded rectangle's border in 3 px dashes, as a browser draws 1px
-/// dashed.
+/// A rounded rectangle's border in 3 px dashes.
 fn dashed(painter: &egui::Painter, r: Rect, radius: f32, color: Color32) {
     let r = r.shrink(0.5);
     let mut pts = vec![];
@@ -487,7 +486,7 @@ impl FlowText {
                 Piece::Text(g) => {
                     painter.galley(pos2(o.x, o.y + (BODY_LINE - g.size().y) / 2.0), g.clone(), p.text_dim);
                 }
-                // `.tour-keys kbd`: bordered, on --bg-panel, 1 px high.
+                // Bordered, on the panel's ground, 1 px high.
                 Piece::Keys(keys) => {
                     let mut x = o.x;
                     for (k, kw) in keys {
@@ -544,7 +543,7 @@ fn flow_text(painter: &egui::Painter, p: &Palette, text: &str, w: f32) -> FlowTe
                 if pending_space && x > 0.0 {
                     x += space;
                 }
-                // `softBreak`: after each separator, never inside a word.
+                // After each separator, never inside a word.
                 let mut start = 0;
                 for (i, c) in name.char_indices() {
                     if matches!(c, '_' | '.' | '-' | '/') {

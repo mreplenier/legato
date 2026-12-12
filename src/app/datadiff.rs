@@ -1,5 +1,5 @@
 //! A dataset's rows read on another instance too, in the Data view, as
-//! datarows.js's renderDiff draws them: one row per difference, a changed
+//! one row per difference, a changed
 //! cell holding both values — this instance's above, struck — a row read on
 //! one side only in that side's colour, and the key they are matched by,
 //! which can be another column.
@@ -18,7 +18,7 @@ use crate::dss::tablesql::ReadSpec;
 use crate::ui::Server;
 use crate::ui::rows::DataDiffResponse;
 
-/// `.smp td`'s line: 12 px, 1.45 apart.
+/// A row's line: 12 px, 1.45 apart.
 const LINE: f32 = 12.0 * 1.45;
 /// A cell's content at most.
 const CELL_MAX: f32 = 360.0;
@@ -52,7 +52,7 @@ fn mark(kind: &str) -> &str {
 }
 
 impl DataDiff {
-    /// `compareTo`: the rows the filter passes, on both instances.
+    /// The rows the filter passes, on both instances.
     #[allow(clippy::too_many_arguments)]
     pub fn open(server: &Server, ctx: &egui::Context, here: &str, against: &str, project: &str, name: &str, filter: &[FilterTerm], key: &str) -> DataDiff {
         let (s, h, t, p, n, k) = (server.clone(), here.to_string(), against.to_string(), project.to_string(), name.to_string(), key.to_string());
@@ -94,7 +94,7 @@ impl DataDiff {
         let (left, w) = (area.left(), area.width());
         let mut asked = None;
 
-        // `.smp-head`: what is compared, the key and the way back.
+        // What is compared, the key and the way back.
         let head = match &self.got {
             None => tr(format!("Comparison with {}…", self.instance), format!("Comparaison à {}…", self.instance)),
             Some(Err(_)) => tr(format!("Comparison with {}", self.instance), format!("Comparaison à {}", self.instance)),
@@ -196,7 +196,7 @@ fn value(r: &RowDiff, j: usize) -> &str {
     if r.here.is_empty() { &r.there } else { &r.here }.get(j).map_or("", String::as_str)
 }
 
-/// `.smp.dd`: the header and the marks stay put while it scrolls.
+/// The header and the marks stay put while it scrolls.
 #[allow(clippy::too_many_arguments)]
 fn table(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, view: Rect, d: &DataDiffResponse, case: &str, scroll: &mut Vec2) {
     let cols = &d.diff.columns;
@@ -204,7 +204,7 @@ fn table(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, view: Rect, d:
     let cw = painter.layout_no_wrap("0".into(), mono(12.0, 400), p.text).size().x;
     let names: Vec<String> = cols.iter().map(|c| col_name(c, case)).collect();
     let chars = |v: &str| v.split('\n').map(|l| l.chars().count()).max().unwrap_or(0);
-    // The table sizes its columns on their words, the page's spacing
+    // The table sizes its columns on their words, the spacing
     // between letters included.
     let track = |n: usize| kit::TRACK * n as f32;
     let lines = |v: &str| v.split('\n').count();
@@ -263,7 +263,7 @@ fn table(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, view: Rect, d:
                 let key = Some(j) == kj;
                 let font = mono(12.0, if key { 550 } else { 400 });
                 if r.kind == "changed" && r.changed.contains(&j) {
-                    // `.dd-chg`: both values, this side's struck.
+                    // Both values, this side's struck.
                     cells.rect_filled(cell, 0.0, p.warn.gamma_multiply(0.08));
                     let a = clip(&r.here[j], cw);
                     let g = cells.layout(a, font.clone(), p.danger, f32::INFINITY);
@@ -288,7 +288,7 @@ fn table(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, view: Rect, d:
                 }
                 cells.hline(cell.x_range(), cell.bottom() - 0.5, Stroke::new(1.0, p.border));
             }
-            // `.dd-mark`, sticky at the left.
+            // The mark, sticky at the left.
             let m = Rect::from_min_size(pos2(view.left(), y), vec2(mark_w, h));
             marks.rect_filled(m, 0.0, p.bg_panel);
             marks.text(pos2(m.center().x, y + 4.0 + LINE / 2.0), Align2::CENTER_CENTER, mark(&r.kind), sans(12.0, 400), if faint { p.text_faint } else { p.text_dim });
@@ -316,7 +316,7 @@ fn clip(v: &str, cw: f32) -> String {
     v.split('\n').map(|l| clip_chars(l, (CELL_MAX / cw) as usize)).collect::<Vec<_>>().join("\n")
 }
 
-/// `.dd-legend`: each side's colour, then what the marks say.
+/// Each side's colour, then what the marks say.
 fn legend(painter: &egui::Painter, p: &Palette, left: f32, top: f32, w: f32, here: &str, there: &str) {
     painter.hline(left..=(left + w), top + 0.5, Stroke::new(1.0, p.border));
     let font = sans(11.0, 400);

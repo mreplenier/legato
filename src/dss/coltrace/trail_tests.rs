@@ -402,7 +402,7 @@ async fn trace_names_the_table_a_bare_column_may_come_from() {
     assert!(!tr.lost.is_empty() && tr.lost[0].reason.contains("AILLEURS"), "the dead end does not name the table from elsewhere: {:?}", tr.lost);
 }
 
-/// Each hop says where its recipe writes the column, which is what the page
+/// Each hop says where its recipe writes the column, which is what the editor
 /// opens the code on.
 #[tokio::test]
 async fn trace_locates_each_hop_in_its_recipe() {

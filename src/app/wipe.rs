@@ -1,6 +1,6 @@
-//! theme.js's `reveal`: the change of theme as a circle growing from the
+//! The change of theme as a circle growing from the
 //! theme button, the new theme inside it and the old one outside, over
-//! 450 ms. The page keeps both sides live; here the old side is the last
+//! 450 ms. The old side is the last
 //! frame drawn in the old theme, read back from the GPU, a still for the
 //! length of the circle.
 
@@ -70,7 +70,7 @@ impl Wipe {
         let far = vec2((c.x - full.left()).max(full.right() - c.x), (c.y - full.top()).max(full.bottom() - c.y)).length();
         let r = far * kit::bezier(0.3, 0.0, 0.2, 1.0, t);
         // Around the centre, the circle's edge (half a pixel either side,
-        // as the page's mask) and the window's on each ray; the corners
+        // as a mask has it) and the window's on each ray; the corners
         // among the rays, so that the edge of the window is followed.
         let edge = |d: egui::Vec2| {
             let sx = if d.x > 0.0 { (full.right() - c.x) / d.x } else if d.x < 0.0 { (full.left() - c.x) / d.x } else { f32::INFINITY };

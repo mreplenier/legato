@@ -49,7 +49,7 @@ pub(crate) struct Snapshot {
 }
 
 /// `LEGATO_SNAPSHOT_SIZE=1400x700`: the window's size, for a screen as a short
-/// window shows it; 1400×900 otherwise, the page's captures' size.
+/// window shows it; 1400×900 otherwise.
 pub fn size() -> [f32; 2] {
     std::env::var("LEGATO_SNAPSHOT_SIZE").ok().and_then(|v| {
         let (w, h) = v.split_once('x')?;

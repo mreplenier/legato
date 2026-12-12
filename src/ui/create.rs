@@ -1,9 +1,9 @@
 //! Creating an object, from the flow it is going to be part of.
 //!
-//! Two endpoints, and the split between them is the whole idea: one proposes
-//! and one commits. The proposal is computed from what the project already
-//! looks like — where it computes, how it spells its tables, what columns its
-//! inputs declare — so that the page never asks a second question to fill a
+//! Two calls, and the split between them is the whole idea: one proposes and
+//! one commits. The proposal is computed from what the project already looks
+//! like — where it computes, how it spells its tables, what columns its inputs
+//! declare — so that the composer never asks a second question to fill a
 //! field. The commit takes back whatever came of that proposal, edited or not,
 //! and writes it.
 //!

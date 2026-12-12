@@ -1,4 +1,4 @@
-//! `_layoutTween` (flow.js): a flow that replaces another of the same project
+//! A flow that replaces another of the same project
 //! — isolated, given back whole, read again — settles from the one on screen
 //! instead of replacing it. Each card present on both sides travels from its
 //! old place to its new one, the links follow their ends, the zone boxes
@@ -179,7 +179,7 @@ impl Settle {
         Some(Settle { since: now, flow, labels, fades: Fades::default(), cam, nodes, proxies, zones, edges, proxy_edges, links })
     }
 
-    /// `_stepLayout`: writes where the layout has got to, towards `to`, and
+    /// Writes where the layout has got to, towards `to`, and
     /// the camera on the way there; None once it has arrived.
     pub fn step(&mut self, now: f64, to: View) -> Option<View> {
         let t = ((now - self.since) / LAYOUT_S) as f32;

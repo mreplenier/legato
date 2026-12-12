@@ -8,7 +8,7 @@
 //! metrics, is read here for the whole project at once, started by the flow
 //! fetch itself and kept.
 //!
-//! One job per project and instance, shared: the page asks for it right after
+//! One job per project and instance, shared: the window asks for it right after
 //! the flow, and a second ask while it runs waits on the same reading rather
 //! than starting another five hundred requests.
 
@@ -218,7 +218,7 @@ impl DetailsJob {
                 Ok(mine) => {
                     // A task of its own rather than this request's: whoever
                     // waits on this claim — the reading itself, at its end —
-                    // must not see it abandoned because the page moved on to
+                    // must not see it abandoned because the window moved on to
                     // another object.
                     let (job, n) = (self.clone(), n.clone());
                     let read = tokio::spawn(async move {
@@ -290,7 +290,7 @@ impl Server {
         drop(c);
 
         // Not the request's task: the flow request that starts this is over
-        // long before it is, and the page that asks next should find it done.
+        // long before it is, and the click that asks next should find it done.
         // And in the background lane, since nobody is waiting on it yet and a
         // click meanwhile is.
         let worker = job.clone();

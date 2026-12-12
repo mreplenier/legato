@@ -1,4 +1,4 @@
-//! The scenario endpoints.
+//! A project's scenarios: read, run, saved and created.
 //!
 //! Two shapes, because two questions are asked. The listing reads every
 //! scenario of a project and returns what each of them builds, which is what
@@ -7,8 +7,8 @@
 //! returns its settings verbatim alongside that reading: the interpretation is
 //! for the eye, the settings are what gets written back.
 //!
-//! Writing is a re-read, a named change, and a save. The frontend never sends
-//! a settings blob it has been holding: the one place it does is the raw
+//! Writing is a re-read, a named change, and a save. The window never sends a
+//! settings blob it has been holding: the one place it does is the raw
 //! editor, where the blob *is* the user's edit.
 
 use crate::i18n::tr;
@@ -40,7 +40,7 @@ pub(crate) struct ScenarioListResponse {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub lost: Vec<Unread>,
     /// What the scenarios build crossed with what the flow says is built at
-    /// all. Computed here because it needs the graph, which the browser has
+    /// all. Computed here because it needs the graph, which the window has
     /// only as coordinates.
     pub coverage: Coverage,
     /// What sets off what between the scenarios, laid out here like the flow
@@ -169,7 +169,7 @@ fn uneditable(inst: &Instance) -> Option<&'static str> {
 /// Exactly one of the changes is acted on, and the server re-reads the
 /// scenario before applying it. That is the round trip: what is written is
 /// what a read returned with only the named field replaced, and never a body
-/// the frontend has been holding — except for `settings`, where the body *is*
+/// the window has been holding — except for `settings`, where the body *is*
 /// the user's edit of exactly such a read.
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -305,7 +305,7 @@ fn reopen() -> &'static str {
     tr("Reopen the scenario to start again from what DSS holds.", "Rouvrez le scénario pour repartir de ce que DSS contient.")
 }
 
-/// A refusal in the route's words.
+/// A refusal, in words.
 fn said<T>(status: StatusCode, error: String, hint: &str) -> Answer<T> {
     Err((status, ErrorResponse { error, hint: hint.into() }))
 }
@@ -564,7 +564,7 @@ fn apply_change(settings: &mut Obj, body: &ScenarioUpdate) -> Result<bool, Refus
     if let Some(c) = &body.code {
         let step = step_at(settings, c.index)?;
         // Where the text goes is where a read found it, asked of the same
-        // reading the page was shown — never a key chosen here.
+        // reading the seat was shown — never a key chosen here.
         let Some(code) = read_step_code(step) else {
             return Err(refusal(tr(format!("step {}: it is not a code step", c.index), format!("étape {} : ce n'est pas une étape de code", c.index))));
         };

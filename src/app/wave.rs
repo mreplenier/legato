@@ -1,4 +1,4 @@
-//! WAVE (flow.js): a lineage draws itself, once, in waves outwards from
+//! WAVE: a lineage draws itself, once, in waves outwards from
 //! what was asked about, and then holds still. Every lit route is some hops
 //! from the origins — downstream along the edges, upstream against them —
 //! and starts drawing HOP_MS after the routes one hop nearer, over DRAW_MS,
@@ -7,9 +7,9 @@
 //! takes them; on the map only the crossings count, a slower hop each. A
 //! lineage that would outlast MAX_MS steps faster.
 //!
-//! Three things draw themselves so: the lineage asked for (`_setOrigins`),
+//! Three things draw themselves so: the lineage asked for,
 //! and what the card or the zone under the pointer previews
-//! (`setNodePreview`, `setZonePreview`), afresh each time the pointer comes
+//! , afresh each time the pointer comes
 //! onto another one.
 
 use std::collections::{HashMap, HashSet};
@@ -40,7 +40,6 @@ struct Start {
     rev: bool,
 }
 
-/// `_planWave`.
 pub struct Plan {
     t0: f64,
     edges: HashMap<(String, String), Start>,
@@ -49,15 +48,15 @@ pub struct Plan {
 }
 
 impl Plan {
-    /// `_planWave`: two walks of `set`, down along its edges and up against
+    /// Two walks of `set`, down along its edges and up against
     /// them, counting hops from `wanted`. `map` counts only the crossings.
     /// `host` is the zone of the proxy the wave leaves from, when it leaves
     /// from one rather than its object: a crossing between the origin and
     /// that zone is then only the proxy's edge, which starts at once like the
     /// edges of any other card.
     pub fn new(f: &FlowResponse, set: &HashSet<String>, wanted: &[String], map: bool, t0: f64, host: Option<&str>) -> Plan {
-        // Under reduced motion the lineage is drawn whole at once, as the
-        // page's wave starting at -Infinity.
+        // Under reduced motion the lineage is drawn whole at once: the
+        // wave started at -Infinity.
         let t0 = if still() { f64::NEG_INFINITY } else { t0 };
         let origins: HashSet<&str> = wanted.iter().map(|s| s.as_str()).filter(|id| set.contains(*id)).collect();
         let zone: HashMap<&str, &str> = f.nodes.iter().map(|n| (n.id.as_str(), n.zone.as_str())).collect();
@@ -124,7 +123,7 @@ impl Plan {
         Plan { t0, edges, zones, end: t0 + last as f64 * hop + DRAW }
     }
 
-    /// `_waveAt` for an edge (its proxy's piece when `proxy`): how far it has
+    /// The wave for an edge (its proxy's piece when `proxy`): how far it has
     /// drawn itself, 0 to 1, and whether from its target end.
     pub fn edge(&self, from: &str, to: &str, proxy: bool, now: f64) -> (f32, bool) {
         match self.edges.get(&(from.to_string(), to.to_string())) {
@@ -169,7 +168,7 @@ pub struct Waves {
 }
 
 impl Waves {
-    /// `_setOrigins` and `_wavePlan`: the plan to draw `lit` with, when it
+    /// The plan to draw `lit` with, when it
     /// was asked about `origins`; else the one of what `preview` lights, and
     /// that set. `map` is where the lineage starts: the map or the flow.
     /// `stand` is the proxy the selection was made on, by index: its wave
@@ -208,7 +207,7 @@ impl Waves {
         };
         if self.preview.as_ref().is_none_or(|p| p.0 != asked) {
             let (ids, from, sig, host) = match asked {
-                // `previewNodeLineage`: as far as its zone and the shortcuts
+                // As far as its zone and the shortcuts
                 // on its border.
                 Preview::Card(i) => {
                     let n = &f.nodes[i];
@@ -274,7 +273,7 @@ fn signature(origins: &[String], size: usize, keep_map: bool) -> String {
     format!("{}|{size}|{keep_map}", o.join("\0"))
 }
 
-/// `walkLineage`: every object upstream and downstream of `start`, itself
+/// Every object upstream and downstream of `start`, itself
 /// included. With `within`, a zone, the walk does not step out of it, but
 /// still names the tables of other zones read or written there.
 pub fn walk(f: &FlowResponse, start: &str, within: Option<&str>) -> HashSet<String> {
@@ -310,7 +309,7 @@ pub fn walk(f: &FlowResponse, start: &str, within: Option<&str>) -> HashSet<Stri
     seen
 }
 
-/// `traceRouteRange`: the part `p` of a route of cubic pieces, from its
+/// The part `p` of a route of cubic pieces, from its
 /// start or, `rev`, back from its end, as a polyline in screen pixels.
 pub fn part(segs: &[[Pos2; 4]], p: f32, rev: bool) -> Vec<Pos2> {
     let mut pts = vec![segs[0][0]];

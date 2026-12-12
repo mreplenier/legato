@@ -1,9 +1,9 @@
-//! settings.js natively: the DSS instances and their API keys, GitLab,
+//! The settings: the DSS instances and their API keys, GitLab,
 //! Snowflake, the appearance, the SQL editor's rules and where all of it is
 //! stored — in tabs down the left of a sheet, one pane at a time, grown out
 //! of the top bar's island (morphPop) and folded back into it.
 //!
-//! The page's two rules hold. The server never sends a secret back, so a
+//! Two rules hold. The server never sends a secret back, so a
 //! key field starts empty, dots for a placeholder when one is configured,
 //! and is sent only once it was touched — touched and emptied, it deletes
 //! the key. And where each secret comes from is said under its field, since
@@ -22,7 +22,7 @@ use crate::ui::Server;
 use crate::ui::history::Answer;
 use crate::ui::settings::{GitLabUpdate, InstanceUpdate, SecretState, SettingsResponse, SettingsUpdate, SnowflakeTest, SnowflakeUpdate, TestResult};
 
-/// The tabs, in the page's order.
+/// The tabs, in their order.
 const TABS: [(Icon, &str, &str); 6] = [
     (Icon::TabInstances, "Instances", "Instances"),
     (Icon::TabRepo, "GitLab", "GitLab"),
@@ -32,7 +32,7 @@ const TABS: [(Icon, &str, &str); 6] = [
     (Icon::TabStorage, "Storage", "Stockage"),
 ];
 
-/// `line-height: 1.45` at --fs-xs, and at --fs-sm.
+/// `line-height: 1.45` at 12 px, and at 13 px.
 const LINE: f32 = 12.0 * 1.45;
 const LINE_SM: f32 = 13.0 * 1.45;
 
@@ -108,7 +108,7 @@ impl Secret {
     }
 }
 
-/// `secretStateHTML` and `stateClass`: where the effective value comes
+/// Where the effective value comes
 /// from and what the next save does about it — amber when something needs
 /// attention, green when it is settled.
 fn secret_line(s: &SecretState, w: &Words) -> (Line, Tone) {
@@ -132,7 +132,7 @@ fn secret_line(s: &SecretState, w: &Words) -> (Line, Tone) {
     }
 }
 
-/// One `.instance-card`.
+/// One instance's card.
 struct Card {
     /// Stays with the card when one above it is removed.
     uid: u64,
@@ -257,7 +257,7 @@ impl Settings {
     }
 
     /// Whether the top bar leaves the island's place to the sheet
-    /// (`.pop-open`): while it is open, and while it folds back into it.
+    /// : while it is open, and while it folds back into it.
     /// Read at `now`, as `PaletteState::island_hidden`.
     pub fn pop_open(&self, now: f64) -> bool {
         self.open || (self.island.is_some() && self.pop.is_some_and(|(_, since)| ((now - since) as f32) < kit::DUR_MORPH))
@@ -272,7 +272,7 @@ impl Settings {
         self.pop = self.island.is_some().then_some((false, now));
     }
 
-    /// `requestClose`: an accidental Escape does not throw away a key just
+    /// An accidental Escape does not throw away a key just
     /// typed, which cannot be read back from anywhere.
     fn request_close(&mut self, now: f64) {
         if self.dirty() {
@@ -287,7 +287,7 @@ impl Settings {
         f.touched || f.removed || f.cards.iter().any(|c| c.fresh) || Some(f.default.as_str()) != self.held.as_ref().map(|h| h.default_instance.as_str())
     }
 
-    /// `markDirty`: a change takes "Saved." away.
+    /// A change takes "Saved." away.
     fn changed(&mut self) {
         if let Some(f) = &mut self.form {
             f.touched = true;
@@ -344,7 +344,6 @@ impl Settings {
         });
     }
 
-    /// `snowflakeForm`.
     fn snowflake_form(f: &Form) -> SnowflakeUpdate {
         SnowflakeUpdate {
             account: f.sf_account.trim().into(),
@@ -422,7 +421,7 @@ impl Settings {
         let card = Rect::from_center_size(full.center(), vec2(900.0f32.min(full.width() - 48.0), 700.0f32.min(full.height() - 48.0)));
         let mut saved = None;
         egui::Area::new(ui.scope_id().with("settings")).order(egui::Order::Foreground).fixed_pos(full.min).show(ui.ctx(), |ui| {
-            // `.sheet`: the scrim takes every click, and closes on its own.
+            // The scrim takes every click, and closes on its own.
             let scrim = ui.allocate_rect(full, Sense::click());
             if self.open {
                 let a = kit::progress(ui, now, self.pop.map_or(now - 1.0, |(_, s)| s), 0.0, kit::DUR, kit::ease);
@@ -497,10 +496,10 @@ impl Settings {
         saved
     }
 
-    /// The scrim's copy, fading out over --dur once the sheet closed.
+    /// The scrim's copy, fading out over `DUR` once the sheet closed.
     fn scrim_ghost(&mut self, ui: &Ui, p: &Palette, full: Rect, now: f64) {
         let Some(at) = self.gone else { return };
-        // `fadeScrim` does nothing under reduced motion.
+        // The scrim does not fade under reduced motion.
         let a = if kit::still() { 0.0 } else { 1.0 - kit::progress(ui, now, at, 0.0, kit::DUR, kit::ease) };
         if a <= 0.0 {
             self.gone = None;
@@ -518,7 +517,7 @@ impl Settings {
         self.changed();
     }
 
-    /// `.sheet-card.settings-card`: the head, the tabs and their pane, the
+    /// The head, the tabs and their pane, the
     /// foot that stays put.
     fn card(&mut self, ui: &mut Ui, server: &Server, p: &Palette, card: Rect, now: f64) -> Option<Saved> {
         let painter = ui.painter().clone();
@@ -533,7 +532,7 @@ impl Settings {
         }
         let inner = card.shrink(1.0);
 
-        // `.sheet-head`: the title, and × 13 px in.
+        // The title, and × 13 px in.
         let head_b = inner.top() + 50.0;
         let mut title = egui::text::LayoutJob::single_section(tr("Settings", "Réglages").into(), egui::TextFormat { font_id: sans(14.0, 550), color: p.text, extra_letter_spacing: -0.012 * 14.0, ..Default::default() });
         title.wrap.max_width = f32::INFINITY;
@@ -545,12 +544,12 @@ impl Settings {
         }
         painter.hline(inner.x_range(), head_b + 0.5, Stroke::new(1.0, p.border));
 
-        // `.sheet-foot`, on the panel's ground.
+        // The sheet's foot, on the panel's ground.
         let foot = Rect::from_min_max(pos2(inner.left(), inner.bottom() - 51.0), inner.max);
         painter.rect_filled(foot, CornerRadius { nw: 0, ne: 0, sw: kit::RADIUS_LG as u8 - 1, se: kit::RADIUS_LG as u8 - 1 }, p.bg_panel);
         painter.hline(inner.x_range(), foot.top() - 0.5, Stroke::new(1.0, p.border));
 
-        // `.sheet-nav`: 190 px down the left, a 30 px tab each.
+        // 190 px down the left, a 30 px tab each.
         let split = Rect::from_min_max(pos2(inner.left(), head_b + 1.0), pos2(inner.right(), foot.top() - 1.0));
         let nav = Rect::from_min_max(split.min, pos2(split.left() + 190.0, split.bottom()));
         painter.rect_filled(nav.with_max_x(nav.right() - 1.0), 0.0, p.bg_panel);
@@ -577,7 +576,7 @@ impl Settings {
             }
         }
 
-        // `.sheet-body`, scrolling on its own.
+        // The sheet's body, scrolling on its own.
         let body = Rect::from_min_max(pos2(nav.right(), split.top()), split.max);
         let clip = ui.clip_rect();
         ui.set_clip_rect(body.intersect(clip));
@@ -669,7 +668,7 @@ impl Settings {
                     self.confirm = Some((Confirm::Remove(uid), now));
                 }
                 y -= 9.0;
-                // `refreshDefaultOptions`: a default no longer typed in the
+                // A default no longer typed in the
                 // form is not offered.
                 let names: Vec<String> = f.cards.iter().map(|c| c.name.trim().to_string()).filter(|n| !n.is_empty()).collect();
                 if !names.contains(&f.default) {
@@ -713,7 +712,7 @@ impl Settings {
                 y += LINE_SM + 4.0;
                 y += note(painter, p, x, y, w, tr("Read the datasets of the DSS connections named here directly in Snowflake, with your token, rather than through DSS: preview, filters, sorts, counts and script runs. Read-only; the rights are the token's.", "Lire les datasets des connexions DSS nommées ici directement dans Snowflake, avec votre jeton, plutôt qu'à travers DSS : aperçu, filtres, tris, comptages et exécution des scripts. Lecture seule ; les droits sont ceux du jeton."));
                 let half = (w - 11.0) / 2.0;
-                // `.field-group`: 18 px above, its title, 11 px between.
+                // 18 px above, its title, 11 px between.
                 y += 18.0;
                 group_title(painter, p, x, y, tr("Connection", "Connexion"));
                 y += 11.0 * 1.45 + 11.0;
@@ -744,7 +743,7 @@ impl Settings {
                 y = r.bottom() + 5.0;
                 y += state_line(painter, p, x, y, w, &[(tr("Comma-separated.", "Séparées par des virgules.").into(), false)], Tone::Plain) + 11.0;
                 label(painter, p, x, y, tr("Programmatic access token (PAT)", "Jeton d'accès programmatique (PAT)"), None);
-                // `.sf-pair`: the token and its test, 6 px apart.
+                // The token and its test, 6 px apart.
                 let test_w = btn_width(painter, tr("Test", "Tester"), 9.0, false);
                 let r = Rect::from_min_size(pos2(x, y + LINE + 5.0), vec2(w - 6.0 - test_w, 29.0));
                 let hint = if f.sf_token.configured { DOTS } else { "" };
@@ -756,7 +755,7 @@ impl Settings {
                     f.sf_test = Some(Task::spawn(ui.ctx(), async move { s.test_snowflake(u).await }));
                 }
                 y = r.bottom() + 5.0;
-                // `testSnowflake`: who Snowflake says the token is.
+                // Who Snowflake says the token is.
                 let (line, tone) = match f.sf_test.as_mut().map(|t| t.ready()) {
                     Some(None) => (vec![(tr("Connecting…", "Connexion en cours…").into(), false)], Tone::Plain),
                     Some(Some(Ok(r))) => (
@@ -913,7 +912,7 @@ fn tone_color(p: &Palette, t: Tone) -> Color32 {
     }
 }
 
-/// What a confirmation says, as the page's `confirm()` asks it.
+/// What a confirmation says.
 fn what_said(what: Confirm, f: Option<&Form>) -> String {
     match what {
         Confirm::Close => tr("Unsaved changes will be lost. Close anyway?", "Des modifications non enregistrées seront perdues. Fermer quand même ?").into(),
@@ -924,8 +923,7 @@ fn what_said(what: Confirm, f: Option<&Form>) -> String {
     }
 }
 
-/// The page asks with the browser's `confirm()`, which has no style of its
-/// own to follow: a `.leave-card` in its place, rising as a sheet does.
+/// A confirmation, in a card of its own rising as a sheet does.
 /// Answers the choice once made.
 fn confirm(ui: &mut Ui, p: &Palette, full: Rect, text: String, since: f64) -> Option<bool> {
     let w = 480.0f32.min(full.width() - 48.0);
@@ -960,7 +958,7 @@ fn confirm(ui: &mut Ui, p: &Palette, full: Rect, text: String, since: f64) -> Op
     button(ui, &painter, p, no_r, ui.scope_id().with("confirm-no"), tr("Cancel", "Annuler"), Btn::Quiet, true).then_some(false)
 }
 
-/// `.instance-card`: the name, the URL, the role and ×; the key and its
+/// The name, the URL, the role and ×; the key and its
 /// test; the declared variables; the TLS switch. Answers where it ends,
 /// whether a field changed and whether × was pressed.
 #[allow(clippy::too_many_arguments)]
@@ -1017,7 +1015,7 @@ fn card_ui(ui: &mut Ui, server: &Server, painter: &egui::Painter, p: &Palette, x
     };
     iy += state_line(painter, p, ix, iy, iw, &line, tone) + 11.0;
 
-    // `Declared instance variables`: two lines of mono at --fs-sm.
+    // `Declared instance variables`: two lines of mono at 13 px.
     label(painter, p, ix, iy, tr("Declared instance variables", "Variables d'instance déclarées"), None);
     iy += LINE + 5.0;
     let vars_r = Rect::from_min_size(pos2(ix, iy), vec2(iw, 55.0));
@@ -1050,11 +1048,11 @@ fn card_ui(ui: &mut Ui, server: &Server, painter: &egui::Painter, p: &Palette, x
     (bottom, changed, removed)
 }
 
-/// `.storage`: where the settings and the secrets live, and how well the
+/// Where the settings and the secrets live, and how well the
 /// secrets are kept.
 fn storage(painter: &egui::Painter, p: &Palette, x: f32, y: f32, h: &SettingsResponse) -> f32 {
     let s = &h.storage;
-    // `.storage` also sizes the removal panel, later in app.css: the box
+    // The storage box also sizes the removal panel: the box
     // takes its 560 px.
     let w = 560.0;
     let (ix, iw) = (x + 1.0 + 11.0, w - 2.0 - 22.0);
@@ -1099,26 +1097,26 @@ fn storage(painter: &egui::Painter, p: &Palette, x: f32, y: f32, h: &SettingsRes
     bottom
 }
 
-/// `.sheet-section h3`.
+/// A section's heading.
 fn h3(painter: &egui::Painter, p: &Palette, x: f32, y: f32, text: &str) {
     let job = egui::text::LayoutJob::single_section(text.into(), egui::TextFormat { font_id: sans(13.0, 550), color: p.text, extra_letter_spacing: kit::TRACK, ..Default::default() });
     let g = painter.layout_job(job);
     painter.galley(pos2(x, y + LINE_SM / 2.0 - g.size().y / 2.0), g, p.text);
 }
 
-/// The rule between two `.sheet-section`s.
+/// The rule between two sections.
 fn section_rule(painter: &egui::Painter, p: &Palette, x: f32, y: f32, w: f32) {
     painter.hline(x..=x + w, y + 0.5, Stroke::new(1.0, p.border));
 }
 
-/// `.field-group-title`: small capitals, 0.06em apart.
+/// Small capitals, 0.06em apart.
 fn group_title(painter: &egui::Painter, p: &Palette, x: f32, y: f32, text: &str) {
     let job = egui::text::LayoutJob::single_section(text.to_uppercase(), egui::TextFormat { font_id: sans(11.0, 550), color: p.text_faint, extra_letter_spacing: 11.0 * 0.06, ..Default::default() });
     let g = painter.layout_job(job);
     painter.galley(pos2(x, y + 11.0 * 1.45 / 2.0 - g.size().y / 2.0), g, p.text_faint);
 }
 
-/// `.field-label`, and its `.field-req` chip; answers the line's height.
+/// A field's label, and its « required » chip; answers the line's height.
 fn label(painter: &egui::Painter, p: &Palette, x: f32, y: f32, text: &str, req: Option<&str>) -> f32 {
     let line = if req.is_some() { 11.0 * 1.45 + 2.0 } else { LINE };
     let g = painter.layout_no_wrap(text.into(), sans(12.0, 450), p.text_dim);
@@ -1144,7 +1142,7 @@ fn para(painter: &egui::Painter, spans: &[(&str, egui::FontId, Color32)], w: f32
     painter.layout_job(job)
 }
 
-/// `.sheet-note`, written with `*em*` and `` `kbd` ``; answers its height.
+/// A note, written with `*em*` and `` `kbd` ``; answers its height.
 fn note(painter: &egui::Painter, p: &Palette, x: f32, y: f32, w: f32, src: &str) -> f32 {
     let mut spans = vec![];
     let (mut em, mut kbd) = (false, false);
@@ -1180,7 +1178,7 @@ fn note(painter: &egui::Painter, p: &Palette, x: f32, y: f32, w: f32, src: &str)
     h
 }
 
-/// `.field-state`: in the tone's colour, its code at --fs-2xs in mono;
+/// In the tone's colour, its code at 11 px in mono;
 /// answers its height.
 fn state_line(painter: &egui::Painter, p: &Palette, x: f32, y: f32, w: f32, line: &[(String, bool)], tone: Tone) -> f32 {
     let color = tone_color(p, tone);
@@ -1191,7 +1189,7 @@ fn state_line(painter: &egui::Painter, p: &Palette, x: f32, y: f32, w: f32, line
     h
 }
 
-/// `.input` (`.mono` when `mono`), one line; answers whether it changed.
+/// A field (in mono when `mono`), one line; answers whether it changed.
 #[allow(clippy::too_many_arguments)]
 fn text_field(ui: &mut Ui, painter: &egui::Painter, p: &Palette, r: Rect, id: &str, text: &mut String, hint: &str, is_mono: bool, live: bool) -> bool {
     let font = if is_mono { mono(12.0, 400) } else { sans(13.0, 400) };
@@ -1207,7 +1205,7 @@ fn secret_field(ui: &mut Ui, painter: &egui::Painter, p: &Palette, r: Rect, id: 
     changed
 }
 
-/// `.select`, its value and the caret drawn on its wrapper; where it is is
+/// A select, its value and the caret drawn on its wrapper; where it is is
 /// kept for its list.
 fn select(ui: &mut Ui, painter: &egui::Painter, p: &Palette, r: Rect, m: Menu, text: &str) -> egui::Response {
     let id = ui.make_persistent_id(("set-select", m_key(m)));
@@ -1225,7 +1223,7 @@ fn select(ui: &mut Ui, painter: &egui::Painter, p: &Palette, r: Rect, m: Menu, t
     resp
 }
 
-/// `.field-inline`: the label left, the select right, as wide as its
+/// The label left, the select right, as wide as its
 /// widest option unless `fixed`.
 #[allow(clippy::too_many_arguments)]
 fn inline_select(ui: &mut Ui, painter: &egui::Painter, p: &Palette, x: f32, y: f32, w: f32, text: &str, shown: &str, options: &[&str], fixed: Option<f32>, m: Menu, menu: &mut Option<Menu>, live: bool) {
@@ -1237,7 +1235,7 @@ fn inline_select(ui: &mut Ui, painter: &egui::Painter, p: &Palette, x: f32, y: f
     }
 }
 
-/// `.check`: the box and its words, the whole row a click; answers a change.
+/// The box and its words, the whole row a click; answers a change.
 #[allow(clippy::too_many_arguments)]
 fn check_row(ui: &mut Ui, painter: &egui::Painter, p: &Palette, x: f32, y: f32, key: (&str, u64), text: &str, on: &mut bool, live: bool) -> bool {
     let g = painter.layout_no_wrap(text.into(), sans(12.0, 400), p.text_dim);
@@ -1255,7 +1253,7 @@ fn check_row(ui: &mut Ui, painter: &egui::Painter, p: &Palette, x: f32, y: f32, 
     false
 }
 
-/// `.rule`: the box on the first line, the title and its badge, what the
+/// The box on the first line, the title and its badge, what the
 /// rule reads under it; answers its height and a change.
 #[allow(clippy::too_many_arguments)]
 fn rule_row(ui: &mut Ui, painter: &egui::Painter, p: &Palette, x: f32, y: f32, w: f32, r: &mut Rule, key: (&str, usize), live: bool) -> (f32, bool) {
@@ -1298,22 +1296,22 @@ fn rule_row(ui: &mut Ui, painter: &egui::Painter, p: &Palette, x: f32, y: f32, w
 
 #[derive(Clone, Copy, PartialEq)]
 enum Btn {
-    /// `.btn.btn-quiet`.
+    /// Quiet.
     Quiet,
-    /// `.instance-key-row .btn`: the border's colour.
+    /// The border's colour.
     Boxed,
-    /// `.btn-outline`.
+    /// Outlined.
     Outline,
-    /// `.btn-primary`.
+    /// Primary.
     Primary,
 }
 
-/// A `.btn`'s width for `label`, `pad` either side of it and a 1 px border.
+/// A button's width for `label`, `pad` either side of it and a 1 px border.
 fn btn_width(painter: &egui::Painter, label: &str, pad: f32, primary: bool) -> f32 {
     painter.layout_no_wrap(label.into(), sans(13.0, if primary { 500 } else { 450 }), Color32::WHITE).size().x + 2.0 * pad + 2.0
 }
 
-/// A `.btn` in `r`, its hover coming in over --dur; answers a click.
+/// A button in `r`, its hover coming in over `DUR`; answers a click.
 #[allow(clippy::too_many_arguments)]
 fn button(ui: &mut Ui, painter: &egui::Painter, p: &Palette, r: Rect, id: egui::Id, label: &str, kind: Btn, enabled: bool) -> bool {
     let resp = ui.interact(r, id, if enabled { Sense::click() } else { Sense::hover() });
@@ -1339,11 +1337,11 @@ fn button(ui: &mut Ui, painter: &egui::Painter, p: &Palette, r: Rect, id: egui::
 enum Glyph {
     /// The head's: two strokes of 1.4 in 12 px.
     Cross,
-    /// A card's: « × » at --fs-md.
+    /// A card's: « × » at 14 px.
     Times,
 }
 
-/// `.btn-icon`: 24 px, its ground and ink coming in over --dur.
+/// 24 px, its ground and ink coming in over `DUR`.
 fn icon_button(ui: &mut Ui, painter: &egui::Painter, p: &Palette, r: Rect, id: egui::Id, glyph: Glyph) -> bool {
     let resp = ui.interact(r, id, Sense::click());
     let h = kit::fade(ui, id.with("hover"), resp.hovered());

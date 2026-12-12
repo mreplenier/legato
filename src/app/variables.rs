@@ -1,4 +1,4 @@
-//! A project's variables, as variables.js has them in the seat: the two
+//! A project's variables in the seat: the two
 //! scopes edited as JSON, the way DSS shows them, and above them what the
 //! JSON does not say — for each name, the value a recipe will see and the
 //! scope it comes from. It saves on demand: a variable changes what every
@@ -20,7 +20,7 @@ use crate::ui::variables::VariablesResponse;
 
 type Read = Task<Result<VariablesResponse, String>>;
 
-/// `.save-state`'s classes.
+/// The save state's looks.
 #[derive(Clone, Copy, PartialEq)]
 enum State {
     Plain,
@@ -63,7 +63,7 @@ fn scope_word(scope: &str) -> &str {
     }
 }
 
-/// A code area of `.cp-code-wrap`, at `--fs-xs`, empty and read-only until
+/// A code area at 12 px, empty and read-only until
 /// the scopes are in.
 fn area() -> CodeField {
     let mut f = CodeField::new(String::new(), true);
@@ -208,7 +208,7 @@ impl Variables {
         kit::surface(&painter, panel, kit::RADIUS_LG, p);
         let _ = ui.interact(panel, ui.make_persistent_id("variables"), Sense::click_and_drag());
 
-        // `.editor-head`: one row, the badge, the name, the state, the cross.
+        // One row, the badge, the name, the state, the cross.
         let head = Rect::from_min_size(panel.min + vec2(1.0, 1.0), vec2(panel.width() - 2.0, 10.0 + 24.0 + 10.0));
         painter.hline(panel.x_range(), head.bottom(), Stroke::new(1.0, p.border));
         let row = head.top() + 10.0 + 12.0;
@@ -237,7 +237,7 @@ impl Variables {
             painter.circle_filled(pos2(sx - 5.0 - 2.5, row), 2.5, color);
         }
 
-        // `.editor-foot`: the note and Enregistrer.
+        // The note and Enregistrer.
         let label = tr("Save", "Enregistrer");
         let bw = painter.layout_no_wrap(label.into(), sans(13.0, 500), p.text).size().x + 20.0;
         let inner = panel.width() - 2.0 - 20.0;
@@ -273,7 +273,7 @@ impl Variables {
         asked
     }
 
-    /// `.ds-body`, scrolling: what a recipe sees, then the two scopes.
+    /// The body, scrolling: what a recipe sees, then the two scopes.
     fn body(&mut self, ui: &mut egui::Ui, p: &Palette, body: Rect) {
         let painter = ui.painter_at(body);
         let x = body.left() + 14.0;
@@ -341,8 +341,7 @@ impl Variables {
         {
             y += 13.0;
             form::legend(&painter, p, x, y, legend, "");
-            // `.vars-hint`'s margins lose to `.ds-hint`'s, later in
-            // app.css: its 6 px collapse into the legend's 9, and nothing
+            // The hint's 6 px collapse into the legend's 9, and nothing
             // under it.
             y += LINE + 9.0;
             y += form::hint(&painter, p, x, y, w, hint, false);

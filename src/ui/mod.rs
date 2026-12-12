@@ -150,8 +150,8 @@ impl Server {
     }
 }
 
-/// The shape the frontend expects for a failure, so that it can show DSS's own
-/// message instead of a generic one.
+/// A failure in DSS's own words rather than a generic one, with what to do
+/// about it.
 #[derive(Serialize, Default)]
 pub(crate) struct ErrorResponse {
     pub error: String,
@@ -162,7 +162,8 @@ pub(crate) struct ErrorResponse {
     pub hint: String,
 }
 
-/// What `fail_as` answers, for a caller that is not a route.
+/// A failure reaching DSS, with the status and hint its kind calls for: a
+/// refused right says which one to ask for.
 pub(crate) fn failure(err: &anyhow::Error, msg: String) -> (StatusCode, ErrorResponse) {
     let mut status = StatusCode::BAD_GATEWAY;
     let mut resp = ErrorResponse { error: msg, hint: String::new() };
@@ -177,7 +178,7 @@ pub(crate) fn failure(err: &anyhow::Error, msg: String) -> (StatusCode, ErrorRes
 }
 
 impl ErrorResponse {
-    /// The failure as the page says it: the message, then the hint.
+    /// The failure as the window says it: the message, then the hint.
     pub(crate) fn said(&self) -> String {
         if self.hint.is_empty() { self.error.clone() } else { format!("{} — {}", self.error, self.hint) }
     }
@@ -247,7 +248,7 @@ impl Drop for FireOnDrop {
 
 // ---- instances ----
 
-/// One configured instance, as the frontend sees it.
+/// One configured instance, as the window sees it.
 #[derive(Serialize, Clone, Debug)]
 pub struct InstanceInfo {
     pub name: String,
@@ -262,7 +263,7 @@ pub struct InstanceInfo {
     pub key_source: String,
 }
 
-/// What /api/instances answers, and what the page is stamped with at load.
+/// The configured instances, and which one opens by default.
 #[derive(Serialize, Clone, Debug)]
 pub struct InstanceListing {
     pub instances: Vec<InstanceInfo>,

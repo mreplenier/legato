@@ -6,8 +6,8 @@
 //! first click answers at once or after a second. Without a word about them, a
 //! panel that opens half-filled reads as a bug; with one, it reads as "not
 //! there yet". The readings count themselves as they go, and this answers from
-//! those counters alone: asking costs no request to DSS, so the page can ask
-//! often.
+//! those counters alone: asking costs no request to DSS, so the window can
+//! ask often.
 
 use crate::i18n::tr;
 use std::sync::Mutex;

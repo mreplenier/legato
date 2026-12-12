@@ -1,11 +1,11 @@
 //! The settings panel: the configuration, read and written, and the checks
 //! that try a connection before it is saved.
 //!
-//! The settings never send a secret back to the page. They say only whether a
+//! The settings never hand a secret back to the panel. They say only whether a
 //! secret exists and where it comes from, and take a new value as an explicit
-//! field: a GET that returned keys would put them in the page's memory and in
-//! every network log, for no gain, since a field nobody can read is exactly as
-//! editable as one they can.
+//! field: keys handed back would sit in the panel's fields and in every copy of
+//! them, for no gain, since a field nobody can read is exactly as editable as
+//! one they can.
 
 use crate::i18n::tr;
 use std::collections::{HashMap, HashSet};
@@ -35,7 +35,7 @@ pub(crate) struct SecretState {
     pub(crate) source: String,
     /// The environment variable that overrides everything else.
     pub(crate) env_var: String,
-    /// The environment wins: the page disables the field, since a value an
+    /// The environment wins: the panel disables the field, since a value an
     /// export silently overrides is the kind of thing people debug for an hour.
     pub(crate) from_env: bool,
     /// The value sits in plaintext in config.json, which the next save moves
@@ -206,7 +206,7 @@ impl Server {
 
 /// A save. Secrets are options so that three intentions stay apart: absent
 /// leaves it alone, empty deletes it, a value replaces it — a plain string
-/// would make the page echo the current secret back on every save.
+/// would make the panel echo the current secret back on every save.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(crate) struct SettingsUpdate {

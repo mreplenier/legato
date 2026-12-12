@@ -1,5 +1,5 @@
-//! The settings form both panels share, as app.css's `.ds-body` lays it
-//! out: a section's legend, a field's label, the name with its own button,
+//! The settings form both panels share:
+//! a section's legend, a field's label, the name with its own button,
 //! a hint, and the description with the tags under it.
 
 use crate::i18n::tr;
@@ -8,15 +8,15 @@ use eframe::egui::{self, Align2, Rect, Sense, Stroke, pos2, vec2};
 use super::kit;
 use super::theme::{Palette, mono, sans};
 
-/// `line-height: 1.45` at `--fs-xs`.
+/// `line-height: 1.45` at 12 px.
 pub const LINE: f32 = 12.0 * 1.45;
 
-/// `.ds-legend`: small capitals, and a count beside them.
+/// Small capitals, and a count beside them.
 pub fn legend(painter: &egui::Painter, p: &Palette, x: f32, y: f32, text: &str, count: &str) {
     legend_in(painter, x, y, text, count, p.text_dim, p.text_faint);
 }
 
-/// `legend` in other colours: `.cp-reusing`'s is faint.
+/// `legend` in other colours: a reused output's is faint.
 pub fn legend_in(painter: &egui::Painter, x: f32, y: f32, text: &str, count: &str, color: egui::Color32, faint: egui::Color32) {
     let mut job = egui::text::LayoutJob::default();
     job.append(&text.to_uppercase(), 0.0, egui::TextFormat { font_id: sans(12.0, 550), color, extra_letter_spacing: 12.0 * 0.02, ..Default::default() });
@@ -26,12 +26,12 @@ pub fn legend_in(painter: &egui::Painter, x: f32, y: f32, text: &str, count: &st
     painter.galley(pos2(x, y + (LINE - 12.0 * 1.2) / 2.0), painter.layout_job(job), color);
 }
 
-/// `.field-label`.
+/// A field's label.
 pub fn label(painter: &egui::Painter, p: &Palette, x: f32, y: f32, text: &str) {
     painter.text(pos2(x, y + LINE / 2.0), Align2::LEFT_CENTER, text, sans(12.0, 450), p.text_dim);
 }
 
-/// `.ds-hint` at `y`, wrapping; answers its height.
+/// A hint at `y`, wrapping; answers its height.
 pub fn hint(painter: &egui::Painter, p: &Palette, x: f32, y: f32, w: f32, text: &str, warn: bool) -> f32 {
     let color = if warn { p.warn } else { p.text_faint };
     let g = super::sample::wrapped(painter, text.into(), sans(12.0, 400), color, w, LINE);
@@ -59,14 +59,13 @@ pub fn name_row(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, x: f32,
 /// their chips; answers where they end.
 #[allow(clippy::too_many_arguments)]
 pub fn describe(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, x: f32, mut y: f32, w: f32, desc: &mut String, desc_h: &mut f32, tags: &mut String, editable: bool, placeholder: &str, id: &str) -> f32 {
-    // As the page lays it out: `.input`, later in app.css than
-    // `.ds-textarea`, takes back its padding (0 9 px) and, by its `font:
-    // inherit`, the line height (1.45), so the field is its 46 px
-    // `min-height` with the words against its top.
+    // The field has 9 px of padding either side and lines 1.45 apart,
+    // so it is its 46 px
+    // least height with the words against its top.
     let field = Rect::from_min_size(pos2(x, y), vec2(w, *desc_h));
     kit::input(ui, painter, p, field, ui.make_persistent_id((id, "desc")), desc, placeholder, sans(13.0, 400), vec2(10.0, 1.0), editable, Some(13.0 * 1.45));
-    // `resize: vertical`: the engine's grip in the corner, two strokes and
-    // their light edge, as Chrome draws them in either scheme.
+    // The grip in the corner, for a vertical resize: two strokes and
+    // their light edge, in either scheme.
     let (dark, light) = if p.dark { (egui::Color32::from_gray(0x0a), egui::Color32::from_gray(0xa3)) } else { (egui::Color32::from_gray(0x66), egui::Color32::WHITE) };
     // Pixel by pixel, in a mesh: a feathered 1 px rectangle draws nothing.
     let mut mesh = egui::Mesh::default();
@@ -92,7 +91,7 @@ pub fn describe(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, x: f32,
     let row = Rect::from_min_size(pos2(x, y), vec2(w, 29.0));
     kit::input(ui, painter, p, row, ui.make_persistent_id((id, "tags")), tags, tr("comma-separated", "séparés par des virgules"), sans(13.0, 400), vec2(10.0, 0.0), editable, None);
     y = row.bottom();
-    // `.ds-chips`: a pill per tag, wrapping; none, and no room taken.
+    // A pill per tag, wrapping; none, and no room taken.
     let list = split_tags(tags);
     if list.is_empty() {
         return y;
@@ -114,15 +113,15 @@ pub fn describe(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, x: f32,
     y + LINE + 4.0
 }
 
-/// `readTags`: comma separated, blanks dropped.
+/// Comma separated, blanks dropped.
 pub fn split_tags(tags: &str) -> Vec<String> {
     tags.split(',').map(str::trim).filter(|t| !t.is_empty()).map(String::from).collect()
 }
 
-/// `.seg` in a panel: equal columns, as wide as the widest word and 2 px
+/// A segmented control in a panel: equal columns, as wide as the widest word and 2 px
 /// either side of it or splitting `width` (a section's whole width), 24 px
 /// buttons, the pressed one in the accent, the
-/// others' hover coming in over --dur. Answers the button clicked.
+/// others' hover coming in over `DUR`. Answers the button clicked.
 pub fn seg(ui: &mut egui::Ui, painter: &egui::Painter, p: &Palette, at: egui::Pos2, id: egui::Id, labels: &[&str], pressed: usize, width: Option<f32>) -> Option<usize> {
     let font = sans(12.0, 500);
     let n = labels.len() as f32;

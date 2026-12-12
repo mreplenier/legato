@@ -1,4 +1,4 @@
-//! complete.js: what can be typed at the caret — a query's columns and
+//! What can be typed at the caret — a query's columns and
 //! tables, the aliases and CTEs, the project's variables — asked of the
 //! scope the moment a word is being typed, after `:` or `::`, after a
 //! keyword and a space, or on Ctrl+Space.
@@ -277,7 +277,7 @@ fn rank(pool: Vec<Item>, word: &str) -> Vec<Item> {
     scored.into_iter().map(|(_, it)| it).collect()
 }
 
-/// `rankGroups`: ranked within each group, the groups in order.
+/// Ranked within each group, the groups in order.
 fn rank_groups(pool: Vec<Item>, word: &str) -> Vec<Item> {
     let mut groups: Vec<(String, Vec<Item>)> = vec![];
     for it in pool {
@@ -308,7 +308,7 @@ impl Completion {
         Some(((a, b), s))
     }
 
-    /// `.cmp-pop` under the word at `at`; answers the item clicked.
+    /// The completion's list under the word at `at`; answers the item clicked.
     pub fn ui(&self, ui: &egui::Ui, p: &Palette, at: Pos2, area: Rect, line: f32) -> Option<usize> {
         let layer = egui::LayerId::new(egui::Order::Foreground, ui.scope_id().with("cmp"));
         let painter = ui.ctx().layer_painter(layer);
@@ -329,8 +329,8 @@ impl Completion {
         let notes_h = if self.notes.is_empty() { 0.0 } else { 1.0 + 8.0 + self.notes.len() as f32 * 15.4 };
         let foot_h = 1.0 + 10.0 + 17.4;
         let rest = notes_h + foot_h + 2.0;
-        // Under the line, or over it when there is no room under it, as the
-        // page puts it. Where the code has room on neither side — a short
+        // Under the line, or over it when there is no room under it.
+        // Where the code has room on neither side — a short
         // console — never over the line being typed: on the side with more
         // room, past the code if need be, the list shortened to fit.
         let (under, over) = (at.y + 2.0, at.y - line - 4.0);
@@ -431,7 +431,7 @@ impl Completion {
             }
         }
 
-        // `.cmp-notes`, then `.cmp-foot`.
+        // The notes, then the foot.
         let mut fy = list.bottom();
         if !self.notes.is_empty() {
             painter.hline(r.x_range(), fy, Stroke::new(1.0, p.border));
@@ -478,7 +478,7 @@ impl Completion {
     }
 }
 
-/// `.cmp-what`: plain in the interface's face, the names in mono.
+/// Plain in the interface's face, the names in mono.
 fn about_job(it: &Item, p: &Palette) -> egui::text::LayoutJob {
     let mut job = egui::text::LayoutJob::default();
     for (t, bold) in &it.about {
