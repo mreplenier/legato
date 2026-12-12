@@ -84,7 +84,7 @@ looking at the window, in English and in French. What is left, in the order to t
    2026-12-12). Done on 2026-12-12: `prefers-reduced-motion`
    (`kit::still`), the system's setting read at start and on focus (macOS `defaults`
    com.apple.universalaccess reduceMotion, GNOME's enable-animations, Windows
-   `SPI_GETCLIENTAREAANIMATION` — written, not compiled here), `LEGATO_REDUCED_MOTION=1|0`
+   `SPI_GETCLIENTAREAANIMATION` — checked to compile since, see 5), `LEGATO_REDUCED_MOTION=1|0`
    to force it; as the page: transitions in 1 ms (`kit::dur`), no seat morph nor pop,
    no theme circle, the camera cuts, no layout tween, the wave and the flow/map step at
    once, no build sweep nor running light (the front lit, still), no skeleton shimmer,
@@ -94,7 +94,9 @@ looking at the window, in English and in French. What is left, in the order to t
    `ui.json`: run `fresh.sh` between films that change it. The BEAM light was already
    ported (`canvas::beams`). Done on 2026-12-06: the lane header's double-click
    (`editLane`), several zones selected on the map; hovering a zone on the map already previews its lineage (`Preview::Zone`).
-5. **Window contract and other systems**: custom title bar on Windows/macOS, closing;
+5. **Window contract and other systems**: `sh tools/check-targets.sh` checks from macOS that
+   the code and its tests compile for Windows (msvc) and Linux (2026-12-12: clean, no
+   warning), ring's C headers stubbed; running them is still to do on each. Custom title bar on Windows/macOS, closing;
    Windows and macOS corners never checked; accessibility, DPI, IME, paste from another
    application; Windows executable icon.
 6. **Tests**: done on 2026-12-11 (708 + 3 Rust tests against 671 Go; the Rust counts its own cases too).
