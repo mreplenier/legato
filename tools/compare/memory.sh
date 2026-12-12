@@ -27,4 +27,4 @@ $before
 E
 ); do r=$(ps -o rss= -p $p); web=$((web + ${r:-0})); done
 echo "scale $1: Go window $(( $(ps -o rss= -p $G) / 1024 )) MB + WebKit $((web / 1024)) MB"
-kill $G $D
+kill $G $D; sleep 1; kill -9 $G 2> /dev/null
