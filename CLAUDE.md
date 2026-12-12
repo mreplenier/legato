@@ -36,8 +36,9 @@ is a chance to optimise with what Rust allows.
   a recipe, in both languages; the code, the API and DSS's own messages keep
   `recipe`. The golden files keep Go's word: `golden()` in
   `src/dss/golden.rs` maps it on reading.
-- Commits on `main`, the only branch, messages prefixed `feat:` / `fix:`; the
-  Go stays readable at the `go` tag.
+- GitHub flow since 2026-12-12: each change on its own branch from `main`,
+  merged through a pull request; messages prefixed `feat:` / `fix:`. The Go
+  stays readable at the `go` tag.
 - Pure logic checked by golden files (`testdata/golden`, recorded from Go);
   the server's methods tested in process against a fake DSS.
 - rustfmt and clippy are not installed.

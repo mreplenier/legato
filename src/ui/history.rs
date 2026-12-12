@@ -286,7 +286,7 @@ impl Server {
         if self.with_history(key, |ph| std::mem::replace(&mut ph.loaded, true)) {
             return;
         }
-        let stored = match read_stored(&path) {
+        let stored: StoredHistory = match read_stored(&path) {
             Ok(s) => s,
             Err(e) => {
                 if e.kind() != std::io::ErrorKind::NotFound {
@@ -359,7 +359,7 @@ struct StoredHistory {
     objects: BTreeMap<String, ObjectHistory>,
 }
 
-fn read_stored(path: &Path) -> std::io::Result<StoredHistory> {
+pub(crate) fn read_stored<T: serde::de::DeserializeOwned>(path: &Path) -> std::io::Result<T> {
     let mut raw = String::new();
     flate2::read::GzDecoder::new(std::fs::File::open(path)?).read_to_string(&mut raw)?;
     serde_json::from_str(&raw).map_err(std::io::Error::other)
@@ -367,7 +367,7 @@ fn read_stored(path: &Path) -> std::io::Result<StoredHistory> {
 
 /// Written aside and then renamed, owner-only like the configuration, so that
 /// a session ending mid-write leaves the previous file rather than half of one.
-fn write_stored(path: &Path, stored: &StoredHistory) -> anyhow::Result<()> {
+pub(crate) fn write_stored<T: Serialize>(path: &Path, stored: &T) -> anyhow::Result<()> {
     let mut z = flate2::write::GzEncoder::new(vec![], flate2::Compression::default());
     z.write_all(&serde_json::to_vec(stored)?)?;
     z.write_all(b"\n")?;

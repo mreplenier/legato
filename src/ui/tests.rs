@@ -1967,3 +1967,33 @@ fn the_scope_follows_the_text_as_typed() {
     let rel = got["relations"].as_array().cloned().unwrap_or_default();
     assert!(rel.len() == 1 && rel[0]["label"] == "CTE base" && rel[0]["columns"][0]["name"] == "id", "got {got}");
 }
+
+// The flow read last is kept for the next session, which shows it at once;
+// one kept from another address behind the same instance name is not.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_flow_read_last_is_there_for_the_next_session() {
+    let dss = fake_dss(flow_of(6, Default::default())).await;
+    let dir = temp_dir("flows");
+    let first = live(&dss);
+    first.keep_flows_in(dir.clone());
+    assert!(first.kept_flow(&dev(&first), "SALES").is_none(), "nothing read yet");
+    first.flow(&dev(&first), "SALES", false).await.unwrap();
+    let file = dir.join("dev").join("SALES.json.gz");
+    for _ in 0..200 {
+        if file.exists() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+
+    let next = live(&dss);
+    next.keep_flows_in(dir.clone());
+    let kept = next.kept_flow(&dev(&next), "SALES").expect("the flow kept");
+    assert_eq!((kept.nodes.len(), kept.edges.len(), kept.stats.cached), (6, 5, true));
+    assert!(!kept.zone_palette.is_empty(), "the palette is the window's, not the file's");
+
+    let elsewhere = live("http://127.0.0.1:1");
+    elsewhere.keep_flows_in(dir.clone());
+    assert!(elsewhere.kept_flow(&dev(&elsewhere), "SALES").is_none(), "a flow read from another address was shown");
+    std::fs::remove_dir_all(dir).unwrap();
+}
