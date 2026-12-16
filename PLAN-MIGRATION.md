@@ -132,6 +132,9 @@ looking at the window, in English and in French. What is left, in the order to t
    case, an input that would loop, the code notes, the listing read ahead, the changes
    and the stale flow, the scope). Not ported, on purpose: `zzprobe` (a real instance),
    internal/window (the native window replaces it), cmd/dku-demo (with the demo, §3).
+   On 2026-12-16, scenariomap (2), which the list above counted but had not been
+   ported: 706 tests run on Linux (704 + 2), 707 with secret's Windows-only one; the
+   708 + 3 of 2026-12-11 could not be found again by that count.
 7. ~~**Endgame (4.3)**~~: done on 2026-12-12 (the user: « je ne veux plus de trace de
    webview »): the page, its server and the browser mode are gone, see 4.3.
 8. **Optimisation leads** (« Goal to keep in mind »): measured on 2026-12-12 (see
