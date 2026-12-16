@@ -279,3 +279,6 @@ fn reach(from: &str, next: &HashMap<&str, Vec<&str>>) -> Vec<String> {
     out.sort();
     out
 }
+
+#[cfg(test)]
+mod tests;
